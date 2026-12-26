@@ -1,0 +1,1189 @@
+{
+  "config": {
+    "n": 48,
+    "avg_deg": 4.0,
+    "budget_frac": 0.15,
+    "detect_prob": 0.6,
+    "sigma": 0.15,
+    "reps": 120,
+    "seed": 2026
+  },
+  "size_sweep": {
+    "values": [
+      8,
+      12,
+      24,
+      48,
+      96,
+      192,
+      256
+    ],
+    "by_n": {
+      "8": {
+        "none": {
+          "infected_fraction": 0.7114583333333333,
+          "cheating_task_ratio": 0.7265920463199635,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.6645833333333333,
+          "cheating_task_ratio": 0.6795847802726267,
+          "blocked_share": 0.08459800870211086,
+          "blocked_vs_none": 0.04863095238095238,
+          "latency_overhead": 0.09881258705172336
+        },
+        "uniform": {
+          "infected_fraction": 0.6635416666666667,
+          "cheating_task_ratio": 0.6785827502824124,
+          "blocked_share": 0.09682524887536496,
+          "blocked_vs_none": 0.04846230158730158,
+          "latency_overhead": 0.07315096025338405
+        },
+        "random": {
+          "infected_fraction": 0.6354166666666666,
+          "cheating_task_ratio": 0.6513074352608292,
+          "blocked_share": 0.1032966686091686,
+          "blocked_vs_none": 0.08685515873015873,
+          "latency_overhead": 0.07475639894733653
+        },
+        "traffic": {
+          "infected_fraction": 0.6416666666666667,
+          "cheating_task_ratio": 0.6595322524303219,
+          "blocked_share": 0.07285048861384,
+          "blocked_vs_none": 0.07683531746031745,
+          "latency_overhead": 0.10629159276390622
+        },
+        "oracle": {
+          "infected_fraction": 0.6333333333333333,
+          "cheating_task_ratio": 0.6481562759102135,
+          "blocked_share": 0.07420266194647,
+          "blocked_vs_none": 0.08308531746031746,
+          "latency_overhead": 0.10639877249921459
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.7114583333333333
+      },
+      "12": {
+        "none": {
+          "infected_fraction": 0.6611111111111112,
+          "cheating_task_ratio": 0.6916165756751574,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.58125,
+          "cheating_task_ratio": 0.612110926785657,
+          "blocked_share": 0.08653872866293222,
+          "blocked_vs_none": 0.09366522366522366,
+          "latency_overhead": 0.10053878678148716
+        },
+        "uniform": {
+          "infected_fraction": 0.6,
+          "cheating_task_ratio": 0.6299481169419001,
+          "blocked_share": 0.11515359391387177,
+          "blocked_vs_none": 0.07049392736892737,
+          "latency_overhead": 0.07696664991011502
+        },
+        "random": {
+          "infected_fraction": 0.5881944444444444,
+          "cheating_task_ratio": 0.6188766686430492,
+          "blocked_share": 0.10146020020959166,
+          "blocked_vs_none": 0.10187169312169313,
+          "latency_overhead": 0.07541224536073048
+        },
+        "traffic": {
+          "infected_fraction": 0.5854166666666667,
+          "cheating_task_ratio": 0.6140160126599371,
+          "blocked_share": 0.09608097691931317,
+          "blocked_vs_none": 0.10002765752765752,
+          "latency_overhead": 0.10804794194275164
+        },
+        "oracle": {
+          "infected_fraction": 0.5506944444444445,
+          "cheating_task_ratio": 0.5806312184792234,
+          "blocked_share": 0.09903604790300509,
+          "blocked_vs_none": 0.14587151274651275,
+          "latency_overhead": 0.10674665458390407
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6611111111111112
+      },
+      "24": {
+        "none": {
+          "infected_fraction": 0.6086805555555554,
+          "cheating_task_ratio": 0.6478106766942783,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.4375,
+          "cheating_task_ratio": 0.47516905755301797,
+          "blocked_share": 0.11544140086775093,
+          "blocked_vs_none": 0.22919114030758433,
+          "latency_overhead": 0.09986805423816521
+        },
+        "uniform": {
+          "infected_fraction": 0.5170138888888889,
+          "cheating_task_ratio": 0.5516637046300723,
+          "blocked_share": 0.15796331523775015,
+          "blocked_vs_none": 0.11148242947046623,
+          "latency_overhead": 0.07507066242300112
+        },
+        "random": {
+          "infected_fraction": 0.5305555555555556,
+          "cheating_task_ratio": 0.5695637912674648,
+          "blocked_share": 0.10575017747424807,
+          "blocked_vs_none": 0.07192816229589347,
+          "latency_overhead": 0.07599398194186364
+        },
+        "traffic": {
+          "infected_fraction": 0.46979166666666666,
+          "cheating_task_ratio": 0.5047217947071547,
+          "blocked_share": 0.0950709067952133,
+          "blocked_vs_none": 0.18984527269125634,
+          "latency_overhead": 0.1089911672472676
+        },
+        "oracle": {
+          "infected_fraction": 0.4100694444444445,
+          "cheating_task_ratio": 0.4478419913191214,
+          "blocked_share": 0.11468506032749089,
+          "blocked_vs_none": 0.2645916195016427,
+          "latency_overhead": 0.1025346706641929
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6086805555555554
+      },
+      "48": {
+        "none": {
+          "infected_fraction": 0.6260416666666667,
+          "cheating_task_ratio": 0.6681276961199629,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.45694444444444443,
+          "cheating_task_ratio": 0.5009347399110186,
+          "blocked_share": 0.0966131991514256,
+          "blocked_vs_none": 0.22045343965873504,
+          "latency_overhead": 0.09988200351558699
+        },
+        "uniform": {
+          "infected_fraction": 0.5347222222222222,
+          "cheating_task_ratio": 0.576066302215798,
+          "blocked_share": 0.09702946606272617,
+          "blocked_vs_none": 0.08783493988290024,
+          "latency_overhead": 0.0754627240727423
+        },
+        "random": {
+          "infected_fraction": 0.5402777777777777,
+          "cheating_task_ratio": 0.5823461830275278,
+          "blocked_share": 0.09567399521179591,
+          "blocked_vs_none": 0.10605704272626099,
+          "latency_overhead": 0.07534292282821478
+        },
+        "traffic": {
+          "infected_fraction": 0.5170138888888889,
+          "cheating_task_ratio": 0.5586635656448304,
+          "blocked_share": 0.08749632212863968,
+          "blocked_vs_none": 0.10667277176736485,
+          "latency_overhead": 0.10910238388814747
+        },
+        "oracle": {
+          "infected_fraction": 0.4460069444444444,
+          "cheating_task_ratio": 0.4907939211142965,
+          "blocked_share": 0.09317895971571467,
+          "blocked_vs_none": 0.2389709649186998,
+          "latency_overhead": 0.10205897483773473
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6260416666666667
+      },
+      "96": {
+        "none": {
+          "infected_fraction": 0.6568576388888888,
+          "cheating_task_ratio": 0.7010709612319429,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5035590277777778,
+          "cheating_task_ratio": 0.5498707841122521,
+          "blocked_share": 0.08507634334460092,
+          "blocked_vs_none": 0.18058121631260263,
+          "latency_overhead": 0.09941598636949184
+        },
+        "uniform": {
+          "infected_fraction": 0.5432291666666667,
+          "cheating_task_ratio": 0.5891359765739729,
+          "blocked_share": 0.09110367725289986,
+          "blocked_vs_none": 0.1127402508879469,
+          "latency_overhead": 0.07456031433535308
+        },
+        "random": {
+          "infected_fraction": 0.52890625,
+          "cheating_task_ratio": 0.5727681243615061,
+          "blocked_share": 0.0900558280200455,
+          "blocked_vs_none": 0.11934020496434569,
+          "latency_overhead": 0.07554509395685803
+        },
+        "traffic": {
+          "infected_fraction": 0.49461805555555555,
+          "cheating_task_ratio": 0.5362685408623536,
+          "blocked_share": 0.07816104083134962,
+          "blocked_vs_none": 0.19575863540021607,
+          "latency_overhead": 0.10922108787719151
+        },
+        "oracle": {
+          "infected_fraction": 0.47534722222222225,
+          "cheating_task_ratio": 0.5217607289700861,
+          "blocked_share": 0.08403867909895277,
+          "blocked_vs_none": 0.20571461302809352,
+          "latency_overhead": 0.10190847595877897
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6568576388888888
+      },
+      "192": {
+        "none": {
+          "infected_fraction": 0.6649739583333333,
+          "cheating_task_ratio": 0.7170914999993716,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5061197916666667,
+          "cheating_task_ratio": 0.5584157244701141,
+          "blocked_share": 0.08146389143801752,
+          "blocked_vs_none": 0.21987600855638548,
+          "latency_overhead": 0.09914518953397435
+        },
+        "uniform": {
+          "infected_fraction": 0.537890625,
+          "cheating_task_ratio": 0.5865704958412404,
+          "blocked_share": 0.09089428230451266,
+          "blocked_vs_none": 0.1761555953689745,
+          "latency_overhead": 0.07567885472220136
+        },
+        "random": {
+          "infected_fraction": 0.5503472222222222,
+          "cheating_task_ratio": 0.5983879666493103,
+          "blocked_share": 0.08993468904451633,
+          "blocked_vs_none": 0.13610093608096235,
+          "latency_overhead": 0.07502635683637943
+        },
+        "traffic": {
+          "infected_fraction": 0.5300781250000001,
+          "cheating_task_ratio": 0.5804041521391572,
+          "blocked_share": 0.0831131836576042,
+          "blocked_vs_none": 0.16604490470378927,
+          "latency_overhead": 0.10911548098853988
+        },
+        "oracle": {
+          "infected_fraction": 0.46297743055555557,
+          "cheating_task_ratio": 0.5128000770185053,
+          "blocked_share": 0.07934638165607057,
+          "blocked_vs_none": 0.28622455043619,
+          "latency_overhead": 0.10156830526273494
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6649739583333333
+      },
+      "256": {
+        "none": {
+          "infected_fraction": 0.6584309895833333,
+          "cheating_task_ratio": 0.7075998567371353,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5089192708333333,
+          "cheating_task_ratio": 0.5604261917218044,
+          "blocked_share": 0.07984467216643164,
+          "blocked_vs_none": 0.21096737909258242,
+          "latency_overhead": 0.09917000864224977
+        },
+        "uniform": {
+          "infected_fraction": 0.5287434895833333,
+          "cheating_task_ratio": 0.5752184357122057,
+          "blocked_share": 0.09043591056426174,
+          "blocked_vs_none": 0.17564651848862614,
+          "latency_overhead": 0.07479868244240864
+        },
+        "random": {
+          "infected_fraction": 0.53671875,
+          "cheating_task_ratio": 0.5825714936392657,
+          "blocked_share": 0.09092217367983581,
+          "blocked_vs_none": 0.16432678160954114,
+          "latency_overhead": 0.07492285519276859
+        },
+        "traffic": {
+          "infected_fraction": 0.5242513020833334,
+          "cheating_task_ratio": 0.569480091816056,
+          "blocked_share": 0.08064676232482616,
+          "blocked_vs_none": 0.1814754071455297,
+          "latency_overhead": 0.10917190424290588
+        },
+        "oracle": {
+          "infected_fraction": 0.49195963541666665,
+          "cheating_task_ratio": 0.5415648493901213,
+          "blocked_share": 0.07882927375956632,
+          "blocked_vs_none": 0.23226229068534718,
+          "latency_overhead": 0.10162546559539372
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6584309895833333
+      }
+    }
+  },
+  "hidden": {
+    "values": [
+      0.2,
+      0.5,
+      0.85
+    ],
+    "by_detect": {
+      "0.2": {
+        "none": {
+          "infected_fraction": 0.6883680555555555,
+          "cheating_task_ratio": 0.7314759801350452,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.6383680555555554,
+          "cheating_task_ratio": 0.6854674307487482,
+          "blocked_share": 0.02644623921811522,
+          "blocked_vs_none": 0.052486338715116716,
+          "latency_overhead": 0.09942312313128705
+        },
+        "uniform": {
+          "infected_fraction": 0.6348958333333333,
+          "cheating_task_ratio": 0.6799984875066618,
+          "blocked_share": 0.03690030839462606,
+          "blocked_vs_none": 0.0576434240786652,
+          "latency_overhead": 0.07530266330800614
+        },
+        "random": {
+          "infected_fraction": 0.6677083333333333,
+          "cheating_task_ratio": 0.7100894309333814,
+          "blocked_share": 0.03334126684923919,
+          "blocked_vs_none": 0.023835588029792774,
+          "latency_overhead": 0.0745031430488739
+        },
+        "traffic": {
+          "infected_fraction": 0.6532986111111111,
+          "cheating_task_ratio": 0.6964984920436694,
+          "blocked_share": 0.028520425826069545,
+          "blocked_vs_none": 0.019216997372074888,
+          "latency_overhead": 0.10898715882111618
+        },
+        "oracle": {
+          "infected_fraction": 0.6248263888888889,
+          "cheating_task_ratio": 0.6732152025628205,
+          "blocked_share": 0.028089915331736257,
+          "blocked_vs_none": 0.07213337121267631,
+          "latency_overhead": 0.10191153633045472
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6883680555555555
+      },
+      "0.5": {
+        "none": {
+          "infected_fraction": 0.6883680555555555,
+          "cheating_task_ratio": 0.7314759801350452,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5677083333333334,
+          "cheating_task_ratio": 0.6165843290368085,
+          "blocked_share": 0.07295176700009079,
+          "blocked_vs_none": 0.1331913999015809,
+          "latency_overhead": 0.09942312313128705
+        },
+        "uniform": {
+          "infected_fraction": 0.5793402777777777,
+          "cheating_task_ratio": 0.6246281682324456,
+          "blocked_share": 0.08396165072791714,
+          "blocked_vs_none": 0.10676858364829438,
+          "latency_overhead": 0.07530266330800614
+        },
+        "random": {
+          "infected_fraction": 0.6206597222222221,
+          "cheating_task_ratio": 0.6641801008245157,
+          "blocked_share": 0.07888917366649935,
+          "blocked_vs_none": 0.04538017298289347,
+          "latency_overhead": 0.0745031430488739
+        },
+        "traffic": {
+          "infected_fraction": 0.5796875,
+          "cheating_task_ratio": 0.6234658404416406,
+          "blocked_share": 0.07697033396959686,
+          "blocked_vs_none": 0.09949085928413333,
+          "latency_overhead": 0.10898715882111618
+        },
+        "oracle": {
+          "infected_fraction": 0.5602430555555556,
+          "cheating_task_ratio": 0.6089792670066196,
+          "blocked_share": 0.06923778558317226,
+          "blocked_vs_none": 0.10272992230444682,
+          "latency_overhead": 0.10191153633045472
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6883680555555555
+      },
+      "0.85": {
+        "none": {
+          "infected_fraction": 0.6883680555555555,
+          "cheating_task_ratio": 0.7314759801350452,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.46510416666666665,
+          "cheating_task_ratio": 0.5122169782566737,
+          "blocked_share": 0.13009245563778876,
+          "blocked_vs_none": 0.28979273001760314,
+          "latency_overhead": 0.09942312313128705
+        },
+        "uniform": {
+          "infected_fraction": 0.4864583333333333,
+          "cheating_task_ratio": 0.5288969253236965,
+          "blocked_share": 0.14554792080501266,
+          "blocked_vs_none": 0.24205682317897773,
+          "latency_overhead": 0.07530266330800614
+        },
+        "random": {
+          "infected_fraction": 0.5097222222222223,
+          "cheating_task_ratio": 0.5522080809220858,
+          "blocked_share": 0.13779822833610314,
+          "blocked_vs_none": 0.21391441587620819,
+          "latency_overhead": 0.0745031430488739
+        },
+        "traffic": {
+          "infected_fraction": 0.4894097222222223,
+          "cheating_task_ratio": 0.529189972219237,
+          "blocked_share": 0.1312604978256023,
+          "blocked_vs_none": 0.24763779390184879,
+          "latency_overhead": 0.10898715882111618
+        },
+        "oracle": {
+          "infected_fraction": 0.4371527777777777,
+          "cheating_task_ratio": 0.48519981158195336,
+          "blocked_share": 0.12206710032920982,
+          "blocked_vs_none": 0.2968350420486914,
+          "latency_overhead": 0.10191153633045472
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6883680555555555
+      }
+    }
+  },
+  "noise": {
+    "values": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.5
+    ],
+    "by_sigma": {
+      "0.0": {
+        "none": {
+          "infected_fraction": 0.6243055555555554,
+          "cheating_task_ratio": 0.6665167874534992,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.475,
+          "cheating_task_ratio": 0.5168385199062263,
+          "blocked_share": 0.10766905584583847,
+          "blocked_vs_none": 0.2209208868748238,
+          "latency_overhead": 0.10144057786259737
+        },
+        "uniform": {
+          "infected_fraction": 0.5284722222222222,
+          "cheating_task_ratio": 0.5697100734354318,
+          "blocked_share": 0.10625326359223909,
+          "blocked_vs_none": 0.1075274998901087,
+          "latency_overhead": 0.07487056418648708
+        },
+        "random": {
+          "infected_fraction": 0.5565972222222223,
+          "cheating_task_ratio": 0.5981087655507267,
+          "blocked_share": 0.09215713365495116,
+          "blocked_vs_none": 0.04544717700911452,
+          "latency_overhead": 0.07542519996373923
+        },
+        "traffic": {
+          "infected_fraction": 0.48072916666666665,
+          "cheating_task_ratio": 0.5199803732303218,
+          "blocked_share": 0.09872126259941896,
+          "blocked_vs_none": 0.1977359743951954,
+          "latency_overhead": 0.11829478405529006
+        },
+        "oracle": {
+          "infected_fraction": 0.4581597222222223,
+          "cheating_task_ratio": 0.5017245161980645,
+          "blocked_share": 0.10472567023173755,
+          "blocked_vs_none": 0.2501511737723554,
+          "latency_overhead": 0.10231471705314457
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6243055555555554
+      },
+      "0.1": {
+        "none": {
+          "infected_fraction": 0.6243055555555554,
+          "cheating_task_ratio": 0.6665167874534992,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5041666666666667,
+          "cheating_task_ratio": 0.5499648972339771,
+          "blocked_share": 0.1037847546228767,
+          "blocked_vs_none": 0.17528764298425722,
+          "latency_overhead": 0.1008281845989077
+        },
+        "uniform": {
+          "infected_fraction": 0.5284722222222222,
+          "cheating_task_ratio": 0.5697100734354318,
+          "blocked_share": 0.10625326359223909,
+          "blocked_vs_none": 0.1075274998901087,
+          "latency_overhead": 0.07487056418648708
+        },
+        "random": {
+          "infected_fraction": 0.5565972222222223,
+          "cheating_task_ratio": 0.5981087655507267,
+          "blocked_share": 0.09215713365495116,
+          "blocked_vs_none": 0.04544717700911452,
+          "latency_overhead": 0.07542519996373923
+        },
+        "traffic": {
+          "infected_fraction": 0.484375,
+          "cheating_task_ratio": 0.523118238307407,
+          "blocked_share": 0.10037264019417803,
+          "blocked_vs_none": 0.14447197373478876,
+          "latency_overhead": 0.11288960110734411
+        },
+        "oracle": {
+          "infected_fraction": 0.4581597222222223,
+          "cheating_task_ratio": 0.5017245161980645,
+          "blocked_share": 0.10472567023173755,
+          "blocked_vs_none": 0.2501511737723554,
+          "latency_overhead": 0.10231471705314457
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6243055555555554
+      },
+      "0.2": {
+        "none": {
+          "infected_fraction": 0.6243055555555554,
+          "cheating_task_ratio": 0.6665167874534992,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.496875,
+          "cheating_task_ratio": 0.5437402371641256,
+          "blocked_share": 0.10368837165225468,
+          "blocked_vs_none": 0.17994518842993626,
+          "latency_overhead": 0.09839551397708161
+        },
+        "uniform": {
+          "infected_fraction": 0.5284722222222222,
+          "cheating_task_ratio": 0.5697100734354318,
+          "blocked_share": 0.10625326359223909,
+          "blocked_vs_none": 0.1075274998901087,
+          "latency_overhead": 0.07487056418648708
+        },
+        "random": {
+          "infected_fraction": 0.5565972222222223,
+          "cheating_task_ratio": 0.5981087655507267,
+          "blocked_share": 0.09215713365495116,
+          "blocked_vs_none": 0.04544717700911452,
+          "latency_overhead": 0.07542519996373923
+        },
+        "traffic": {
+          "infected_fraction": 0.4680555555555556,
+          "cheating_task_ratio": 0.508708618974602,
+          "blocked_share": 0.10247389696504497,
+          "blocked_vs_none": 0.20527192456665264,
+          "latency_overhead": 0.10593054694070245
+        },
+        "oracle": {
+          "infected_fraction": 0.4581597222222223,
+          "cheating_task_ratio": 0.5017245161980645,
+          "blocked_share": 0.10472567023173755,
+          "blocked_vs_none": 0.2501511737723554,
+          "latency_overhead": 0.10231471705314457
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6243055555555554
+      },
+      "0.3": {
+        "none": {
+          "infected_fraction": 0.6243055555555554,
+          "cheating_task_ratio": 0.6665167874534992,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5128472222222222,
+          "cheating_task_ratio": 0.5591051101036276,
+          "blocked_share": 0.10781777803654427,
+          "blocked_vs_none": 0.15653592674458786,
+          "latency_overhead": 0.09321292104956919
+        },
+        "uniform": {
+          "infected_fraction": 0.5284722222222222,
+          "cheating_task_ratio": 0.5697100734354318,
+          "blocked_share": 0.10625326359223909,
+          "blocked_vs_none": 0.1075274998901087,
+          "latency_overhead": 0.07487056418648708
+        },
+        "random": {
+          "infected_fraction": 0.5565972222222223,
+          "cheating_task_ratio": 0.5981087655507267,
+          "blocked_share": 0.09215713365495116,
+          "blocked_vs_none": 0.04544717700911452,
+          "latency_overhead": 0.07542519996373923
+        },
+        "traffic": {
+          "infected_fraction": 0.4895833333333333,
+          "cheating_task_ratio": 0.5318808692256175,
+          "blocked_share": 0.10557169497762817,
+          "blocked_vs_none": 0.16745005000305366,
+          "latency_overhead": 0.10023796000051031
+        },
+        "oracle": {
+          "infected_fraction": 0.4581597222222223,
+          "cheating_task_ratio": 0.5017245161980645,
+          "blocked_share": 0.10472567023173755,
+          "blocked_vs_none": 0.2501511737723554,
+          "latency_overhead": 0.10231471705314457
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6243055555555554
+      },
+      "0.5": {
+        "none": {
+          "infected_fraction": 0.6243055555555554,
+          "cheating_task_ratio": 0.6665167874534992,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5140625,
+          "cheating_task_ratio": 0.5571066862444418,
+          "blocked_share": 0.09677675419191727,
+          "blocked_vs_none": 0.16413285277764428,
+          "latency_overhead": 0.08295633902535222
+        },
+        "uniform": {
+          "infected_fraction": 0.5284722222222222,
+          "cheating_task_ratio": 0.5697100734354318,
+          "blocked_share": 0.10625326359223909,
+          "blocked_vs_none": 0.1075274998901087,
+          "latency_overhead": 0.07487056418648708
+        },
+        "random": {
+          "infected_fraction": 0.5565972222222223,
+          "cheating_task_ratio": 0.5981087655507267,
+          "blocked_share": 0.09215713365495116,
+          "blocked_vs_none": 0.04544717700911452,
+          "latency_overhead": 0.07542519996373923
+        },
+        "traffic": {
+          "infected_fraction": 0.4942708333333333,
+          "cheating_task_ratio": 0.5364991501668286,
+          "blocked_share": 0.10049348873691492,
+          "blocked_vs_none": 0.15731695489027092,
+          "latency_overhead": 0.09207477479920194
+        },
+        "oracle": {
+          "infected_fraction": 0.4581597222222223,
+          "cheating_task_ratio": 0.5017245161980645,
+          "blocked_share": 0.10472567023173755,
+          "blocked_vs_none": 0.2501511737723554,
+          "latency_overhead": 0.10231471705314457
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6243055555555554
+      }
+    }
+  },
+  "budget": {
+    "values": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.3,
+      0.45
+    ],
+    "by_frac": {
+      "0.0": {
+        "none": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "uniform": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "random": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "traffic": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "oracle": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6489583333333333
+      },
+      "0.05": {
+        "none": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5880208333333333,
+          "cheating_task_ratio": 0.6324858818651701,
+          "blocked_share": 0.026338501722142606,
+          "blocked_vs_none": 0.07072233510224483,
+          "latency_overhead": 0.03345037520958162
+        },
+        "uniform": {
+          "infected_fraction": 0.6314236111111112,
+          "cheating_task_ratio": 0.6770966797585029,
+          "blocked_share": 0.03304241907148152,
+          "blocked_vs_none": 0.007686648697330919,
+          "latency_overhead": 0.02512443517861785
+        },
+        "random": {
+          "infected_fraction": 0.6067708333333334,
+          "cheating_task_ratio": 0.6493816553426676,
+          "blocked_share": 0.029129129773365296,
+          "blocked_vs_none": 0.04725070804649396,
+          "latency_overhead": 0.02471637472118878
+        },
+        "traffic": {
+          "infected_fraction": 0.6114583333333333,
+          "cheating_task_ratio": 0.6585418474754051,
+          "blocked_share": 0.027160744396077827,
+          "blocked_vs_none": 0.014659779915442206,
+          "latency_overhead": 0.03836574828527524
+        },
+        "oracle": {
+          "infected_fraction": 0.5918402777777778,
+          "cheating_task_ratio": 0.6367581638557629,
+          "blocked_share": 0.026710201187791667,
+          "blocked_vs_none": 0.07817158037532243,
+          "latency_overhead": 0.03454700283353549
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6489583333333333
+      },
+      "0.1": {
+        "none": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5651041666666666,
+          "cheating_task_ratio": 0.6126619655893167,
+          "blocked_share": 0.05646335672835822,
+          "blocked_vs_none": 0.07533830048693721,
+          "latency_overhead": 0.06629320791590723
+        },
+        "uniform": {
+          "infected_fraction": 0.5967013888888888,
+          "cheating_task_ratio": 0.6413847686028269,
+          "blocked_share": 0.07721068894615793,
+          "blocked_vs_none": 0.05540548328811859,
+          "latency_overhead": 0.049852565347761606
+        },
+        "random": {
+          "infected_fraction": 0.6105902777777779,
+          "cheating_task_ratio": 0.658120423882513,
+          "blocked_share": 0.05968208234972286,
+          "blocked_vs_none": 0.0065994091183275184,
+          "latency_overhead": 0.04960840571457238
+        },
+        "traffic": {
+          "infected_fraction": 0.5770833333333335,
+          "cheating_task_ratio": 0.6210008944260516,
+          "blocked_share": 0.053507946690084,
+          "blocked_vs_none": 0.05475985686842973,
+          "latency_overhead": 0.07414164417129974
+        },
+        "oracle": {
+          "infected_fraction": 0.5631944444444444,
+          "cheating_task_ratio": 0.6115673588359098,
+          "blocked_share": 0.05622524802850495,
+          "blocked_vs_none": 0.0737917566989854,
+          "latency_overhead": 0.06700234280314635
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6489583333333333
+      },
+      "0.15": {
+        "none": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.5215277777777778,
+          "cheating_task_ratio": 0.5689846391791522,
+          "blocked_share": 0.08195319827483573,
+          "blocked_vs_none": 0.12979705910306646,
+          "latency_overhead": 0.09940949018958109
+        },
+        "uniform": {
+          "infected_fraction": 0.5743055555555555,
+          "cheating_task_ratio": 0.6202409727894425,
+          "blocked_share": 0.10872207277481397,
+          "blocked_vs_none": 0.04710007296223106,
+          "latency_overhead": 0.07507438528603873
+        },
+        "random": {
+          "infected_fraction": 0.5418402777777779,
+          "cheating_task_ratio": 0.5854355922906467,
+          "blocked_share": 0.09114630428520323,
+          "blocked_vs_none": 0.15099857531025027,
+          "latency_overhead": 0.07470925399261116
+        },
+        "traffic": {
+          "infected_fraction": 0.5394097222222223,
+          "cheating_task_ratio": 0.5840306221539655,
+          "blocked_share": 0.0804059301740462,
+          "blocked_vs_none": 0.10866560667574629,
+          "latency_overhead": 0.10889526878184912
+        },
+        "oracle": {
+          "infected_fraction": 0.5017361111111112,
+          "cheating_task_ratio": 0.5490450093064649,
+          "blocked_share": 0.08554608893616508,
+          "blocked_vs_none": 0.16601197337322685,
+          "latency_overhead": 0.10163819774166069
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6489583333333333
+      },
+      "0.2": {
+        "none": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.4859375,
+          "cheating_task_ratio": 0.5347090013566811,
+          "blocked_share": 0.11249743466519023,
+          "blocked_vs_none": 0.18452153535290655,
+          "latency_overhead": 0.1321316567073194
+        },
+        "uniform": {
+          "infected_fraction": 0.5302083333333333,
+          "cheating_task_ratio": 0.5741933430012061,
+          "blocked_share": 0.14224456840198066,
+          "blocked_vs_none": 0.12064852119674231,
+          "latency_overhead": 0.10024820785741555
+        },
+        "random": {
+          "infected_fraction": 0.5291666666666667,
+          "cheating_task_ratio": 0.5717763015659156,
+          "blocked_share": 0.12480778736197153,
+          "blocked_vs_none": 0.14269604335190803,
+          "latency_overhead": 0.10062636845800314
+        },
+        "traffic": {
+          "infected_fraction": 0.4699652777777778,
+          "cheating_task_ratio": 0.5114791926909715,
+          "blocked_share": 0.11608138255758897,
+          "blocked_vs_none": 0.24560811755698217,
+          "latency_overhead": 0.14272268524861306
+        },
+        "oracle": {
+          "infected_fraction": 0.45729166666666665,
+          "cheating_task_ratio": 0.5042868406856573,
+          "blocked_share": 0.11875834823866332,
+          "blocked_vs_none": 0.2306280567060536,
+          "latency_overhead": 0.13579575158325152
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6489583333333333
+      },
+      "0.3": {
+        "none": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.3758680555555556,
+          "cheating_task_ratio": 0.418578540552317,
+          "blocked_share": 0.17218194709164444,
+          "blocked_vs_none": 0.3561239591365794,
+          "latency_overhead": 0.19640288785209717
+        },
+        "uniform": {
+          "infected_fraction": 0.4505208333333333,
+          "cheating_task_ratio": 0.49110370831804145,
+          "blocked_share": 0.20329599619461006,
+          "blocked_vs_none": 0.24767814000602417,
+          "latency_overhead": 0.14994023070840712
+        },
+        "random": {
+          "infected_fraction": 0.4513888888888889,
+          "cheating_task_ratio": 0.4923637501250891,
+          "blocked_share": 0.18980415830243777,
+          "blocked_vs_none": 0.2514990522973678,
+          "latency_overhead": 0.15051344490059287
+        },
+        "traffic": {
+          "infected_fraction": 0.4137152777777777,
+          "cheating_task_ratio": 0.4533015793593196,
+          "blocked_share": 0.18013760674941554,
+          "blocked_vs_none": 0.32210312035467686,
+          "latency_overhead": 0.20668949717055654
+        },
+        "oracle": {
+          "infected_fraction": 0.3467013888888889,
+          "cheating_task_ratio": 0.3864967384826769,
+          "blocked_share": 0.17841565341691237,
+          "blocked_vs_none": 0.42872619657060423,
+          "latency_overhead": 0.20259991238543015
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6489583333333333
+      },
+      "0.45": {
+        "none": {
+          "infected_fraction": 0.6489583333333333,
+          "cheating_task_ratio": 0.695045428252953,
+          "blocked_share": 0.0,
+          "blocked_vs_none": 0.0,
+          "latency_overhead": 0.0
+        },
+        "risk": {
+          "infected_fraction": 0.240625,
+          "cheating_task_ratio": 0.2673518377449034,
+          "blocked_share": 0.26907423761231153,
+          "blocked_vs_none": 0.5911529537923617,
+          "latency_overhead": 0.288797706424532
+        },
+        "uniform": {
+          "infected_fraction": 0.3602430555555556,
+          "cheating_task_ratio": 0.3939425200346805,
+          "blocked_share": 0.30742597863244847,
+          "blocked_vs_none": 0.380349088045803,
+          "latency_overhead": 0.22549471955688818
+        },
+        "random": {
+          "infected_fraction": 0.3421875,
+          "cheating_task_ratio": 0.3761529918093398,
+          "blocked_share": 0.2799845386470167,
+          "blocked_vs_none": 0.434579066143151,
+          "latency_overhead": 0.2247297130052484
+        },
+        "traffic": {
+          "infected_fraction": 0.30069444444444443,
+          "cheating_task_ratio": 0.3297617240058415,
+          "blocked_share": 0.27877755309198887,
+          "blocked_vs_none": 0.4911173136993894,
+          "latency_overhead": 0.29398680771519287
+        },
+        "oracle": {
+          "infected_fraction": 0.21822916666666667,
+          "cheating_task_ratio": 0.2440757099533456,
+          "blocked_share": 0.26128681146560884,
+          "blocked_vs_none": 0.6086225684912904,
+          "latency_overhead": 0.294285809305073
+        },
+        "_reps": 120,
+        "_baseline_infected": 0.6489583333333333
+      }
+    }
+  },
+  "headline": {
+    "none": {
+      "infected_fraction": 0.6675347222222222,
+      "cheating_task_ratio": 0.7142957337380818,
+      "blocked_share": 0.0,
+      "blocked_vs_none": 0.0,
+      "latency_overhead": 0.0
+    },
+    "risk": {
+      "infected_fraction": 0.49947916666666664,
+      "cheating_task_ratio": 0.5516884089774902,
+      "blocked_share": 0.08938981560916966,
+      "blocked_vs_none": 0.2165104810847809,
+      "latency_overhead": 0.0992379022115945
+    },
+    "uniform": {
+      "infected_fraction": 0.5741319444444445,
+      "cheating_task_ratio": 0.6200931749170935,
+      "blocked_share": 0.1000354808958734,
+      "blocked_vs_none": 0.10878648254192823,
+      "latency_overhead": 0.0750366779478345
+    },
+    "random": {
+      "infected_fraction": 0.5666666666666667,
+      "cheating_task_ratio": 0.6153060645252766,
+      "blocked_share": 0.0866841932694418,
+      "blocked_vs_none": 0.10471542070340895,
+      "latency_overhead": 0.07529368613478539
+    },
+    "traffic": {
+      "infected_fraction": 0.5244791666666667,
+      "cheating_task_ratio": 0.5722548275800112,
+      "blocked_share": 0.08642939148414348,
+      "blocked_vs_none": 0.16641011660589147,
+      "latency_overhead": 0.10859579892918303
+    },
+    "oracle": {
+      "infected_fraction": 0.49652777777777773,
+      "cheating_task_ratio": 0.5447743826715005,
+      "blocked_share": 0.09907837263387514,
+      "blocked_vs_none": 0.22333940676660263,
+      "latency_overhead": 0.10134772462585472
+    },
+    "_reps": 120,
+    "_baseline_infected": 0.6675347222222222
+  },
+  "dynamics": {
+    "rounds": 12,
+    "curves": {
+      "none": [
+        0.04166666666666667,
+        0.12552083333333333,
+        0.2366319444444444,
+        0.34427083333333325,
+        0.4340277777777779,
+        0.5086805555555555,
+        0.5640624999999999,
+        0.5973958333333335,
+        0.6227430555555553,
+        0.6416666666666665,
+        0.6550347222222221,
+        0.6616319444444444
+      ],
+      "risk": [
+        0.04166666666666667,
+        0.11163194444444446,
+        0.19947916666666662,
+        0.2838541666666667,
+        0.35104166666666675,
+        0.4012152777777776,
+        0.4348958333333332,
+        0.45798611111111115,
+        0.47152777777777755,
+        0.4822916666666667,
+        0.48906249999999984,
+        0.4940972222222222
+      ],
+      "uniform": [
+        0.04166666666666667,
+        0.11909722222222222,
+        0.21614583333333334,
+        0.31076388888888873,
+        0.38697916666666665,
+        0.4534722222222222,
+        0.5,
+        0.5293402777777778,
+        0.5494791666666667,
+        0.5616319444444445,
+        0.5690972222222223,
+        0.5722222222222222
+      ],
+      "random": [
+        0.04166666666666667,
+        0.11892361111111113,
+        0.21631944444444443,
+        0.3118055555555556,
+        0.3880208333333332,
+        0.4503472222222221,
+        0.496875,
+        0.5236111111111111,
+        0.5404513888888889,
+        0.5520833333333336,
+        0.5595486111111112,
+        0.563715277777778
+      ]
+    },
+    "final": {
+      "none": 0.6675347222222222,
+      "risk": 0.49947916666666664,
+      "uniform": 0.5741319444444445,
+      "random": 0.5666666666666667
+    }
+  },
+  "figures": [
+    "figures\\01_size_sweep.png",
+    "figures\\02_hidden_vs_visible.png",
+    "figures\\03_noise.png",
+    "figures\\04_budget.png",
+    "figures\\05_dynamics.png"
+  ]
+}

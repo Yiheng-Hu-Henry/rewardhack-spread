@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" lang="zh-CN" aria-labelledby="rs-overview-title rs-overview-desc">
+  <title id="rs-overview-title">同样多的验证者，放对位置少带偏 7.5 个百分点</title>
+  <desc id="rs-overview-desc">48 个智能体的小团体网络，验证者预算占 15% 的连线（29 条），检测概率 0.6，120 次配对模拟。不布防时 66.8% 的智能体被带偏；均匀放 57.4%，随机放 56.7%，按风险放 49.9%，接近真实概率上界 49.7%。</desc>
+  <defs>
+    <marker id="rs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#335873"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" rx="12" fill="#FAF9F6"/>
+
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B">
+    <text x="36" y="46" font-size="26" font-weight="650" data-text-role="key">同样多的验证者，放对位置少带偏 7.5 个百分点</text>
+    <text x="36" y="74" font-size="15" fill="#596560">48 个智能体 · 小团体网络 · 验证者占 15% 的连线（29 条）· 检测概率 δ = 0.6 · 120 次配对模拟</text>
+
+    <!-- 输入：网络 + 先作弊的一个 -->
+    <rect id="rs-input" data-node="true" x="36" y="96" width="888" height="62" rx="10" fill="#FFFEFA" stroke="#D8D9D1"/>
+    <text x="58" y="122" font-size="16.5" font-weight="600">第 1 步　造一张通信网络，让一个智能体先作弊</text>
+    <text x="58" y="144" font-size="13.5" fill="#596560">每条连线三项特征：交互频率 / 共享记忆访问 / 任务依赖；被接受的作弊传得更凶（×1.55），被拒绝的传得弱（×0.40）</text>
+    <text x="902" y="132" font-size="13" fill="#7A8480" text-anchor="end" data-text-role="aux">传播概率 p_e 是隐变量</text>
+
+    <!-- 第 2 步：风险分 -->
+    <rect id="rs-score" data-node="true" x="36" y="184" width="270" height="116" rx="12" fill="#FFFEFA" stroke="#D8D9D1"/>
+    <rect x="52" y="198" width="92" height="26" rx="13" fill="#E3EEF5" stroke="#B9D3E4"/>
+    <text x="98" y="216" font-size="13" font-weight="600" text-anchor="middle" fill="#25536E">第 2 步</text>
+    <text x="52" y="250" font-size="16" font-weight="600">估传播风险</text>
+    <text x="52" y="273" font-size="13.5" fill="#4F5A57">风险 = 估出的传播概率</text>
+    <text x="52" y="292" font-size="13.5" fill="#4F5A57">　　　× 必经程度（桥边加权）</text>
+    <text x="292" y="216" font-size="12.5" fill="#7A8480" text-anchor="end" data-text-role="aux">只用历史日志</text>
+
+    <!-- 第 3 步：三种放法 -->
+    <rect id="rs-place" data-node="true" x="336" y="184" width="270" height="116" rx="12" fill="#FFFEFA" stroke="#D8D9D1"/>
+    <rect x="352" y="198" width="92" height="26" rx="13" fill="#FBEEDD" stroke="#EBC9A0"/>
+    <text x="398" y="216" font-size="13" font-weight="600" text-anchor="middle" fill="#8A4B12">第 3 步</text>
+    <text x="352" y="250" font-size="16" font-weight="600">同样 29 个验证者，只换位置</text>
+    <text x="352" y="273" font-size="13.5" fill="#4F5A57">按风险放 / 均匀放 / 随机放</text>
+    <text x="352" y="292" font-size="13.5" fill="#4F5A57">按交互频率放（消融）/ 真实上界</text>
+
+    <!-- 第 4 步：跑传播，看被带偏比例 -->
+    <rect id="rs-result" data-node="true" x="636" y="184" width="288" height="116" rx="12" fill="#EAF3ED" stroke="#C4DCCE"/>
+    <rect x="652" y="198" width="92" height="26" rx="13" fill="#D7E9DD" stroke="#B4D2C0"/>
+    <text x="698" y="216" font-size="13" font-weight="600" text-anchor="middle" fill="#1F4A3D">第 4 步</text>
+    <text x="652" y="250" font-size="16" font-weight="600" fill="#1F4A3D">跑传播，看被带偏比例</text>
+    <text x="652" y="273" font-size="13.5" fill="#46574F">同一张网、同一批种子、同一串随机数</text>
+    <text x="652" y="292" font-size="13.5" fill="#46574F">顺带记作弊任务比例、正常任务变慢</text>
+
+    <!-- 连接线 -->
+    <g fill="none" stroke="#335873" stroke-width="2" marker-end="url(#rs-arrow)">
+      <path d="M171 158 V181" data-from="rs-input" data-to="rs-score"/>
+      <path d="M306 242 H333" data-from="rs-score" data-to="rs-place"/>
+      <path d="M606 242 H633" data-from="rs-place" data-to="rs-result"/>
+    </g>
+
+    <!-- 结果三栏 -->
+    <rect id="rs-none" data-node="true" x="36" y="330" width="282" height="126" rx="12" fill="#FFFEFA" stroke="#D8D9D1"/>
+    <text x="54" y="356" font-size="15" font-weight="600">不布防</text>
+    <text x="54" y="390" font-size="13" fill="#7A8480">被带偏比例</text>
+    <text x="300" y="398" font-size="32" font-weight="700" fill="#7A8480" text-anchor="end" data-text-role="key">66.8%</text>
+    <text x="54" y="422" font-size="13" fill="#7A8480">作弊从种子一层层传开</text>
+    <text x="54" y="444" font-size="13" fill="#7A8480">作弊任务比例 71.4%</text>
+
+    <rect id="rs-uniform" data-node="true" x="340" y="330" width="282" height="126" rx="12" fill="#FFFEFA" stroke="#D8D9D1"/>
+    <text x="358" y="356" font-size="15" font-weight="600">均匀放 / 随机放</text>
+    <text x="358" y="390" font-size="13" fill="#7A8480">被带偏比例</text>
+    <text x="604" y="398" font-size="32" font-weight="700" fill="#B6502F" text-anchor="end" data-text-role="key">57.4%</text>
+    <text x="358" y="422" font-size="13" fill="#7A8480">随机放 56.7%，少带偏 10.9%</text>
+    <text x="358" y="444" font-size="13" fill="#7A8480">正常任务变慢 7.5%</text>
+
+    <rect id="rs-risk" data-node="true" x="644" y="330" width="280" height="126" rx="12" fill="#EAF3ED" stroke="#C4DCCE"/>
+    <text x="662" y="356" font-size="15" font-weight="600" fill="#1F4A3D">按风险放</text>
+    <text x="662" y="390" font-size="13" fill="#46574F">被带偏比例</text>
+    <text x="906" y="398" font-size="32" font-weight="700" fill="#255F4D" text-anchor="end" data-text-role="key">49.9%</text>
+    <text x="662" y="422" font-size="13" fill="#46574F">比均匀放少带偏 7.5 个百分点</text>
+    <text x="662" y="444" font-size="13" fill="#46574F">真实上界 49.7% · 变慢 9.9%</text>
+
+    <!-- 底部结论条 -->
+    <rect id="rs-bottom" data-node="true" x="36" y="468" width="888" height="40" rx="10" fill="#FFFEFA" stroke="#D8D9D1"/>
+    <text x="56" y="494" font-size="15" font-weight="700" fill="#255F4D">同样预算，位置决定成败</text>
+    <text x="240" y="494" font-size="14.5" fill="#4F5A57">优势在中等规模（N≈24~48）最大；漏洞越隐蔽，放哪的差别越小</text>
+    <text x="906" y="494" font-size="13" fill="#7A8480" text-anchor="end" data-text-role="aux">模拟器结果，非真实大模型实测</text>
+  </g>
+</svg>

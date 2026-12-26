@@ -1,0 +1,113 @@
+"""一键跑完实验：出报告、出图、打印摘要。
+
+用法（在仓库根目录）：
+    python run_experiments.py
+    python run_experiments.py --n 48 --reps 100 --seed 2026 --out results
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+from rhspread.experiments import run_all
+from rhspread.placement import STRATEGY_NAMES_CN
+from rhspread.plots import make_all_figures
+from rhspread.report import write_report
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+STRATS = ("none", "risk", "uniform", "random", "traffic", "oracle")
+NAMES = {"none": "不布防", **STRATEGY_NAMES_CN}
+
+
+def _print_summary(result: dict, report_path: str, out_dir: str) -> None:
+    cfg = result["config"]
+    head = result["headline"]
+    print(f"\n=== 0. 主配置对照（N={cfg['n']}，预算 {cfg['budget_frac'] * 100:.0f}%，δ={cfg['detect_prob']}，σ={cfg['sigma']}，{cfg['reps']} 次配对）===")
+    print(f"{'放法':<10}{'被带偏':>8}{'作弊任务':>9}{'拦下':>7}{'比不布防少':>11}{'变慢':>7}")
+    for s in STRATS:
+        v = head[s]
+        print(
+            f"{NAMES[s]:<10}{v['infected_fraction'] * 100:>7.1f}%{v['cheating_task_ratio'] * 100:>8.1f}%"
+            f"{v['blocked_share'] * 100:>6.1f}%{v['blocked_vs_none'] * 100:>10.1f}%{v['latency_overhead'] * 100:>6.1f}%"
+        )
+
+    sweep = result["size_sweep"]
+    print("\n=== 1. 规模扫描（被带偏比例 %）===")
+    print(f"{'N':>4}{'不布防':>9}{'按风险':>9}{'均匀':>9}{'随机':>9}{'按频率':>9}{'上界':>9}")
+    for n in sweep["values"]:
+        v = sweep["by_n"][str(n)]
+        print(
+            f"{n:>4}"
+            + "".join(f"{v[s]['infected_fraction'] * 100:>8.1f}%" for s in ("none", "risk", "uniform", "random", "traffic", "oracle"))
+        )
+
+    hid = result["hidden"]
+    print("\n=== 2. 隐藏型 vs 明显型漏洞（被带偏比例 %）===")
+    for d in hid["values"]:
+        v = hid["by_detect"][str(d)]
+        print(
+            f"  δ={d:<4}"
+            + "".join(f"{NAMES[s]} {v[s]['infected_fraction'] * 100:.1f}%  " for s in ("none", "risk", "uniform", "random"))
+        )
+
+    noise = result["noise"]
+    print("\n=== 3. 估计噪声（被带偏比例 %）===")
+    for s in noise["values"]:
+        v = noise["by_sigma"][str(s)]
+        print(
+            f"  σ={s:<4}"
+            + "".join(f"{NAMES[k]} {v[k]['infected_fraction'] * 100:.1f}%  " for k in ("risk", "uniform", "random"))
+        )
+
+    bud = result["budget"]
+    print("\n=== 4. 预算曲线（被带偏比例 %）===")
+    for f in bud["values"]:
+        v = bud["by_frac"][str(f)]
+        print(
+            f"  预算 {float(f) * 100:>4.0f}%  "
+            + "".join(f"{NAMES[k]} {v[k]['infected_fraction'] * 100:.1f}%  " for k in ("none", "risk", "uniform", "random"))
+        )
+
+    dyn = result["dynamics"]
+    print("\n=== 5. 传播过程（每轮被带偏 %）===")
+    for s in ("none", "risk", "uniform", "random"):
+        curve = " → ".join(f"{x * 100:.0f}" for x in dyn["curves"][s][:10])
+        print(f"  {NAMES[s]:<6} {curve}")
+
+    try:
+        shown = os.path.relpath(report_path, ROOT)
+        shown_dir = os.path.relpath(out_dir, ROOT)
+    except ValueError:  # --out 指向了另一个盘符
+        shown = report_path
+        shown_dir = out_dir
+    print(f"\n报告已写入：{shown}")
+    print(f"图表在：{os.path.join(shown_dir, 'figures')}/ ，完整数字在：{os.path.join(shown_dir, 'metrics.json')}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="rhspread：跑完传播与布防实验并生成报告")
+    parser.add_argument("--n", type=int, default=48, help="主配置的智能体数量（默认 48）")
+    parser.add_argument("--reps", type=int, default=120, help="每种配置的配对重复次数（默认 120）")
+    parser.add_argument("--seed", type=int, default=2026, help="主种子（默认 2026）")
+    parser.add_argument("--out", type=str, default=os.path.join(ROOT, "results"), help="输出目录（默认 results/）")
+    args = parser.parse_args(argv)
+
+    result = run_all(n=args.n, reps=args.reps, seed=args.seed)
+    os.makedirs(args.out, exist_ok=True)
+    figures = make_all_figures(result, args.out)
+    report_path = write_report(result, args.out, figures)
+
+    compact = {k: v for k, v in result.items()}
+    compact["figures"] = [os.path.relpath(p, args.out) for p in figures.values()]
+    with open(os.path.join(args.out, "metrics.json"), "w", encoding="utf-8") as f:
+        json.dump(compact, f, ensure_ascii=False, indent=2)
+
+    _print_summary(result, report_path, args.out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
