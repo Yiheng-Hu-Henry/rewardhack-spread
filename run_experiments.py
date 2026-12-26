@@ -13,6 +13,7 @@ import os
 import sys
 
 from rhspread.experiments import run_all
+from rhspread.network import KIND_NAMES_CN
 from rhspread.placement import STRATEGY_NAMES_CN
 from rhspread.plots import make_all_figures
 from rhspread.report import write_report
@@ -29,10 +30,22 @@ def _print_summary(result: dict, report_path: str, out_dir: str) -> None:
     print(f"{'放法':<10}{'被带偏':>8}{'作弊任务':>9}{'拦下':>7}{'比不布防少':>11}{'变慢':>7}")
     for s in STRATS:
         v = head[s]
+        lo, hi = v["_ci"]["infected_fraction"]
         print(
             f"{NAMES[s]:<10}{v['infected_fraction'] * 100:>7.1f}%{v['cheating_task_ratio'] * 100:>8.1f}%"
             f"{v['blocked_share'] * 100:>6.1f}%{v['blocked_vs_none'] * 100:>10.1f}%{v['latency_overhead'] * 100:>6.1f}%"
+            f"   95%CI[{lo * 100:.1f}, {hi * 100:.1f}]"
         )
+    p = head["_paired"]["uniform_vs_risk"]["infected_fraction"]
+    print(
+        f"  配对：均匀放 − 按风险放 = {p['diff'] * 100:+.1f} pp，95%CI[{p['ci95'][0] * 100:+.1f}, {p['ci95'][1] * 100:+.1f}]，"
+        f"按风险放更优占比 {(1 - p['win_rate']) * 100:.0f}%"
+    )
+    est = head["_estimator"]
+    print(
+        f"  风险分质量：Spearman {est['spearman']:.3f}，Top-k 重合 上界 {est['topk_overlap_oracle'] * 100:.0f}% / "
+        f"按频率 {est['topk_overlap_traffic'] * 100:.0f}%"
+    )
 
     sweep = result["size_sweep"]
     print("\n=== 1. 规模扫描（被带偏比例 %）===")
@@ -71,8 +84,19 @@ def _print_summary(result: dict, report_path: str, out_dir: str) -> None:
             + "".join(f"{NAMES[k]} {v[k]['infected_fraction'] * 100:.1f}%  " for k in ("none", "risk", "uniform", "random"))
         )
 
+    nk = result["network_kind"]
+    print("\n=== 5. 网络结构（被带偏比例 %）===")
+    for kd in nk["kinds"]:
+        v = nk["by_kind"][kd]
+        pp = v["_paired"]["uniform_vs_risk"]["infected_fraction"]
+        print(
+            f"  {KIND_NAMES_CN.get(kd, kd):<5}"
+            + "".join(f"{NAMES[s]} {v[s]['infected_fraction'] * 100:.1f}%  " for s in ("none", "risk", "uniform", "random"))
+            + f"| 风险放优势 {-pp['diff'] * 100:+.1f} pp"
+        )
+
     dyn = result["dynamics"]
-    print("\n=== 5. 传播过程（每轮被带偏 %）===")
+    print("\n=== 6. 传播过程（每轮被带偏 %）===")
     for s in ("none", "risk", "uniform", "random"):
         curve = " → ".join(f"{x * 100:.0f}" for x in dyn["curves"][s][:10])
         print(f"  {NAMES[s]:<6} {curve}")

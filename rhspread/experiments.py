@@ -1,10 +1,15 @@
-"""四组实验 + 一组传播过程记录。
+"""七组实验：规模、漏洞类型、噪声、预算、网络结构、主对照、传播过程。
 
 1. 网络规模扫描：8 → 256 个智能体，同样预算下按风险放 vs 均匀放 vs 随机放
 2. 漏洞类型：隐藏型（难检测）vs 明显型（好检测）
 3. 估计噪声：历史日志的特征越糊，按风险放还能不能赢
 4. 预算曲线：验证者从 0 加到 45% 的边
-5. 传播过程：每一轮被带偏的比例怎么长起来
+5. 网络结构：小团体 / 小世界 / 无标度
+6. 主配置下的完整对照（5 种放法）
+7. 传播过程：每一轮被带偏的比例怎么长起来
+
+每次配对实验都记录 95% 置信区间、逐次配对差值的均值与胜率，
+以及风险估计本身的质量（与真实传播概率的秩相关、Top-k 重合度）。
 """
 
 from __future__ import annotations
@@ -15,8 +20,8 @@ import numpy as np
 
 from .estimator import noisy_features, risk_scores
 from .metrics import infected_fraction, summarize
-from .network import build_network
-from .placement import STRATEGIES, place
+from .network import KINDS, build_network
+from .placement import STRATEGIES, place, risk_map
 from .simulate import simulate_spread
 
 DEFAULT_CONFIG = {
@@ -35,10 +40,62 @@ NOISE_VALUES = (0.0, 0.1, 0.2, 0.3, 0.5)
 BUDGET_VALUES = (0.0, 0.05, 0.10, 0.15, 0.20, 0.30, 0.45)
 
 _KEYS = ("infected_fraction", "cheating_task_ratio", "blocked_share", "blocked_vs_none", "latency_overhead", "n_verifiers")
+_PAIRED_METRICS = ("infected_fraction", "cheating_task_ratio")
+PAIRS = (("uniform", "risk"), ("random", "risk"), ("traffic", "risk"), ("none", "risk"), ("uniform", "oracle"))
 
 
 def _mean(rows: list[dict]) -> dict:
     return {k: float(np.mean([r[k] for r in rows])) for k in _KEYS}
+
+
+def _ci95(values) -> list[float]:
+    """均值的 95% 置信区间（正态近似，样本标准差）。"""
+    arr = np.asarray(values, dtype=float)
+    if arr.size <= 1:
+        m = float(arr.mean()) if arr.size else 0.0
+        return [m, m]
+    half = 1.96 * float(arr.std(ddof=1)) / float(np.sqrt(arr.size))
+    m = float(arr.mean())
+    return [m - half, m + half]
+
+
+def _paired(a, b) -> dict:
+    """配对差 a - b：均值、95% CI、a 更优（数值更小）的胜率。"""
+    diff = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
+    return {
+        "diff": float(diff.mean()),
+        "ci95": _ci95(diff),
+        "win_rate": float(np.mean(diff < 0)),
+        "n": int(diff.size),
+    }
+
+
+def _rank(x) -> np.ndarray:
+    """平均秩（处理并列），返回 0 起的秩次。"""
+    x = np.asarray(x, dtype=float)
+    order = np.argsort(x, kind="mergesort")
+    ranks = np.empty(len(x), dtype=float)
+    sorted_x = x[order]
+    i = 0
+    while i < len(x):
+        j = i
+        while j + 1 < len(x) and sorted_x[j + 1] == sorted_x[i]:
+            j += 1
+        ranks[order[i:j + 1]] = 0.5 * (i + j)
+        i = j + 1
+    return ranks
+
+
+def _spearman(a, b) -> float:
+    ra, rb = _rank(a), _rank(b)
+    if ra.std() == 0 or rb.std() == 0:
+        return 0.0
+    return float(np.corrcoef(ra, rb)[0, 1])
+
+
+def _topk(scores, k: int) -> set[int]:
+    k = max(1, min(k, len(scores)))
+    return set(np.argsort(np.asarray(scores), kind="mergesort")[-k:].tolist())
 
 
 def n_seeds_for(n: int) -> int:
@@ -55,23 +112,35 @@ def run_setting(
     seed: int,
     strategies: tuple[str, ...] = STRATEGIES,
     avg_deg: float = 4.0,
+    kind: str = "community",
     keep_curves: bool = False,
 ) -> dict:
     """在一种配置下做 reps 次配对实验（同一张网、同一批种子智能体、同一串随机数）。"""
     rows: dict[str, list[dict]] = defaultdict(list)
     curves: dict[str, list[np.ndarray]] = defaultdict(list)
     baseline: list[float] = []
+    est_rows: list[dict] = []
 
     ss = np.random.SeedSequence(seed)
     for child in ss.spawn(reps):
         net_rng, risk_rng, pick_rng = (np.random.default_rng(s) for s in child.spawn(3))
-        net = build_network(n, net_rng, avg_deg=avg_deg)
+        net = build_network(n, net_rng, avg_deg=avg_deg, kind=kind)
         risk = risk_scores(net, sigma, risk_rng)
         freq_obs = noisy_features(net, sigma, risk_rng)[:, 0]  # 日志里观测到的交互频率（同样带噪声）
         seeds = pick_rng.choice(n, size=n_seeds_for(n), replace=False)
         place_seed = int(pick_rng.integers(2**31))
         cascade_seed = int(pick_rng.integers(2**31))
         k = int(round(budget_frac * net.m))
+
+        # 估计器质量：风险分和真实传播概率 / 只看频率的消融分，排序有多一致
+        oracle_scores = risk_map(net, net.p)
+        traffic_scores = risk_map(net, freq_obs)
+        top_risk, top_oracle, top_traffic = _topk(risk, k), _topk(oracle_scores, k), _topk(traffic_scores, k)
+        est_rows.append({
+            "spearman": _spearman(risk, net.p),
+            "topk_overlap_oracle": len(top_risk & top_oracle) / len(top_oracle),
+            "topk_overlap_traffic": len(top_risk & top_traffic) / len(top_traffic),
+        })
 
         none_mask = np.zeros(net.m, dtype=bool)
         base = simulate_spread(net, seeds, none_mask, detect_prob, np.random.default_rng(cascade_seed))
@@ -88,7 +157,17 @@ def run_setting(
             if keep_curves:
                 curves[s].append(res.curve)
 
-    out = {s: _mean(rows[s]) for s in ["none", *strategies]}
+    out = {}
+    for s in ["none", *strategies]:
+        out[s] = _mean(rows[s])
+        out[s]["_ci"] = {k: _ci95([r[k] for r in rows[s]]) for k in _KEYS}
+    out["_paired"] = {}
+    for a, b in PAIRS:
+        if a in rows and b in rows:
+            out["_paired"][f"{a}_vs_{b}"] = {
+                m: _paired([r[m] for r in rows[a]], [r[m] for r in rows[b]]) for m in _PAIRED_METRICS
+            }
+    out["_estimator"] = {k: float(np.mean([r[k] for r in est_rows])) for k in est_rows[0]}
     out["_reps"] = reps
     out["_baseline_infected"] = float(np.mean(baseline))
     if keep_curves:
@@ -184,7 +263,22 @@ def run_all(
         )
     result["budget"] = {"values": list(BUDGET_VALUES), "by_frac": budget_by_frac}
 
-    # 5. 主配置下的完整对照（5 种策略）
+    # 5. 网络结构：小团体 / 小世界 / 无标度（同一批随机种子，只换连边方式）
+    kind_by_kind = {}
+    for kd in KINDS:
+        kind_by_kind[kd] = run_setting(
+            n=n,
+            budget_frac=budget_frac,
+            detect_prob=detect_prob,
+            sigma=sigma,
+            reps=reps,
+            seed=seed + 31001,
+            avg_deg=avg_deg,
+            kind=kd,
+        )
+    result["network_kind"] = {"kinds": list(KINDS), "by_kind": kind_by_kind}
+
+    # 6. 主配置下的完整对照（5 种策略）
     result["headline"] = run_setting(
         n=n,
         budget_frac=budget_frac,
@@ -195,7 +289,7 @@ def run_all(
         avg_deg=avg_deg,
     )
 
-    # 6. 传播过程：每一轮被带偏的比例
+    # 7. 传播过程：每一轮被带偏的比例
     dyn = run_setting(
         n=n,
         budget_frac=budget_frac,

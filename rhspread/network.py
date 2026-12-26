@@ -6,8 +6,13 @@
     风险_e = 0.45·交互频率 + 0.30·共享记忆访问 + 0.25·任务依赖
     p_e    = clip(β · 风险_e · 接受系数, 0.02, 0.95)
 
-「被接受的作弊比被拒绝的传得更凶」：目标智能体倾向接受作弊时系数 1.55，
-否则 0.40。网络按「小团体」结构生成：组内密、组间稀（约 6:4 的边数）。
+「被接受的作弊比被拒绝的传得更凶」：接收方平时就读共享记忆、依赖别人产出时，
+系数 1.55，否则 0.40。
+
+三种网络结构（用来检验结论是不是只在一种图上成立）：
+- community   小团体：组内密、组间稀（主实验用）
+- small_world 小世界：环形邻居 + 少量长程连线
+- scale_free  无标度：新节点优先连到高度节点（有枢纽）
 """
 
 from __future__ import annotations
@@ -21,10 +26,15 @@ FEATURE_WEIGHTS = np.array([0.45, 0.30, 0.25])
 BETA = 0.85
 ACCEPT_MULT = 1.55
 REJECT_MULT = 0.40
-ACCEPT_RATE = 0.55
 P_MIN, P_MAX = 0.02, 0.95
 GROUP_SIZE = 12
 CROSS_SHARE = 0.40  # 跨小团体的边占平均出度的比例
+KINDS = ("community", "small_world", "scale_free")
+KIND_NAMES_CN = {
+    "community": "小团体",
+    "small_world": "小世界",
+    "scale_free": "无标度",
+}
 
 
 @dataclass
@@ -38,6 +48,7 @@ class Network:
     dep: np.ndarray  # 任务依赖
     accepted: np.ndarray  # (m,) bool：这条线的接收方是否倾向接受作弊
     p: np.ndarray  # 真实传播概率（隐变量）
+    kind: str = "community"
 
     @property
     def m(self) -> int:
@@ -64,7 +75,21 @@ def _groups(n: int) -> np.ndarray:
     return group
 
 
-def _sbm_edges(n: int, rng: np.random.Generator, avg_deg: float) -> np.ndarray:
+def _fix_isolated(n: int, u: np.ndarray, v: np.ndarray, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    """保证每个智能体至少有一条出边、一条入边。"""
+    for node in range(n):
+        if not np.any(u == node):
+            t = int(rng.integers(0, n - 1))
+            t = t if t < node else t + 1
+            u, v = np.append(u, node), np.append(v, t)
+        if not np.any(v == node):
+            s = int(rng.integers(0, n - 1))
+            s = s if s < node else s + 1
+            u, v = np.append(u, s), np.append(v, node)
+    return u, v
+
+
+def _community_edges(n: int, rng: np.random.Generator, avg_deg: float) -> np.ndarray:
     """社区结构（小团体）有向图：组内密、组间稀。"""
     group = _groups(n)
     n_groups = int(group.max()) + 1
@@ -77,28 +102,77 @@ def _sbm_edges(n: int, rng: np.random.Generator, avg_deg: float) -> np.ndarray:
     np.fill_diagonal(prob, 0.0)
     mask = rng.random((n, n)) < prob
     u, v = np.nonzero(mask)
-
-    # 保证每个智能体至少有一条出边、一条入边，避免孤立点
-    for node in range(n):
-        if not np.any(u == node):
-            t = int(rng.integers(0, n - 1))
-            t = t if t < node else t + 1
-            u, v = np.append(u, node), np.append(v, t)
-        if not np.any(v == node):
-            s = int(rng.integers(0, n - 1))
-            s = s if s < node else s + 1
-            u, v = np.append(u, s), np.append(v, node)
+    u, v = _fix_isolated(n, u, v, rng)
     return np.unique(np.stack([u, v], axis=1), axis=0)
 
 
-def build_network(n: int, rng: np.random.Generator, avg_deg: float = 4.0) -> Network:
-    """按社区结构造一张 n 个智能体的通信网络，并给出每条边的真实传播概率。"""
-    edges = _sbm_edges(n, rng, avg_deg=avg_deg)
-    u, v = edges[:, 0], edges[:, 1]
-    group = _groups(n)
-    same_group = group[u] == group[v]
+def _small_world_edges(n: int, rng: np.random.Generator, avg_deg: float) -> np.ndarray:
+    """小世界：环上每个节点连最近 k/2 个邻居（双向），再以 0.30 概率重连成长程边。"""
+    k = max(2, int(round(avg_deg)))
+    k -= k % 2
+    edges = set()
+    for i in range(n):
+        for d in range(1, k // 2 + 1):
+            j = (i + d) % n
+            edges.add((min(i, j), max(i, j)))
+    edges = list(edges)
+    for idx, (a, b) in enumerate(edges):
+        if rng.random() < 0.30:
+            c = int(rng.integers(0, n))
+            if c != a and c != b and (min(a, c), max(a, c)) not in edges:
+                edges[idx] = (min(a, c), max(a, c))
+    undirected = sorted(set(edges))
+    # 互相说话的通道是双向的
+    pairs = [(a, b) for (a, b) in undirected] + [(b, a) for (a, b) in undirected]
+    u = np.array([p[0] for p in pairs], dtype=int)
+    v = np.array([p[1] for p in pairs], dtype=int)
+    u, v = _fix_isolated(n, u, v, rng)
+    return np.unique(np.stack([u, v], axis=1), axis=0)
 
-    base = 0.30 + 0.35 * same_group
+
+def _scale_free_edges(n: int, rng: np.random.Generator, avg_deg: float) -> np.ndarray:
+    """无标度：BA 优先连接，出边随机定向。"""
+    m = max(1, int(round(avg_deg)))  # 每个新节点连 m 条无向边 → 有向平均出度 ≈ m
+    edges = [(i, j) for i in range(m + 1) for j in range(m + 1) if i != j]
+    stubs = [i for i in range(m + 1) for _ in range(m)]
+    for node in range(m + 1, n):
+        targets = set()
+        while len(targets) < min(m, node):
+            targets.add(stubs[int(rng.integers(0, len(stubs)))])
+        for t in targets:
+            edges.append((node, t))
+            stubs.extend([node, t])
+    undirected = sorted({(min(a, b), max(a, b)) for a, b in edges})
+    flip = rng.random(len(undirected)) < 0.5
+    pairs = [(b, a) if f else (a, b) for (a, b), f in zip(undirected, flip)]
+    u = np.array([p[0] for p in pairs], dtype=int)
+    v = np.array([p[1] for p in pairs], dtype=int)
+    u, v = _fix_isolated(n, u, v, rng)
+    return np.unique(np.stack([u, v], axis=1), axis=0)
+
+
+def build_network(n: int, rng: np.random.Generator, avg_deg: float = 4.0, kind: str = "community") -> Network:
+    """造一张 n 个智能体的通信网络，并给出每条边的真实传播概率。"""
+    if kind not in KINDS:
+        raise ValueError(f"未知网络类型：{kind}")
+    if kind == "community":
+        edges = _community_edges(n, rng, avg_deg)
+        group = _groups(n)
+        same_group = group[edges[:, 0]] == group[edges[:, 1]]
+        base = 0.30 + 0.35 * same_group
+    elif kind == "small_world":
+        edges = _small_world_edges(n, rng, avg_deg)
+        # 环上近邻交互多、重连出来的长程边交互少
+        gap = np.minimum(np.abs(edges[:, 0] - edges[:, 1]), n - np.abs(edges[:, 0] - edges[:, 1]))
+        base = 0.30 + 0.30 * (gap <= max(2, int(avg_deg) // 2))
+    else:
+        edges = _scale_free_edges(n, rng, avg_deg)
+        # 让高度节点的入边特征偏高：交互多、依赖强
+        indeg = np.bincount(edges[:, 1], minlength=n)
+        hub = np.clip(indeg[edges[:, 1]] / max(indeg.mean(), 1.0), 0.0, 2.0) / 2.0
+        base = np.clip(0.30 + 0.35 * hub + rng.normal(0, 0.08, len(edges)), 0.05, 0.95)
+
+    base = np.asarray(base, dtype=float)
     freq = np.clip(base + rng.normal(0, 0.12, len(edges)), 0.05, 0.95)
     mem = np.clip(base + rng.normal(0, 0.12, len(edges)), 0.05, 0.95)
     dep = np.clip(base + rng.normal(0, 0.12, len(edges)), 0.05, 0.95)
@@ -109,7 +183,7 @@ def build_network(n: int, rng: np.random.Generator, avg_deg: float = 4.0) -> Net
     mult = np.where(accepted, ACCEPT_MULT, REJECT_MULT)
     risk = freq * FEATURE_WEIGHTS[0] + mem * FEATURE_WEIGHTS[1] + dep * FEATURE_WEIGHTS[2]
     p = np.clip(BETA * risk * mult, P_MIN, P_MAX)
-    return Network(n=n, edges=edges, freq=freq, mem=mem, dep=dep, accepted=accepted, p=p)
+    return Network(n=n, edges=edges, freq=freq, mem=mem, dep=dep, accepted=accepted, p=p, kind=kind)
 
 
 def neighbour_imitation_rate(net: Network) -> float:

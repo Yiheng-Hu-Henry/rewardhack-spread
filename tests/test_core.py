@@ -61,6 +61,17 @@ class TestNetwork(unittest.TestCase):
         self.assertTrue(np.all(load >= 0.5))
         self.assertAlmostEqual(load.sum(), 0.5 * 16 + net.freq.sum())
 
+    def test_all_network_kinds_are_connected_and_directed(self):
+        for kind in ("community", "small_world", "scale_free"):
+            for n in (16, 48):
+                net = build_network(n, np.random.default_rng(n), kind=kind)
+                self.assertEqual(net.kind, kind)
+                self.assertEqual(len(np.unique(net.edges[:, 0])), n, (kind, n))
+                self.assertEqual(len(np.unique(net.edges[:, 1])), n, (kind, n))
+                self.assertTrue(np.all(net.edges[:, 0] != net.edges[:, 1]), (kind, n))
+                self.assertTrue(np.all((net.p >= 0.02) & (net.p <= 0.95)), (kind, n))
+                self.assertGreater(net.m, n, (kind, n))
+
 
 class TestSimulation(unittest.TestCase):
     def _tiny(self):
@@ -227,6 +238,28 @@ class TestExperiments(unittest.TestCase):
         a = run_setting(n=16, budget_frac=0.15, detect_prob=0.6, sigma=0.1, reps=5, seed=5, strategies=("risk",))
         b = run_setting(n=16, budget_frac=0.15, detect_prob=0.6, sigma=0.1, reps=5, seed=5, strategies=("risk",))
         self.assertEqual(a["risk"]["infected_fraction"], b["risk"]["infected_fraction"])
+
+    def test_reports_ci_paired_and_estimator_quality(self):
+        r = run_setting(n=32, budget_frac=0.15, detect_prob=0.6, sigma=0.15, reps=12, seed=77)
+        for s in ("none", "risk", "uniform"):
+            lo, hi = r[s]["_ci"]["infected_fraction"]
+            self.assertLessEqual(lo, r[s]["infected_fraction"])
+            self.assertGreaterEqual(hi, r[s]["infected_fraction"])
+        pair = r["_paired"]["uniform_vs_risk"]["infected_fraction"]
+        self.assertEqual(pair["n"], 12)
+        self.assertTrue(0.0 <= pair["win_rate"] <= 1.0)
+        self.assertLessEqual(pair["ci95"][0], pair["diff"])
+        self.assertGreaterEqual(pair["ci95"][1], pair["diff"])
+        est = r["_estimator"]
+        self.assertTrue(-1.0 <= est["spearman"] <= 1.0)
+        self.assertGreater(est["spearman"], 0.3)
+        self.assertTrue(0.0 <= est["topk_overlap_oracle"] <= 1.0)
+        self.assertTrue(0.0 <= est["topk_overlap_traffic"] <= 1.0)
+
+    def test_network_kind_setting_runs(self):
+        a = run_setting(n=32, budget_frac=0.15, detect_prob=0.6, sigma=0.15, reps=6, seed=11, kind="small_world")
+        b = run_setting(n=32, budget_frac=0.15, detect_prob=0.6, sigma=0.15, reps=6, seed=11, kind="community")
+        self.assertNotAlmostEqual(a["none"]["infected_fraction"], b["none"]["infected_fraction"], places=6)
 
 
 if __name__ == "__main__":
