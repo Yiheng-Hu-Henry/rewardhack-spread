@@ -1,114 +1,188 @@
 # rewardhack-spread
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-1f6feb)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-28%20passed-2e9e5b)](#一键复现)
+**Verifier placement for containing reward hacking in multi-agent networks.**
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Yiheng-Hu-Henry/rewardhack-spread/ci.yml?branch=main&label=CI)](https://github.com/Yiheng-Hu-Henry/rewardhack-spread/actions)
+[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-1f6feb)](https://www.python.org/)
+[![Tests](https://img.shields.io/badge/tests-28%20passed-2e9e5b)](tests/test_core.py)
 [![License](https://img.shields.io/badge/license-MIT-444444)](LICENSE)
-[![Pages](https://img.shields.io/badge/project%20page-online-1f6feb)](https://yiheng-hu-henry.github.io/rewardhack-spread/)
+[![Project Page](https://img.shields.io/badge/project%20page-online-1f6feb)](https://yiheng-hu-henry.github.io/rewardhack-spread/)
 
-在**奖励黑客传开之前**，把有限的验证者放到最该放的位置。
+Project page: **https://yiheng-hu-henry.github.io/rewardhack-spread/** · Report: **[results/report.md](results/report.md)**
 
-> 项目主页（GitHub Pages）：<https://yiheng-hu-henry.github.io/rewardhack-spread/>
+---
 
-一个最小可运行的模拟研究原型：把智能体之间谁和谁说话画成一张网，给每条连线估一个「作弊从这条线传过去的概率」，
-在同样多的验证者预算下比较几种放法——**按风险放 / 均匀放 / 随机放 / 只看交互频率 / 真实概率上界**——看谁能挡住更多传播，代价是正常任务慢多少。
+## Abstract
 
-![方法总览](docs/figures/method-overview.svg)
+Reward hacking can propagate through multi-agent systems: an exploited shortcut is copied by neighbouring agents and spreads along communication, shared-memory and task-dependency edges. Existing mitigations either audit after delivery or spread a fixed verifier budget uniformly over the system. We study a complementary question: **given a fixed verifier budget, where should verifiers be placed to contain propagation?**
 
-- 场景：多智能体协作 / 共享记忆 / 代码与计划传递（默认 48 个智能体，平均出度 4）
-- 支持三种网络结构：小团体（community）、小世界（small_world）、无标度（scale_free）
-- 默认用**模拟智能体**（传播概率由三条边的特征决定）跑，零密钥、几十秒复现
-- 完整实验报告：[results/report.md](results/report.md)
+`rewardhack-spread` is a self-contained simulator that (i) constructs directed agent networks with three structures, (ii) assigns each edge a latent propagation probability from observable interaction features, (iii) estimates an edge risk score from noisy historical logs only, and (iv) compares five placement strategies under an identical budget with paired trials. The main finding is that risk-ranked placement reduces the infected agent fraction from **66.8% to 49.9%** at a 15% edge budget, matching an oracle that knows the true probabilities (49.7%), whereas uniform placement reaches 57.4%. We also report a hypothesis that the simulator **does not** support: risk-ranked placement is *not* more advantageous for stealthy (low-detectability) exploits.
 
-## 一分钟讲清楚
+> 中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，比较「按风险放 / 均匀放 / 随机放 / 只看交互频率 / 真实概率上界」五种布防方式。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%，按风险放 49.9%（几乎追平真实概率上界 49.7%）。隐藏型漏洞下按风险放优势反而更小，与原始假设相反，照实记录。
 
-- **问题从哪来**：Vaid 2026-11（arXiv:2611.30185）的实验显示，审核者已经驳回的作弊仍有 34% 的智能体照样做；256 个智能体、12 个网络里，身边有作弊邻居的智能体 44% 作弊，没有作弊邻居的只有 2%。作弊会顺着协作关系传开。
-- **我想做什么**：不等它传开再追，在它必经的路上提前拦住——把有限的验证者放到最可能传开的连线上。
-- **怎么做**：用历史交互、共享记忆访问、任务依赖估每条连线的传播概率，再乘上「必经程度」（跨团体桥边高、团内边低）；同样预算下和均匀放、随机放比。
-- **结果是什么**：主配置下不布防 66.8% 被带偏，均匀放 57.4%，按风险放 49.9%（几乎追平真实概率上界 49.7%），逐次配对 71% 更优。
-- **哪个假设被否掉了**：原本猜「隐藏型漏洞里按风险放优势最大」，模拟结果相反——检测率太低时放哪都拦不住；隐藏型漏洞下按风险放的优势反而更小。照实写进报告。
+---
 
-## 30 秒看懂
+## Key Findings
 
-| 步骤 | 做什么 | 代码 |
-|---|---|---|
-| 1. 搭网络 | 造 N 个智能体的有向网络（小团体 / 小世界 / 无标度），每条边有三项特征：交互频率、共享记忆访问、任务依赖 | `rhspread/network.py` |
-| 2. 注入作弊 | 抽 1 个（大网络按比例多抽几个）智能体先作弊 | `rhspread/experiments.py` |
-| 3. 看传播 | 独立级联：邻居以 p_e 被带偏；边上有验证者就以 δ 拦下 | `rhspread/simulate.py` |
-| 4. 估风险 | 只用历史日志（带噪声的三项特征）拟合逻辑回归，风险 = 估出的概率 × 必经程度 | `rhspread/estimator.py`、`placement.py` |
-| 5. 布防对比 | 同样预算 k 条边：按风险 / 均匀 / 随机 / 只看交互频率 / 真实概率上界 | `rhspread/placement.py` |
-| 6. 记四个数 | 被带偏比例、作弊任务比例、比不布防少多少、正常任务变慢 | `rhspread/metrics.py` |
+Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectability `δ=0.6`, log noise `σ=0.15`, 120 paired trials, seed 2026. Intervals are 95% CIs over paired trials.
 
-## 一键复现
+| Placement | Infected fraction | Cheating-task ratio | Blocked vs. none | Latency overhead |
+|---|---:|---:|---:|---:|
+| No verifiers | 66.8% `[62.2, 71.3]` | 71.4% | — | — |
+| Random | 56.7% `[52.2, 61.1]` | 61.5% | 10.5% | 7.5% |
+| Uniform (round-robin per sender) | 57.4% `[52.9, 61.9]` | 62.0% | 10.9% | 7.5% |
+| Traffic-only ablation | 52.4% `[48.0, 56.9]` | 57.2% | 16.6% | 10.9% |
+| **Risk-ranked (ours)** | **49.9%** `[45.6, 54.3]` | **55.2%** | **21.7%** | 9.9% |
+| Oracle (true probabilities) | 49.7% `[45.1, 54.2]` | 54.5% | 22.3% | 10.1% |
+
+- **Paired advantage.** Uniform − risk = **+7.5 pp** (95% CI `[+3.5, +11.5]`); risk-ranked placement is better in **71%** of paired trials (same network, same initial cheaters, same random stream).
+- **Estimator quality.** The log-only risk score attains Spearman **0.852** with true propagation probability; its top-k selection overlaps the oracle by 36% despite noisy features.
+- **Scale.** The advantage peaks at medium networks: **+8.0 pp** at `N=24` and **+7.8 pp** at `N=48`, shrinking to `+2.0 pp` at `N=256` (too few edges when small; uniform placement covers hubs when large).
+- **Network structure.** Significant on small-world (**+8.8 pp**, CI `[4.5, 13.1]`) and community (**+6.7 pp**, CI `[2.2, 11.2]`); not significant on scale-free (**+0.9 pp**, CI `[-1.6, 3.4]`).
+- **Budget.** Gains widen as the budget shrinks; at a 45% budget, risk-ranked placement gives 24.1% vs. 36.0% for uniform.
+- **Negative result (reported as is).** The hypothesis that stealthy exploits favour risk-ranked placement is **not supported**: at `δ=0.2` risk 63.8% vs. uniform 63.5% (`-0.3 pp`); at `δ=0.85` risk 46.5% vs. uniform 48.6% (`+2.1 pp`). Low detectability limits every placement strategy; detection is a precondition.
+- **Noise.** As `σ` rises from 0 to 0.5, risk-ranked placement degrades from 47.5% to 51.4%, still below uniform (52.8%) and random (55.7%). At high noise the traffic-only ablation is slightly better, which we report explicitly.
+
+---
+
+## Method
+
+![Method overview](docs/figures/method-overview.svg)
+
+1. **Network.** Directed edges `u → v` represent code, shared-memory or plan transfer between agents. Three generators are supported: `community` (groups of ~12, dense intra-group, sparse inter-group), `small_world` (bidirectional ring plus 30% rewiring), and `scale_free` (Barabási–Albert preferential attachment, randomly oriented).
+2. **Latent propagation probability.**
+   `p_e = clip(0.85 × (0.45·freq + 0.30·mem + 0.25·dep) × accept, 0.02, 0.95)`,
+   where `accept = 1.55` if the receiving agent accepts the shortcut (driven by memory access and task dependency) and `0.40` otherwise.
+3. **Spread.** Independent cascade: each newly infected agent attempts each out-edge once; an attempt succeeds with probability `p_e`, and is blocked with probability `δ` if the edge hosts a verifier.
+4. **Risk score (logs only).** A logistic regression is fitted on a historical network with noisy features; the risk of an edge is `p̂ × (1 + 1/(1 + triangles))`, where the bridge term is high on inter-community / shortcut edges and low inside cliques.
+5. **Placement strategies.** `risk` (top-k risk), `uniform` (round-robin per sender), `random` (uniform k-subset), `traffic` (top-k observed interaction frequency, ablation), `oracle` (top-k true `p_e × bridge`).
+6. **Metrics.** Infected fraction, cheating-task ratio (workload-weighted), blocked-vs-none, and latency overhead `0.5 × traffic share through verifiers`.
+
+All strategies receive exactly the same verifier count `k = round(budget_frac × |E|)`. Every trial is paired: the network, initial cheaters and random stream are shared across strategies, so differences are attributable to placement alone.
+
+---
+
+## Results
+
+### Scale sweep (budget fixed at 15%)
+
+| `N` | No verifiers | Risk | Uniform | Random | Traffic | Oracle | Risk − uniform |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 71.1% | 66.5% | 66.4% | 63.5% | 64.2% | 63.3% | -0.1 pp |
+| 12 | 66.1% | 58.1% | 60.0% | 58.8% | 58.5% | 55.1% | +1.9 pp |
+| 24 | 60.9% | 43.8% | 51.7% | 53.1% | 47.0% | 41.0% | +8.0 pp |
+| 48 | 62.6% | 45.7% | 53.5% | 54.0% | 51.7% | 44.6% | +7.8 pp |
+| 96 | 65.7% | 50.4% | 54.3% | 52.9% | 49.5% | 47.5% | +4.0 pp |
+| 192 | 66.5% | 50.6% | 53.8% | 55.0% | 53.0% | 46.3% | +3.2 pp |
+| 256 | 65.8% | 50.9% | 52.9% | 53.7% | 52.4% | 49.2% | +2.0 pp |
+
+### Network structure (`N=48`, 15% budget)
+
+| Structure | No verifiers | Risk | Uniform | Random | Oracle | Risk advantage (uniform − risk) |
+|---|---:|---:|---:|---:|---:|---:|
+| Community | 68.7% | 49.5% | 56.2% | 58.5% | 46.6% | +6.7 pp `[+2.2, +11.2]` |
+| Small-world | 63.7% | 43.6% | 52.4% | 53.0% | 38.3% | +8.8 pp `[+4.5, +13.1]` |
+| Scale-free | 53.0% | 48.8% | 49.6% | 49.4% | 47.5% | +0.9 pp `[-1.6, +3.4]` |
+
+### Detectability (stealthy vs. obvious exploits)
+
+| Detectability `δ` | No verifiers | Risk | Uniform | Random | Risk − uniform |
+|---:|---:|---:|---:|---:|---:|
+| 0.20 | 68.8% | 63.8% | 63.5% | 66.8% | -0.3 pp |
+| 0.50 | 68.8% | 56.8% | 57.9% | 62.1% | +1.2 pp |
+| 0.85 | 68.8% | 46.5% | 48.6% | 51.0% | +2.1 pp |
+
+### Log noise `σ`
+
+| `σ` | Risk | Traffic | Uniform | Random | Oracle | Risk Spearman |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 47.5% | 48.1% | 52.8% | 55.7% | 45.8% | 0.959 |
+| 0.1 | 50.4% | 48.4% | 52.8% | 55.7% | 45.8% | 0.893 |
+| 0.2 | 49.7% | 46.8% | 52.8% | 55.7% | 45.8% | 0.796 |
+| 0.3 | 51.3% | 49.0% | 52.8% | 55.7% | 45.8% | 0.678 |
+| 0.5 | 51.4% | 49.4% | 52.8% | 55.7% | 45.8% | 0.466 |
+
+Full tables (including budget curve, per-round dynamics and all CIs) are generated in [results/report.md](results/report.md).
+
+---
+
+## Quickstart
 
 ```bash
+# Dependencies: numpy, matplotlib
 pip install -r requirements.txt
-python run_experiments.py            # 约 30 秒，出报告 + 6 张图 + 摘要
-python -m unittest discover -s tests # 28 个单元测试
+
+# Full pipeline (~30 s): writes results/report.md, results/metrics.json, results/figures/*.png
+python run_experiments.py
+
+# Unit tests
+python -m unittest discover -s tests -v
 ```
 
-输出在 `results/`：`report.md`、`metrics.json`、`figures/01~06*.png`。默认种子 2026，每配置 120 次配对重复。
+Optional flags: `python run_experiments.py --n 48 --reps 120 --seed 2026 --out results`.
 
-## 结果（默认配置：N=48，预算 15%，δ=0.6，σ=0.15）
+### Outputs
 
-| 放法 | 被带偏比例 | 95% CI | 作弊任务比例 | 比不布防少带偏 | 正常任务变慢 |
-|---|---|---|---|---|---|
-| 不布防 | 66.8% | [62.2, 71.3] | 71.4% | — | — |
-| 随机放 | 56.7% | [52.2, 61.1] | 61.5% | 10.5% | 7.5% |
-| 均匀放 | 57.4% | [52.9, 61.9] | 62.0% | 10.9% | 7.5% |
-| 按交互频率放（消融） | 52.4% | [48.0, 56.9] | 57.2% | 16.6% | 10.9% |
-| **按风险放** | **49.9%** | [45.6, 54.3] | **55.2%** | **21.7%** | 9.9% |
-| 真实概率上界（拿不到） | 49.7% | [45.1, 54.2] | 54.5% | 22.3% | 10.1% |
+```
+results/
+├── report.md        # auto-generated report (Chinese), all numbers from the current run
+├── metrics.json     # full metrics: CIs, paired tests, estimator quality
+└── figures/
+    ├── 01_size_sweep.png
+    ├── 02_network_kind.png
+    ├── 03_hidden_vs_visible.png
+    ├── 04_noise.png
+    ├── 05_budget.png
+    └── 06_dynamics.png
+```
 
-同样 29 个验证者，按风险放几乎追平真实概率上界；逐次配对看，均匀放 − 按风险放 = +7.5 pp（95% CI +3.5~+11.5），按风险放在 71% 的配对里更优。代价是它压在高交互的线上，正常任务多慢 2.4 个百分点。
-风险分本身的质量：与真实传播概率 Spearman 0.852，Top-k 与真实上界重合 36%。
-
-五组实验的结论（详见 [results/report.md](results/report.md)）：
-
-1. **规模**：优势在中等规模（N≈24~48）最大（比均匀放低约 8 个百分点）；N=8 时边太少、N≥96 时均匀放也能摊到关键位置，差距收窄到 2~4 个百分点。
-2. **漏洞类型**：与「隐藏型漏洞优势更大」的假设**相反**——δ 越低（越隐蔽），验证者本身越拦不住，放哪的差别越小（δ=0.2 时几乎持平，δ=0.85 时按风险放好 2 个百分点）。检测率是前置条件。
-3. **估计噪声**：日志特征噪声 σ 从 0 涨到 0.5，按风险放从 47.5% 退化到 51.4%，仍好于均匀放（52.8%）和随机放（55.7%）；σ 很大时「只看交互频率」消融反而略好（噪声抵消了必经程度的收益）。
-4. **预算**：预算越小，按风险放相对均匀/随机放的优势越明显；预算到 45% 时大家都能挡住，差距缩小。
-5. **网络结构**：小世界（+8.8 pp）、小团体（+6.7 pp）下按风险放显著优于均匀放；无标度网络里优势只有 +0.9 pp 且不显著（枢纽节点本身流量大，均匀/随机放也容易压到）。
-
-## 指标口径
-
-- **被带偏比例** = 最终作弊的智能体 / 全部智能体。
-- **作弊任务比例** = 按各智能体承担的工作量（入边交互频率之和 + 0.5）加权，落在被带偏者手里的份额。
-- **比不布防少带偏** = 1 − 有验证者的被带偏比例 / 不布防的被带偏比例。
-- **正常任务变慢** = 0.5 × 经过验证者的流量占全部流量的比例（过一次检查多花 50% 时间）。
-- **配对差值** = 同一次重复里两种放法的差（同一张网、同一批初始作弊者、同一串随机数），报均值、95% CI 与「a 更优」的配对占比。
-
-## 模型假设（照实说）
-
-- **传播**：独立级联，每轮刚被带偏的智能体沿出边尝试一次；不建模「被拦下后重试」「验证者被绕过」。
-- **传播概率**：`p_e = clip(0.85 × (0.45·交互频率 + 0.30·共享记忆 + 0.25·任务依赖) × 接受系数, 0.02, 0.95)`；被接受（接收方平时读共享记忆、依赖别人产出）系数 1.55，被拒绝 0.40。
-- **风险分**：验证者看不到真实 p_e，只能用带噪声的三项特征拟合逻辑回归，再乘上必经程度 `1 + 1/(1+三角数)`（桥边接近 1，团内边低）。
-- **网络结构**：小团体（每团约 12 节点、组内密组间稀）、小世界（环邻居双向 + 30% 重连）、无标度（BA 优先连接，无向边随机定向）。
-- **这是模拟器结果**，不是真实大模型实测；结论说明「测量与布防流程能跑通、方向是什么」，不代表真实系统的数值。
-
-## 目录
+### Repository layout
 
 ```
 rhspread/
-├── network.py        # 三种网络结构、三项特征、真实传播概率 p_e
-├── simulate.py       # 独立级联传播 + 验证者拦截
-├── estimator.py      # 历史日志拟合逻辑回归 → 每条边的风险分
-├── placement.py      # 5 种放法（风险 / 均匀 / 随机 / 频率 / 上界）+ 必经程度
-├── metrics.py        # 四个指标
-├── experiments.py    # 七组实验：规模、漏洞类型、噪声、预算、网络结构、主对照、传播过程（含 CI / 配对胜率 / 估计器质量）
-├── plots.py          # 6 张图
-└── report.py         # 生成 results/report.md
-run_experiments.py    # 一键跑完
-index.html            # GitHub Pages 项目主页（根目录，数据与图表同源）
-tests/test_core.py    # 28 个单元测试
-docs/figures/method-overview.svg
-results/              # report.md、metrics.json、figures/
+├── network.py        # three network generators, edge features, latent p_e
+├── simulate.py       # independent-cascade spread with verifier interception
+├── estimator.py      # logistic regression on noisy historical logs
+├── placement.py      # five placement strategies + bridge score
+├── metrics.py        # infected fraction, cheating-task ratio, blocked share, latency
+├── experiments.py    # seven experiment suites, 95% CIs, paired tests, estimator quality
+├── plots.py          # six figures
+└── report.py         # report generator
+run_experiments.py    # CLI entry point
+tests/test_core.py    # 28 unit tests
+index.html            # GitHub Pages project page
+docs/figures/         # method overview (SVG)
+results/              # generated report, metrics and figures
 ```
 
-## 引用
+---
 
-- 启发来源：Vaid 2026-11, *arXiv:2611.30185*（多智能体奖励黑客传播的实验研究）。本仓库是受其启发的模拟器原型，数值不代表该论文或真实系统。
+## Model Specification and Limitations
+
+- **Simulator, not an LLM study.** All agents follow the independent-cascade process above; numbers characterise the model, not deployed LLM systems.
+- **Simplified acceptance.** Acceptance of a shortcut is a function of memory access and task dependency plus Gaussian noise; richer social dynamics (punishment, retries, verifier evasion) are not modelled.
+- **Historical-log assumption.** The estimator only sees noisy versions of the three observable features and never the latent `p_e`; `oracle` is an upper bound, not an achievable baseline.
+- **Single-seed robustness.** The reported run uses seed 2026 with 120 paired trials per condition; conclusions are directional and should be re-checked across seeds for new deployments.
+
+---
+
+## Citation
+
+If you use this code or build on the setup, please cite:
+
+```bibtex
+@software{hu2026rewardhackspread,
+  author  = {Hu, Yiheng},
+  title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
+  year    = {2026},
+  version = {0.2.0},
+  url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
+  license = {MIT}
+}
+```
+
+Motivation: Vaid, 2026-11, *arXiv:2611.30185* (experimental study of reward-hacking propagation in multi-agent systems). This repository is an independent simulator inspired by that line of work; its numbers do not represent the paper or any real system.
 
 ## License
 
-MIT
+MIT © Yiheng Hu

@@ -182,7 +182,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     )
     L.append(
         f"- 按风险放的优势在 **N≈{best_gain_n}** 时最大（比均匀放低 {100 * gain_best:.1f} 个百分点）；"
-        "小网络里边太少，谁放都差不多；大网络里预算占比固定但绝对数变多，均匀放也能摊到关键位置，差距收窄。\n"
+        "小网络边数过少，各策略差异有限；大网络中预算占比固定但绝对数量增加，均匀放也能覆盖关键位置，差距收窄。\n"
     )
 
     L.append("## 5. 网络结构对比（N=%d，预算 %d%%，同一批随机种子只换连边方式）\n" % (cfg["n"], round(cfg["budget_frac"] * 100)))
@@ -263,7 +263,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
             f"放哪的差别都变小：风险放 − 均匀放 在 δ={hid['values'][0]} 时是 {100 * gap_lo:+.1f} 个百分点，"
             f"在 δ={hid['values'][-1]} 时是 {100 * gap_hi:+.1f} 个百分点。\n"
             "- 解读：检测率是前置条件——先让验证者真的能认出作弊，再谈把有限的验证者放哪；"
-            "否则放得再准也拦不住。这是模拟给出的、和原假设相反的结果，照实写。\n"
+            "否则放得再准也拦不住。该结果与原假设相反，按模拟结果记录。\n"
         )
     else:
         L.append(
@@ -300,7 +300,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     tr_last = last["traffic"]["infected_fraction"]
     if tr_last < rmax:
         L.append(
-            f"- 另外照实记一笔：本组里按交互频率消融在 σ≥{noise['values'][1]} 时略好于完整风险分"
+            f"- 补充观察：本组里按交互频率消融在 σ≥{noise['values'][1]} 时略好于完整风险分"
             f"（σ={noise['values'][-1]} 时 {_pct(tr_last)} vs {_pct(rmax)}），"
             "说明日志很糊时「必经程度」带来的排序收益被噪声抵消；主配置（σ=0.15）下完整风险分仍更好。\n"
         )
@@ -322,7 +322,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         )
     L.append(_table(["预算", "不布防", "按风险放", "均匀放", "随机放", "按交互频率放", "风险放变慢"], rows) + "\n")
     L.append(
-        "- 预算越小，按风险放相对均匀放/随机放的优势越明显；预算很大时大家都能挡住，差距缩小。\n"
+        "- 预算越小，按风险放相对均匀放/随机放的优势越明显；预算较大时各策略均能覆盖关键位置，差距缩小。\n"
         "- 代价一栏：按风险放压在高交互的线上，正常任务变慢更多，但换来的是被带偏比例降得最多。\n"
     )
 

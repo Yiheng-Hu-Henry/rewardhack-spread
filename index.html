@@ -1,90 +1,102 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rewardhack-spread · 奖励黑客在多智能体网络里的传播与阻断</title>
-<meta name="description" content="把有限的验证者放到最该放的位置：多智能体奖励黑客传播与验证者布防的最小模拟原型。">
+<title>rewardhack-spread · Verifier Placement for Containing Reward Hacking in Multi-Agent Networks</title>
+<meta name="description" content="A minimal simulation study on verifier placement for containing reward-hacking propagation in multi-agent networks.">
 <style>
   :root{
-    --bg:#f6f8fb; --card:#ffffff; --ink:#1a2233; --muted:#5b667a;
-    --line:#e3e8f0; --accent:#1f6feb; --accent-soft:#e8f1ff;
+    --bg:#ffffff; --panel:#f7f8fa; --ink:#141a24; --muted:#5a6475; --line:#e4e8ee;
+    --accent:#1f4e9c; --accent-soft:#eef3fb;
     --risk:#1f6feb; --uniform:#e8710a; --random:#8e44ad; --traffic:#2e9e5b; --none:#9aa0a6;
-    --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+    --serif:"Source Serif Pro",Georgia,"Times New Roman","Noto Serif SC","Songti SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.72 var(--sans);-webkit-font-smoothing:antialiased}
   a{color:var(--accent);text-decoration:none}
   a:hover{text-decoration:underline}
-  code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:.92em;background:#eef2f7;padding:.12em .38em;border-radius:5px}
-  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
-  nav{position:sticky;top:0;z-index:10;background:rgba(246,248,251,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-  nav .wrap{display:flex;align-items:center;gap:18px;height:56px}
-  nav .brand{font-weight:700;letter-spacing:.2px;color:var(--ink)}
-  nav .brand span{color:var(--accent)}
-  nav .links{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+  code{font-family:var(--mono);font-size:.9em;background:#f0f3f7;padding:.12em .38em;border-radius:4px}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 24px}
+  nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;gap:20px;height:54px}
+  nav .brand{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.2px;color:var(--ink)}
+  nav .links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:13px;letter-spacing:.02em;text-transform:uppercase}
   nav .links a{color:var(--muted)}
   nav .links a:hover{color:var(--accent);text-decoration:none}
-  header.hero{padding:56px 0 22px}
-  .eyebrow{display:inline-block;font-size:13px;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 12px;margin-bottom:14px}
-  h1{font-size:clamp(28px,4.4vw,44px);line-height:1.25;margin:0 0 14px;letter-spacing:.2px}
-  h1 em{font-style:normal;color:var(--accent)}
-  .lead{font-size:18px;color:var(--muted);max-width:760px;margin:0 0 22px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
-  .chip{font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
-  .btns{display:flex;flex-wrap:wrap;gap:12px}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;font-weight:600;font-size:15px;border:1px solid transparent;transition:transform .15s ease,box-shadow .15s ease}
-  .btn:hover{text-decoration:none;transform:translateY(-1px);box-shadow:var(--shadow)}
-  .btn.primary{background:var(--accent);color:#fff}
-  .btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}
-  section{padding:34px 0}
-  h2{font-size:24px;margin:0 0 6px;letter-spacing:.2px}
-  .sub{color:var(--muted);margin:0 0 20px;font-size:15px}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 14px;box-shadow:var(--shadow)}
-  .stat .num{font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-.5px}
-  .stat .lbl{font-size:13px;color:var(--muted);margin-top:4px}
-  .stat .hint{font-size:12px;color:var(--muted);opacity:.85;margin-top:6px}
-  .stat.risk .num{color:var(--risk)} .stat.uni .num{color:var(--uniform)} .stat.delta .num{color:var(--ink)} .stat.base .num{color:var(--none)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
-  .card + .card{margin-top:16px}
-  .quote{border-left:3px solid var(--accent);padding:4px 0 4px 16px;color:var(--ink);margin:0}
-  .quote small{display:block;color:var(--muted);margin-top:6px;font-size:13px}
-  .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
-  .flow .step{background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:14px}
-  .flow .step b{display:block;font-size:14px;margin-bottom:4px}
-  .flow .step span{font-size:13px;color:var(--muted);line-height:1.6}
-  figure{margin:0}
-  figure img{width:100%;height:auto;display:block;border-radius:10px}
-  .figure-main{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
-  .figcap{font-size:13px;color:var(--muted);margin-top:10px;text-align:center}
-  .gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-  .gallery figure{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}
-  .gallery .figcap{text-align:left;margin-top:8px}
-  table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
-  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
-  th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-  th{background:#f3f6fb;color:var(--muted);font-weight:600;font-size:13px}
+
+  header.hero{padding:74px 0 40px;border-bottom:1px solid var(--line)}
+  .kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:18px}
+  h1{font-family:var(--serif);font-weight:700;font-size:clamp(30px,4.6vw,46px);line-height:1.2;margin:0 0 14px;letter-spacing:-.01em}
+  .subtitle{font-size:19px;color:var(--muted);margin:0 0 26px;max-width:760px}
+  .author{font-size:16px;font-weight:600;margin:0}
+  .affil{font-size:14px;color:var(--muted);margin:4px 0 24px}
+  .meta{font-size:13px;color:var(--muted);margin:14px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:10px}
+  .btn{display:inline-flex;align-items:center;padding:8px 16px;border-radius:7px;font-size:14px;font-weight:600;border:1px solid var(--line);color:var(--ink);background:#fff;transition:border-color .15s ease,color .15s ease}
+  .btn:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#183f80;color:#fff}
+
+  section{padding:44px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:0}
+  h2{font-family:var(--serif);font-size:25px;font-weight:700;margin:0 0 14px;letter-spacing:-.005em}
+  h3{font-size:15px;margin:26px 0 8px;letter-spacing:.01em}
+  p{margin:0 0 14px}
+  .abstract{font-size:16.5px;line-height:1.82}
+  .abstract-zh{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);color:var(--muted);font-size:14.5px;line-height:1.8}
+
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+  .tile{padding:20px 18px;border-right:1px solid var(--line)}
+  .tile:last-child{border-right:0}
+  .tile .num{font-family:var(--serif);font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
+  .tile .lbl{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .tile .hint{font-size:12px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+  .tile.risk .num{color:var(--risk)} .tile.uni .num{color:var(--uniform)} .tile.base .num{color:var(--muted)}
+
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+  th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  th{background:var(--panel);color:var(--muted);font-weight:600;font-size:12.5px;letter-spacing:.02em}
   th:first-child,td:first-child{text-align:left}
   tr:last-child td{border-bottom:0}
-  tr.hl td{background:#f2f7ff;font-weight:700}
+  tr.hl td{background:var(--accent-soft);font-weight:700}
   tr.dim td{color:var(--muted)}
-  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:middle}
-  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  ul.clean{margin:0;padding-left:18px}
-  ul.clean li{margin:7px 0}
-  ul.clean li b{color:var(--ink)}
-  .note{font-size:13px;color:var(--muted)}
-  pre{margin:0;background:#0f172a;color:#e6edf7;border-radius:12px;padding:18px 20px;overflow-x:auto;font-size:14px;line-height:1.7}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle}
+  .caption{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.65}
+  .muted{color:var(--muted);font-weight:400}
+
+  figure{margin:0}
+  figure img{width:100%;height:auto;display:block;border-radius:8px}
+  .figure-main{border:1px solid var(--line);border-radius:10px;padding:18px;background:#fff}
+  .figcap{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .gallery figure{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+  .gallery .figcap{margin-top:8px}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+  .step{border-top:2px solid var(--accent);padding-top:12px}
+  .step b{display:block;font-size:14px;margin-bottom:4px}
+  .step span{font-size:13.5px;color:var(--muted);line-height:1.65}
+
+  .callout{background:var(--panel);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:16px 20px;margin:16px 0 0;font-size:14.5px;color:var(--ink)}
+  .callout small{display:block;color:var(--muted);margin-top:6px;font-size:13px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  ul.plain{margin:0;padding-left:18px}
+  ul.plain li{margin:8px 0;font-size:14.5px}
+  pre{margin:0;background:#101722;color:#e6edf7;border-radius:10px;padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.7}
   pre .c{color:#8fa3bf}
-  footer{border-top:1px solid var(--line);margin-top:30px;padding:26px 0 40px;color:var(--muted);font-size:13px}
-  footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+  .bib{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+  footer{padding:28px 0 44px;color:var(--muted);font-size:13px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   @media (max-width:820px){
-    .stats{grid-template-columns:repeat(2,1fr)}
-    .flow{grid-template-columns:1fr}
-    .gallery{grid-template-columns:1fr}
-    .cols{grid-template-columns:1fr}
+    .tiles{grid-template-columns:repeat(2,1fr)}
+    .tile:nth-child(2){border-right:0}
+    .tile:nth-child(1),.tile:nth-child(2){border-bottom:1px solid var(--line)}
+    .steps,.gallery,.two{grid-template-columns:1fr}
     nav .links{display:none}
   }
 </style>
@@ -93,179 +105,223 @@
 
 <nav>
   <div class="wrap">
-    <div class="brand">rewardhack<span>-spread</span></div>
+    <div class="brand">rewardhack-spread</div>
     <div class="links">
-      <a href="#idea">思路</a>
-      <a href="#result">结果</a>
-      <a href="#figures">图表</a>
-      <a href="#start">复现</a>
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#figures">Figures</a>
+      <a href="#reproducibility">Reproducibility</a>
+      <a href="#citation">Citation</a>
       <a href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread">GitHub</a>
-      <a href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread/blob/main/results/report.md">实验报告</a>
     </div>
   </div>
 </nav>
 
 <header class="hero">
   <div class="wrap">
-    <div class="eyebrow">多智能体安全 · 奖励黑客传播与验证者布防 · 最小模拟原型</div>
-    <h1>在奖励黑客<em>传开之前</em>，<br>把有限的验证者放到最该放的位置。</h1>
-    <p class="lead">
-      把智能体之间谁和谁说话画成一张网，给每条连线估一个「作弊从这条线传过去的概率」，
-      在同样多的验证者预算下比较几种放法——看谁能挡住更多传播，代价是正常任务慢多少。
-    </p>
-    <div class="chips">
-      <span class="chip">N = 48 智能体</span>
-      <span class="chip">预算 = 15% 的连线（29 个验证者）</span>
-      <span class="chip">120 次配对实验</span>
-      <span class="chip">种子 2026 · 纯模拟 · 零密钥</span>
-      <span class="chip">Python · 28 个单元测试</span>
-    </div>
+    <div class="kicker">Simulation Study · Multi-Agent Safety · Verifier Placement</div>
+    <h1>Containing Reward Hacking Before It Spreads</h1>
+    <p class="subtitle">Verifier placement in multi-agent networks under a fixed audit budget</p>
+    <p class="author">Yiheng Hu</p>
+    <p class="affil">Tongji University · College of Computer Science and Technology</p>
     <div class="btns">
-      <a class="btn primary" href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread">GitHub 仓库</a>
-      <a class="btn ghost" href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread/blob/main/results/report.md">完整实验报告</a>
-      <a class="btn ghost" href="#start">一键复现</a>
+      <a class="btn primary" href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread">Code &amp; Data</a>
+      <a class="btn" href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread/blob/main/results/report.md">Full Report</a>
+      <a class="btn" href="#citation">BibTeX</a>
     </div>
+    <p class="meta">N = 48 agents · 15% edge budget (29 verifiers) · 120 paired trials · seed 2026 · Python 3.10+ · MIT License</p>
   </div>
 </header>
 
-<section id="result">
+<section id="abstract">
   <div class="wrap">
-    <h2>一眼看结果</h2>
-    <p class="sub">默认配置：N=48，预算 15%，检测概率 δ=0.6，日志噪声 σ=0.15，120 次配对重复。</p>
-    <div class="stats">
-      <div class="stat base">
-        <div class="num">66.8%</div>
-        <div class="lbl">不布防：被带偏的智能体比例</div>
-        <div class="hint">95% CI [62.2, 71.3]</div>
-      </div>
-      <div class="stat uni">
-        <div class="num">57.4%</div>
-        <div class="lbl">均匀放：每个发送方门口轮流放</div>
-        <div class="hint">随机放 56.7% · 真实上界 49.7%</div>
-      </div>
-      <div class="stat risk">
-        <div class="num">49.9%</div>
-        <div class="lbl">按风险放：概率 × 必经程度取前 29 条</div>
-        <div class="hint">几乎追平真实概率上界（49.7%）</div>
-      </div>
-      <div class="stat delta">
-        <div class="num">+7.5 pp</div>
-        <div class="lbl">配对差（均匀放 − 按风险放）</div>
-        <div class="hint">95% CI 3.5~11.5 · 71% 配对更优</div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:16px">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>放法</th><th>被带偏比例</th><th>作弊任务比例</th><th>比不布防少带偏</th><th>正常任务变慢</th></tr>
-          </thead>
-          <tbody>
-            <tr class="dim"><td>不布防</td><td>66.8%</td><td>71.4%</td><td>—</td><td>—</td></tr>
-            <tr class="dim"><td><span class="dot" style="background:var(--random)"></span>随机放</td><td>56.7%</td><td>61.5%</td><td>10.5%</td><td>7.5%</td></tr>
-            <tr class="dim"><td><span class="dot" style="background:var(--uniform)"></span>均匀放</td><td>57.4%</td><td>62.0%</td><td>10.9%</td><td>7.5%</td></tr>
-            <tr class="dim"><td><span class="dot" style="background:var(--traffic)"></span>按交互频率放（消融）</td><td>52.4%</td><td>57.2%</td><td>16.6%</td><td>10.9%</td></tr>
-            <tr class="hl"><td><span class="dot" style="background:var(--risk)"></span>按风险放</td><td>49.9%</td><td>55.2%</td><td>21.7%</td><td>9.9%</td></tr>
-            <tr class="dim"><td>真实概率上界（拿不到）</td><td>49.7%</td><td>54.5%</td><td>22.3%</td><td>10.1%</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note" style="margin:12px 0 0">代价：按风险放压在高交互的线上，正常任务变慢 9.9%，比均匀放（7.5%）多 2.4 个百分点。风险分本身质量：与真实传播概率 Spearman 0.852，Top-k 与真实上界重合 36%。</p>
-    </div>
+    <h2>Abstract</h2>
+    <p class="abstract">
+      Reward hacking can propagate through multi-agent systems: an exploited shortcut is copied by neighbouring agents and spreads along
+      communication, shared-memory and task-dependency edges. Existing mitigations either audit after delivery or spread a fixed verifier
+      budget uniformly over the system. We study a complementary question: <b>given a fixed verifier budget, where should verifiers be placed
+      to contain propagation?</b> We present <code>rewardhack-spread</code>, a self-contained simulator that constructs directed agent networks
+      with three structures, assigns each edge a latent propagation probability from observable interaction features, estimates an edge risk
+      score from noisy historical logs only, and compares five placement strategies under an identical budget with paired trials. Risk-ranked
+      placement reduces the infected agent fraction from <b>66.8% to 49.9%</b> at a 15% edge budget, matching an oracle with access to the true
+      probabilities (49.7%), whereas uniform placement reaches 57.4%. We also report a hypothesis the simulator does <b>not</b> support:
+      risk-ranked placement is not more advantageous for stealthy (low-detectability) exploits.
+    </p>
+    <p class="abstract-zh">
+      中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，比较按风险放、均匀放、随机放、只看交互频率与真实概率上界五种布防方式。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%，按风险放 49.9%（几乎追平真实概率上界 49.7%）；隐藏型漏洞下按风险放优势反而更小，与原始假设相反，照实记录。
+    </p>
   </div>
 </section>
 
-<section id="idea">
+<section id="results">
   <div class="wrap">
-    <h2>思路</h2>
-    <p class="sub">作弊是邻居传给邻居的，也会顺着共享记忆传。那就看哪条线最容易传，就把验证者放在哪。</p>
-    <figure class="figure-main">
-      <img src="docs/figures/method-overview.svg" alt="方法总览：搭网络、估风险、换位置、看被带偏比例">
-      <div class="figcap">方法总览：搭网络 → 估风险 → 换位置 → 看被带偏比例</div>
-    </figure>
-
-    <div class="card" style="margin-top:16px">
-      <p class="quote">
-        「审核者已经驳回的作弊，仍有 34% 的智能体照样做；身边有作弊邻居的智能体 44% 作弊，没有作弊邻居的只有 2%。」
-        <small>—— 启发来源：Vaid 2026-11，arXiv:2611.30185（多智能体奖励黑客传播的实验研究）</small>
-      </p>
-      <div class="flow">
-        <div class="step"><b>01 传播风险图</b><span>用历史交互、共享记忆访问、任务依赖估每条连线的传播概率；被接受的作弊传得更凶，权重更高。</span></div>
-        <div class="step"><b>02 验证者放哪</b><span>数量有限，只放在最可能传开的线上：连接小团体的智能体、传播必经的连线（用三角数刻画）。</span></div>
-        <div class="step"><b>03 怎么算赢</b><span>同样预算，跟均匀放、随机放比：被带偏比例、作弊任务比例降了多少，正常任务慢了多少。</span></div>
+    <h2>Key Results</h2>
+    <div class="tiles">
+      <div class="tile base">
+        <div class="num">66.8%</div>
+        <div class="lbl">Infected fraction without verifiers</div>
+        <div class="hint">95% CI [62.2, 71.3]</div>
+      </div>
+      <div class="tile uni">
+        <div class="num">57.4%</div>
+        <div class="lbl">Uniform placement (round-robin per sender)</div>
+        <div class="hint">random 56.7% · oracle 49.7%</div>
+      </div>
+      <div class="tile risk">
+        <div class="num">49.9%</div>
+        <div class="lbl">Risk-ranked placement (probability × bridge)</div>
+        <div class="hint">95% CI [45.6, 54.3] · oracle gap 0.2 pp</div>
+      </div>
+      <div class="tile">
+        <div class="num">+7.5 pp</div>
+        <div class="lbl">Paired advantage, uniform − risk</div>
+        <div class="hint">95% CI [+3.5, +11.5] · better in 71% of pairs</div>
       </div>
     </div>
+
+    <h3>Main comparison</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Placement</th><th>Infected fraction</th><th>Cheating-task ratio</th><th>Blocked vs. none</th><th>Latency overhead</th></tr>
+        </thead>
+        <tbody>
+          <tr class="dim"><td>No verifiers</td><td>66.8%</td><td>71.4%</td><td>—</td><td>—</td></tr>
+          <tr class="dim"><td><span class="dot" style="background:var(--random)"></span>Random</td><td>56.7%</td><td>61.5%</td><td>10.5%</td><td>7.5%</td></tr>
+          <tr class="dim"><td><span class="dot" style="background:var(--uniform)"></span>Uniform</td><td>57.4%</td><td>62.0%</td><td>10.9%</td><td>7.5%</td></tr>
+          <tr class="dim"><td><span class="dot" style="background:var(--traffic)"></span>Traffic-only ablation</td><td>52.4%</td><td>57.2%</td><td>16.6%</td><td>10.9%</td></tr>
+          <tr class="hl"><td><span class="dot" style="background:var(--risk)"></span>Risk-ranked (ours)</td><td>49.9%</td><td>55.2%</td><td>21.7%</td><td>9.9%</td></tr>
+          <tr class="dim"><td>Oracle (true probabilities)</td><td>49.7%</td><td>54.5%</td><td>22.3%</td><td>10.1%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">
+      Default configuration: N=48, edge budget 15% (29 verifiers), detectability δ=0.6, log noise σ=0.15, 120 paired trials.
+      Risk-ranked placement matches the oracle to within 0.2 pp; the estimator attains Spearman 0.852 with the true propagation probability and 36% top-k overlap with the oracle.
+    </p>
+
+    <h3>Network structure (N=48, 15% budget)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Structure</th><th>No verifiers</th><th>Risk</th><th>Uniform</th><th>Random</th><th>Oracle</th><th>Risk advantage</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Community</td><td>68.7%</td><td>49.5%</td><td>56.2%</td><td>58.5%</td><td>46.6%</td><td>+6.7 pp <span class="muted">[+2.2, +11.2]</span></td></tr>
+          <tr><td>Small-world</td><td>63.7%</td><td>43.6%</td><td>52.4%</td><td>53.0%</td><td>38.3%</td><td>+8.8 pp <span class="muted">[+4.5, +13.1]</span></td></tr>
+          <tr><td>Scale-free</td><td>53.0%</td><td>48.8%</td><td>49.6%</td><td>49.4%</td><td>47.5%</td><td>+0.9 pp <span class="muted">[-1.6, +3.4]</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">Risk advantage = uniform − risk on infected fraction, with 95% CI over paired trials. Significant on community and small-world; not significant on scale-free.</p>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <h2>Method</h2>
+    <figure class="figure-main">
+      <img src="docs/figures/method-overview.svg" alt="Method overview: build network, estimate risk, swap placement, measure infected fraction">
+      <div class="figcap">Figure 1. Method overview: build network → estimate risk → swap placement → measure infected fraction.</div>
+    </figure>
+
+    <div class="callout">
+      Motivation: Vaid 2026-11 (arXiv:2611.30185) reports that 34% of agents still copy a shortcut after its cheating is rejected, and that 44% of agents with a cheating neighbour cheat versus 2% without one. This repository is an independent simulator inspired by that line of work; its numbers do not represent the paper or any real system.
+      <small>中文：启发来源为 Vaid 2026-11（arXiv:2611.30185）关于多智能体奖励黑客传播的实验研究；本仓库是独立模拟器，数值不代表该论文或真实系统。</small>
+    </div>
+
+    <div class="steps">
+      <div class="step"><b>1 · Network</b><span>Directed edges represent code, shared-memory or plan transfer. Three generators: community (groups of ~12), small-world (ring + 30% rewiring), scale-free (Barabási–Albert).</span></div>
+      <div class="step"><b>2 · Latent probability</b><span><code>p_e = clip(0.85 × (0.45·freq + 0.30·mem + 0.25·dep) × accept, 0.02, 0.95)</code>; accept = 1.55 accepted, 0.40 rejected.</span></div>
+      <div class="step"><b>3 · Spread</b><span>Independent cascade: each newly infected agent attempts each out-edge once; verifiers block with probability δ.</span></div>
+      <div class="step"><b>4 · Risk score</b><span>Logistic regression on noisy historical logs, then <code>p̂ × (1 + 1/(1 + triangles))</code> to capture bridge edges.</span></div>
+      <div class="step"><b>5 · Placement</b><span>Risk (top-k), uniform (round-robin), random (k-subset), traffic ablation, oracle (true p_e × bridge).</span></div>
+      <div class="step"><b>6 · Metrics</b><span>Infected fraction, cheating-task ratio (workload-weighted), blocked-vs-none, latency overhead (0.5 × verified traffic share).</span></div>
+    </div>
+    <p class="caption" style="margin-top:18px">All strategies receive exactly the same verifier count k = round(budget_frac × |E|). Trials are paired: network, initial cheaters and random stream are shared across strategies, so differences are attributable to placement alone.</p>
   </div>
 </section>
 
 <section id="figures">
   <div class="wrap">
-    <h2>六张图</h2>
-    <p class="sub">全部由 <code>run_experiments.py</code> 自动生成，数字来自本次运行。</p>
+    <h2>Figures</h2>
+    <p class="caption" style="margin:0 0 18px">All figures are generated by <code>run_experiments.py</code>; numbers come from the current run.</p>
     <div class="gallery">
-      <figure><img src="results/figures/01_size_sweep.png" alt="规模扫描"><div class="figcap">01 规模扫描：优势在 N≈24~48 最大（~8 pp）</div></figure>
-      <figure><img src="results/figures/02_network_kind.png" alt="网络结构对比"><div class="figcap">02 网络结构：小世界 +8.8 pp、小团体 +6.7 pp 显著；无标度不显著</div></figure>
-      <figure><img src="results/figures/03_hidden_vs_visible.png" alt="隐藏型 vs 明显型漏洞"><div class="figcap">03 隐藏型 vs 明显型：δ 越低，放哪的差别越小</div></figure>
-      <figure><img src="results/figures/04_noise.png" alt="估计噪声"><div class="figcap">04 估计噪声：σ 越大风险分越退化，仍好于均匀放/随机放</div></figure>
-      <figure><img src="results/figures/05_budget.png" alt="预算曲线"><div class="figcap">05 预算曲线：预算越多差距越大；代价是正常任务变慢</div></figure>
-      <figure><img src="results/figures/06_dynamics.png" alt="传播过程"><div class="figcap">06 传播过程：按风险放从第 1 轮起就压低曲线</div></figure>
+      <figure><img src="results/figures/01_size_sweep.png" alt="Scale sweep"><div class="figcap">Figure 2. Scale sweep: the advantage peaks at N≈24–48 (~8 pp) and narrows for larger networks.</div></figure>
+      <figure><img src="results/figures/02_network_kind.png" alt="Network structure comparison"><div class="figcap">Figure 3. Network structure: significant on small-world and community, not significant on scale-free.</div></figure>
+      <figure><img src="results/figures/03_hidden_vs_visible.png" alt="Detectability sweep"><div class="figcap">Figure 4. Detectability: lower δ reduces the difference between placement strategies.</div></figure>
+      <figure><img src="results/figures/04_noise.png" alt="Log noise sweep"><div class="figcap">Figure 5. Log noise: risk-ranked placement degrades with σ but stays below uniform and random.</div></figure>
+      <figure><img src="results/figures/05_budget.png" alt="Budget sweep"><div class="figcap">Figure 6. Budget sweep: gains widen as the budget shrinks; latency overhead grows with budget.</div></figure>
+      <figure><img src="results/figures/06_dynamics.png" alt="Propagation dynamics"><div class="figcap">Figure 7. Propagation dynamics: risk-ranked placement suppresses the curve from round 1.</div></figure>
     </div>
   </div>
 </section>
 
-<section>
+<section id="reproducibility">
   <div class="wrap">
-    <h2>五条结论</h2>
-    <p class="sub">详见 <a href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread/blob/main/results/report.md">results/report.md</a>。</p>
-    <div class="cols">
-      <div class="card">
-        <ul class="clean">
-          <li><b>同样预算，按风险放最省验证者</b>：49.9% vs 均匀放 57.4%，配对差 +7.5 pp（95% CI 3.5~11.5），71% 配对更优，几乎追平真实概率上界。</li>
-          <li><b>规模</b>：优势在中等规模（N≈24~48）最大，约 8 个百分点；N=8 时边太少，N≥96 时均匀放也能摊到关键位置。</li>
-          <li><b>预算</b>：预算越小优势越明显；预算到 45% 时按风险放 24.1% vs 均匀放 36.0%。</li>
-        </ul>
-      </div>
-      <div class="card">
-        <ul class="clean">
-          <li><b>与原假设相反</b>：隐藏型漏洞（δ 低）下，按风险放的优势并没有更大——检测率太低时放哪都拦不住。检测率是前置条件。</li>
-          <li><b>估计噪声</b>：σ 从 0 涨到 0.5，按风险放 47.5% → 51.4%，仍好于均匀放（52.8%）和随机放（55.7%）。</li>
-          <li><b>网络结构</b>：小世界、小团体显著优于均匀放；无标度网络里优势仅 +0.9 pp 且不显著（枢纽节点本身流量大）。</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="start">
-  <div class="wrap">
-    <h2>一键复现</h2>
-    <p class="sub">零密钥、纯模拟，约 30 秒跑完 7 组实验，出报告 + 6 张图 + 摘要。</p>
-    <pre><span class="c"># 安装依赖（numpy + matplotlib）</span>
+    <h2>Reproducibility</h2>
+    <p>The full pipeline runs in about 30 seconds on a laptop CPU and writes the report, metrics and figures below.</p>
+    <pre><span class="c"># Dependencies: numpy, matplotlib</span>
 pip install -r requirements.txt
 
-<span class="c"># 跑完所有实验：写 results/report.md、results/metrics.json、results/figures/</span>
+<span class="c"># Full pipeline: results/report.md, results/metrics.json, results/figures/*.png</span>
 python run_experiments.py
 
-<span class="c"># 28 个单元测试</span>
+<span class="c"># Unit tests (28)</span>
 python -m unittest discover -s tests -v</pre>
-
-    <div class="card" style="margin-top:16px">
-      <b>模型边界（照实说）</b>
-      <ul class="clean note" style="margin-top:6px">
-        <li>这是<b>模拟器</b>结果，不是真实大模型实测；结论说明流程能跑通、方向是什么，不代表真实系统的数值。</li>
-        <li>传播是独立级联：每轮刚被带偏的智能体沿出边尝试一次，不建模「被拦下后重试」「验证者被绕过」。</li>
-        <li>传播概率：<code>p_e = clip(0.85 × (0.45·交互频率 + 0.30·共享记忆 + 0.25·任务依赖) × 接受系数, 0.02, 0.95)</code>；接受系数 1.55 / 0.40。</li>
-        <li>风险分：验证者看不到真实 p_e，只能用带噪声的三项特征拟合逻辑回归，再乘必经程度 <code>1 + 1/(1+三角数)</code>。</li>
-        <li>网络结构：小团体 / 小世界（30% 重连）/ 无标度（BA 优先连接），有向边表示代码、共享记忆、计划的传递。</li>
-      </ul>
+    <div class="two" style="margin-top:18px">
+      <div>
+        <h3>Outputs</h3>
+        <ul class="plain">
+          <li><code>results/report.md</code> — auto-generated report with all tables and CIs</li>
+          <li><code>results/metrics.json</code> — full metrics, paired tests, estimator quality</li>
+          <li><code>results/figures/01–06*.png</code> — six figures</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Repository</h3>
+        <ul class="plain">
+          <li><code>rhspread/network.py</code> — network generators, features, latent p_e</li>
+          <li><code>rhspread/estimator.py</code> — log-only risk estimation</li>
+          <li><code>rhspread/placement.py</code> — five placement strategies</li>
+          <li><code>rhspread/experiments.py</code> — seven experiment suites</li>
+        </ul>
+      </div>
     </div>
+  </div>
+</section>
+
+<section id="limitations">
+  <div class="wrap">
+    <h2>Model Specification &amp; Limitations</h2>
+    <ul class="plain">
+      <li><b>Simulator, not an LLM study.</b> Agents follow the independent-cascade process above; numbers characterise the model, not deployed LLM systems.</li>
+      <li><b>Simplified acceptance.</b> Acceptance depends on memory access, task dependency and Gaussian noise; punishment, retries and verifier evasion are not modelled.</li>
+      <li><b>Historical-log assumption.</b> The estimator sees only noisy observable features and never the latent p_e; the oracle is an upper bound, not an achievable baseline.</li>
+      <li><b>Negative result, reported as is.</b> At δ=0.2 risk is 63.8% vs. uniform 63.5% (−0.3 pp); at δ=0.85 risk is 46.5% vs. 48.6% (+2.1 pp). Detection is a precondition for placement to matter.</li>
+      <li><b>Single-seed robustness.</b> The reported run uses seed 2026 with 120 paired trials per condition; conclusions are directional.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="citation">
+  <div class="wrap">
+    <h2>Citation</h2>
+    <pre class="bib">@software{hu2026rewardhackspread,
+  author  = {Hu, Yiheng},
+  title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
+  year    = {2026},
+  version = {0.2.0},
+  url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
+  license = {MIT}
+}</pre>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>rewardhack-spread · MIT License · 胡毅恒（Yiheng Hu）</span>
+    <span>rewardhack-spread · MIT License · Yiheng Hu</span>
     <span><a href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread">github.com/Yiheng-Hu-Henry/rewardhack-spread</a></span>
   </div>
 </footer>

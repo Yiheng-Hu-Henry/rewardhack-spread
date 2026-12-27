@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks"
+authors:
+  - family-names: Hu
+    given-names: Yiheng
+version: 0.2.0
+date-released: 2026-12-27
+license: MIT
+repository-code: "https://github.com/Yiheng-Hu-Henry/rewardhack-spread"
+url: "https://yiheng-hu-henry.github.io/rewardhack-spread/"
+keywords:
+  - reward-hacking
+  - multi-agent-systems
+  - agent-safety
+  - verifier-placement
+  - evaluation
