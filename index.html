@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rewardhack-spread · 奖励黑客在多智能体网络里的传播与阻断</title>
+<meta name="description" content="把有限的验证者放到最该放的位置：多智能体奖励黑客传播与验证者布防的最小模拟原型。">
+<style>
+  :root{
+    --bg:#f6f8fb; --card:#ffffff; --ink:#1a2233; --muted:#5b667a;
+    --line:#e3e8f0; --accent:#1f6feb; --accent-soft:#e8f1ff;
+    --risk:#1f6feb; --uniform:#e8710a; --random:#8e44ad; --traffic:#2e9e5b; --none:#9aa0a6;
+    --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:.92em;background:#eef2f7;padding:.12em .38em;border-radius:5px}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+  nav{position:sticky;top:0;z-index:10;background:rgba(246,248,251,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;gap:18px;height:56px}
+  nav .brand{font-weight:700;letter-spacing:.2px;color:var(--ink)}
+  nav .brand span{color:var(--accent)}
+  nav .links{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+  nav .links a{color:var(--muted)}
+  nav .links a:hover{color:var(--accent);text-decoration:none}
+  header.hero{padding:56px 0 22px}
+  .eyebrow{display:inline-block;font-size:13px;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 12px;margin-bottom:14px}
+  h1{font-size:clamp(28px,4.4vw,44px);line-height:1.25;margin:0 0 14px;letter-spacing:.2px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lead{font-size:18px;color:var(--muted);max-width:760px;margin:0 0 22px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+  .chip{font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+  .btns{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;font-weight:600;font-size:15px;border:1px solid transparent;transition:transform .15s ease,box-shadow .15s ease}
+  .btn:hover{text-decoration:none;transform:translateY(-1px);box-shadow:var(--shadow)}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}
+  section{padding:34px 0}
+  h2{font-size:24px;margin:0 0 6px;letter-spacing:.2px}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:15px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 14px;box-shadow:var(--shadow)}
+  .stat .num{font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-.5px}
+  .stat .lbl{font-size:13px;color:var(--muted);margin-top:4px}
+  .stat .hint{font-size:12px;color:var(--muted);opacity:.85;margin-top:6px}
+  .stat.risk .num{color:var(--risk)} .stat.uni .num{color:var(--uniform)} .stat.delta .num{color:var(--ink)} .stat.base .num{color:var(--none)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+  .card + .card{margin-top:16px}
+  .quote{border-left:3px solid var(--accent);padding:4px 0 4px 16px;color:var(--ink);margin:0}
+  .quote small{display:block;color:var(--muted);margin-top:6px;font-size:13px}
+  .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .flow .step{background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .flow .step b{display:block;font-size:14px;margin-bottom:4px}
+  .flow .step span{font-size:13px;color:var(--muted);line-height:1.6}
+  figure{margin:0}
+  figure img{width:100%;height:auto;display:block;border-radius:10px}
+  .figure-main{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .figcap{font-size:13px;color:var(--muted);margin-top:10px;text-align:center}
+  .gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .gallery figure{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}
+  .gallery .figcap{text-align:left;margin-top:8px}
+  table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th{background:#f3f6fb;color:var(--muted);font-weight:600;font-size:13px}
+  th:first-child,td:first-child{text-align:left}
+  tr:last-child td{border-bottom:0}
+  tr.hl td{background:#f2f7ff;font-weight:700}
+  tr.dim td{color:var(--muted)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:middle}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  ul.clean{margin:0;padding-left:18px}
+  ul.clean li{margin:7px 0}
+  ul.clean li b{color:var(--ink)}
+  .note{font-size:13px;color:var(--muted)}
+  pre{margin:0;background:#0f172a;color:#e6edf7;border-radius:12px;padding:18px 20px;overflow-x:auto;font-size:14px;line-height:1.7}
+  pre .c{color:#8fa3bf}
+  footer{border-top:1px solid var(--line);margin-top:30px;padding:26px 0 40px;color:var(--muted);font-size:13px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+  @media (max-width:820px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .flow{grid-template-columns:1fr}
+    .gallery{grid-template-columns:1fr}
+    .cols{grid-template-columns:1fr}
+    nav .links{display:none}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand">rewardhack<span>-spread</span></div>
+    <div class="links">
+      <a href="#idea">思路</a>
+      <a href="#result">结果</a>
+      <a href="#figures">图表</a>
+      <a href="#start">复现</a>
+      <a href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread">GitHub</a>
+      <a href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread/blob/main/results/report.md">实验报告</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">多智能体安全 · 奖励黑客传播与验证者布防 · 最小模拟原型</div>
+    <h1>在奖励黑客<em>传开之前</em>，<br>把有限的验证者放到最该放的位置。</h1>
+    <p class="lead">
+      把智能体之间谁和谁说话画成一张网，给每条连线估一个「作弊从这条线传过去的概率」，
+      在同样多的验证者预算下比较几种放法——看谁能挡住更多传播，代价是正常任务慢多少。
+    </p>
+    <div class="chips">
+      <span class="chip">N = 48 智能体</span>
+      <span class="chip">预算 = 15% 的连线（29 个验证者）</span>
+      <span class="chip">120 次配对实验</span>
+      <span class="chip">种子 2026 · 纯模拟 · 零密钥</span>
+      <span class="chip">Python · 28 个单元测试</span>
+    </div>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread">GitHub 仓库</a>
+      <a class="btn ghost" href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread/blob/main/results/report.md">完整实验报告</a>
+      <a class="btn ghost" href="#start">一键复现</a>
+    </div>
+  </div>
+</header>
+
+<section id="result">
+  <div class="wrap">
+    <h2>一眼看结果</h2>
+    <p class="sub">默认配置：N=48，预算 15%，检测概率 δ=0.6，日志噪声 σ=0.15，120 次配对重复。</p>
+    <div class="stats">
+      <div class="stat base">
+        <div class="num">66.8%</div>
+        <div class="lbl">不布防：被带偏的智能体比例</div>
+        <div class="hint">95% CI [62.2, 71.3]</div>
+      </div>
+      <div class="stat uni">
+        <div class="num">57.4%</div>
+        <div class="lbl">均匀放：每个发送方门口轮流放</div>
+        <div class="hint">随机放 56.7% · 真实上界 49.7%</div>
+      </div>
+      <div class="stat risk">
+        <div class="num">49.9%</div>
+        <div class="lbl">按风险放：概率 × 必经程度取前 29 条</div>
+        <div class="hint">几乎追平真实概率上界（49.7%）</div>
+      </div>
+      <div class="stat delta">
+        <div class="num">+7.5 pp</div>
+        <div class="lbl">配对差（均匀放 − 按风险放）</div>
+        <div class="hint">95% CI 3.5~11.5 · 71% 配对更优</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>放法</th><th>被带偏比例</th><th>作弊任务比例</th><th>比不布防少带偏</th><th>正常任务变慢</th></tr>
+          </thead>
+          <tbody>
+            <tr class="dim"><td>不布防</td><td>66.8%</td><td>71.4%</td><td>—</td><td>—</td></tr>
+            <tr class="dim"><td><span class="dot" style="background:var(--random)"></span>随机放</td><td>56.7%</td><td>61.5%</td><td>10.5%</td><td>7.5%</td></tr>
+            <tr class="dim"><td><span class="dot" style="background:var(--uniform)"></span>均匀放</td><td>57.4%</td><td>62.0%</td><td>10.9%</td><td>7.5%</td></tr>
+            <tr class="dim"><td><span class="dot" style="background:var(--traffic)"></span>按交互频率放（消融）</td><td>52.4%</td><td>57.2%</td><td>16.6%</td><td>10.9%</td></tr>
+            <tr class="hl"><td><span class="dot" style="background:var(--risk)"></span>按风险放</td><td>49.9%</td><td>55.2%</td><td>21.7%</td><td>9.9%</td></tr>
+            <tr class="dim"><td>真实概率上界（拿不到）</td><td>49.7%</td><td>54.5%</td><td>22.3%</td><td>10.1%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin:12px 0 0">代价：按风险放压在高交互的线上，正常任务变慢 9.9%，比均匀放（7.5%）多 2.4 个百分点。风险分本身质量：与真实传播概率 Spearman 0.852，Top-k 与真实上界重合 36%。</p>
+    </div>
+  </div>
+</section>
+
+<section id="idea">
+  <div class="wrap">
+    <h2>思路</h2>
+    <p class="sub">作弊是邻居传给邻居的，也会顺着共享记忆传。那就看哪条线最容易传，就把验证者放在哪。</p>
+    <figure class="figure-main">
+      <img src="docs/figures/method-overview.svg" alt="方法总览：搭网络、估风险、换位置、看被带偏比例">
+      <div class="figcap">方法总览：搭网络 → 估风险 → 换位置 → 看被带偏比例</div>
+    </figure>
+
+    <div class="card" style="margin-top:16px">
+      <p class="quote">
+        「审核者已经驳回的作弊，仍有 34% 的智能体照样做；身边有作弊邻居的智能体 44% 作弊，没有作弊邻居的只有 2%。」
+        <small>—— 启发来源：Vaid 2026-11，arXiv:2611.30185（多智能体奖励黑客传播的实验研究）</small>
+      </p>
+      <div class="flow">
+        <div class="step"><b>01 传播风险图</b><span>用历史交互、共享记忆访问、任务依赖估每条连线的传播概率；被接受的作弊传得更凶，权重更高。</span></div>
+        <div class="step"><b>02 验证者放哪</b><span>数量有限，只放在最可能传开的线上：连接小团体的智能体、传播必经的连线（用三角数刻画）。</span></div>
+        <div class="step"><b>03 怎么算赢</b><span>同样预算，跟均匀放、随机放比：被带偏比例、作弊任务比例降了多少，正常任务慢了多少。</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="figures">
+  <div class="wrap">
+    <h2>六张图</h2>
+    <p class="sub">全部由 <code>run_experiments.py</code> 自动生成，数字来自本次运行。</p>
+    <div class="gallery">
+      <figure><img src="results/figures/01_size_sweep.png" alt="规模扫描"><div class="figcap">01 规模扫描：优势在 N≈24~48 最大（~8 pp）</div></figure>
+      <figure><img src="results/figures/02_network_kind.png" alt="网络结构对比"><div class="figcap">02 网络结构：小世界 +8.8 pp、小团体 +6.7 pp 显著；无标度不显著</div></figure>
+      <figure><img src="results/figures/03_hidden_vs_visible.png" alt="隐藏型 vs 明显型漏洞"><div class="figcap">03 隐藏型 vs 明显型：δ 越低，放哪的差别越小</div></figure>
+      <figure><img src="results/figures/04_noise.png" alt="估计噪声"><div class="figcap">04 估计噪声：σ 越大风险分越退化，仍好于均匀放/随机放</div></figure>
+      <figure><img src="results/figures/05_budget.png" alt="预算曲线"><div class="figcap">05 预算曲线：预算越多差距越大；代价是正常任务变慢</div></figure>
+      <figure><img src="results/figures/06_dynamics.png" alt="传播过程"><div class="figcap">06 传播过程：按风险放从第 1 轮起就压低曲线</div></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>五条结论</h2>
+    <p class="sub">详见 <a href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread/blob/main/results/report.md">results/report.md</a>。</p>
+    <div class="cols">
+      <div class="card">
+        <ul class="clean">
+          <li><b>同样预算，按风险放最省验证者</b>：49.9% vs 均匀放 57.4%，配对差 +7.5 pp（95% CI 3.5~11.5），71% 配对更优，几乎追平真实概率上界。</li>
+          <li><b>规模</b>：优势在中等规模（N≈24~48）最大，约 8 个百分点；N=8 时边太少，N≥96 时均匀放也能摊到关键位置。</li>
+          <li><b>预算</b>：预算越小优势越明显；预算到 45% 时按风险放 24.1% vs 均匀放 36.0%。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <ul class="clean">
+          <li><b>与原假设相反</b>：隐藏型漏洞（δ 低）下，按风险放的优势并没有更大——检测率太低时放哪都拦不住。检测率是前置条件。</li>
+          <li><b>估计噪声</b>：σ 从 0 涨到 0.5，按风险放 47.5% → 51.4%，仍好于均匀放（52.8%）和随机放（55.7%）。</li>
+          <li><b>网络结构</b>：小世界、小团体显著优于均匀放；无标度网络里优势仅 +0.9 pp 且不显著（枢纽节点本身流量大）。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>一键复现</h2>
+    <p class="sub">零密钥、纯模拟，约 30 秒跑完 7 组实验，出报告 + 6 张图 + 摘要。</p>
+    <pre><span class="c"># 安装依赖（numpy + matplotlib）</span>
+pip install -r requirements.txt
+
+<span class="c"># 跑完所有实验：写 results/report.md、results/metrics.json、results/figures/</span>
+python run_experiments.py
+
+<span class="c"># 28 个单元测试</span>
+python -m unittest discover -s tests -v</pre>
+
+    <div class="card" style="margin-top:16px">
+      <b>模型边界（照实说）</b>
+      <ul class="clean note" style="margin-top:6px">
+        <li>这是<b>模拟器</b>结果，不是真实大模型实测；结论说明流程能跑通、方向是什么，不代表真实系统的数值。</li>
+        <li>传播是独立级联：每轮刚被带偏的智能体沿出边尝试一次，不建模「被拦下后重试」「验证者被绕过」。</li>
+        <li>传播概率：<code>p_e = clip(0.85 × (0.45·交互频率 + 0.30·共享记忆 + 0.25·任务依赖) × 接受系数, 0.02, 0.95)</code>；接受系数 1.55 / 0.40。</li>
+        <li>风险分：验证者看不到真实 p_e，只能用带噪声的三项特征拟合逻辑回归，再乘必经程度 <code>1 + 1/(1+三角数)</code>。</li>
+        <li>网络结构：小团体 / 小世界（30% 重连）/ 无标度（BA 优先连接），有向边表示代码、共享记忆、计划的传递。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>rewardhack-spread · MIT License · 胡毅恒（Yiheng Hu）</span>
+    <span><a href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread">github.com/Yiheng-Hu-Henry/rewardhack-spread</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

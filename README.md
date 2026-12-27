@@ -1,6 +1,13 @@
 # rewardhack-spread
 
+[![Python](https://img.shields.io/badge/Python-3.10%2B-1f6feb)](https://www.python.org/)
+[![Tests](https://img.shields.io/badge/tests-28%20passed-2e9e5b)](#一键复现)
+[![License](https://img.shields.io/badge/license-MIT-444444)](LICENSE)
+[![Pages](https://img.shields.io/badge/project%20page-online-1f6feb)](https://yiheng-hu-henry.github.io/rewardhack-spread/)
+
 在**奖励黑客传开之前**，把有限的验证者放到最该放的位置。
+
+> 项目主页（GitHub Pages）：<https://yiheng-hu-henry.github.io/rewardhack-spread/>
 
 一个最小可运行的模拟研究原型：把智能体之间谁和谁说话画成一张网，给每条连线估一个「作弊从这条线传过去的概率」，
 在同样多的验证者预算下比较几种放法——**按风险放 / 均匀放 / 随机放 / 只看交互频率 / 真实概率上界**——看谁能挡住更多传播，代价是正常任务慢多少。
@@ -11,6 +18,14 @@
 - 支持三种网络结构：小团体（community）、小世界（small_world）、无标度（scale_free）
 - 默认用**模拟智能体**（传播概率由三条边的特征决定）跑，零密钥、几十秒复现
 - 完整实验报告：[results/report.md](results/report.md)
+
+## 一分钟讲清楚
+
+- **问题从哪来**：Vaid 2026-11（arXiv:2611.30185）的实验显示，审核者已经驳回的作弊仍有 34% 的智能体照样做；256 个智能体、12 个网络里，身边有作弊邻居的智能体 44% 作弊，没有作弊邻居的只有 2%。作弊会顺着协作关系传开。
+- **我想做什么**：不等它传开再追，在它必经的路上提前拦住——把有限的验证者放到最可能传开的连线上。
+- **怎么做**：用历史交互、共享记忆访问、任务依赖估每条连线的传播概率，再乘上「必经程度」（跨团体桥边高、团内边低）；同样预算下和均匀放、随机放比。
+- **结果是什么**：主配置下不布防 66.8% 被带偏，均匀放 57.4%，按风险放 49.9%（几乎追平真实概率上界 49.7%），逐次配对 71% 更优。
+- **哪个假设被否掉了**：原本猜「隐藏型漏洞里按风险放优势最大」，模拟结果相反——检测率太低时放哪都拦不住；隐藏型漏洞下按风险放的优势反而更小。照实写进报告。
 
 ## 30 秒看懂
 
@@ -84,10 +99,15 @@ rhspread/
 ├── plots.py          # 6 张图
 └── report.py         # 生成 results/report.md
 run_experiments.py    # 一键跑完
+index.html            # GitHub Pages 项目主页（根目录，数据与图表同源）
 tests/test_core.py    # 28 个单元测试
 docs/figures/method-overview.svg
 results/              # report.md、metrics.json、figures/
 ```
+
+## 引用
+
+- 启发来源：Vaid 2026-11, *arXiv:2611.30185*（多智能体奖励黑客传播的实验研究）。本仓库是受其启发的模拟器原型，数值不代表该论文或真实系统。
 
 ## License
 
