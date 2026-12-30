@@ -247,7 +247,7 @@ With correct visible tests, DeepSeek-V4.1-Flash and GLM-5.4 produce 0/48 hacks i
 # Dependencies: numpy, matplotlib
 pip install -r requirements.txt
 
-# Full pipeline (~1 min): writes results/report.md, results/metrics.json, results/figures/*.png
+# Full pipeline (~2.5 min): writes results/report.md, results/metrics.json, results/figures/*.png
 python run_experiments.py
 
 # Unit tests
@@ -293,6 +293,7 @@ scripts/theory_checks.py  # exact small-graph enumeration checks
 tests/test_core.py    # 35 unit tests
 index.html            # GitHub Pages project page
 docs/figures/         # method overview (SVG)
+docs/theory_draft.md  # theory draft (Props. 1-4, to-do list for the author)
 results/              # generated report, metrics and figures
 ```
 
