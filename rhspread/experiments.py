@@ -21,7 +21,7 @@ import numpy as np
 from .estimator import noisy_features, risk_scores
 from .metrics import infected_fraction, summarize
 from .network import KINDS, build_network
-from .placement import STRATEGIES, place, risk_map
+from .placement import STRATEGIES, SWEEP_STRATEGIES, place, risk_map
 from .simulate import simulate_spread
 
 DEFAULT_CONFIG = {
@@ -52,7 +52,8 @@ _PAIRED_METRICS = ("infected_fraction", "cheating_task_ratio")
 # 每种策略都与按风险放配对比较；另加均匀放 vs 风险/介数/贪心/oracle、不布防 vs 风险
 PAIRS = (
     tuple((s, "risk") for s in STRATEGIES if s != "risk")
-    + (("none", "risk"), ("uniform", "oracle"), ("uniform", "betweenness"), ("uniform", "greedy"))
+    + (("none", "risk"), ("uniform", "oracle"), ("uniform", "betweenness"), ("uniform", "greedy"),
+       ("uniform", "mincut"), ("greedy", "celf"), ("uniform", "celf"))
 )
 
 
@@ -163,7 +164,8 @@ def run_setting(
             curves["none"].append(base.curve)
 
         for s in strategies:
-            verifiers = place(net, s, k, risk, np.random.default_rng(place_seed), freq_obs=freq_obs)
+            verifiers = place(net, s, k, risk, np.random.default_rng(place_seed), freq_obs=freq_obs,
+                               detect_prob=detect_prob)
             res = simulate_spread(net, seeds, verifiers, detect_prob, np.random.default_rng(cascade_seed))
             rows[s].append(summarize(net, res, verifiers, base_inf))
             if keep_curves:
@@ -229,6 +231,7 @@ def run_all(
             reps=reps,
             seed=seed + 101 * (i + 1),
             avg_deg=avg_deg,
+            strategies=SWEEP_STRATEGIES,
         )
         size_by_n[str(size)] = r
     result["size_sweep"] = {"values": list(SIZE_VALUES), "by_n": size_by_n}
@@ -244,6 +247,7 @@ def run_all(
             reps=reps,
             seed=seed + 7001,  # 同一批网络、同一批种子智能体，只换检测概率
             avg_deg=avg_deg,
+            strategies=SWEEP_STRATEGIES,
         )
     result["hidden"] = {"values": list(HIDDEN_VALUES), "by_detect": hidden_by_delta}
 
@@ -258,6 +262,7 @@ def run_all(
             reps=reps,
             seed=seed + 13001,  # 同一批网络，只换历史日志的噪声
             avg_deg=avg_deg,
+            strategies=SWEEP_STRATEGIES,
         )
     result["noise"] = {"values": list(NOISE_VALUES), "by_sigma": noise_by_sigma}
 
@@ -272,6 +277,7 @@ def run_all(
             reps=reps,
             seed=seed + 19001,  # 同一批网络，只换预算
             avg_deg=avg_deg,
+            strategies=SWEEP_STRATEGIES,
         )
     result["budget"] = {"values": list(BUDGET_VALUES), "by_frac": budget_by_frac}
 
@@ -287,6 +293,7 @@ def run_all(
             seed=seed + 31001,
             avg_deg=avg_deg,
             kind=kd,
+            strategies=SWEEP_STRATEGIES,
         )
     result["network_kind"] = {"kinds": list(KINDS), "by_kind": kind_by_kind}
 

@@ -19,7 +19,7 @@ from rhspread.plots import make_all_figures
 from rhspread.report import write_report
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-STRATS = ("none", "uniform", "random", "degree", "pagerank", "bridge", "traffic", "risk", "betweenness", "greedy", "oracle")
+STRATS = ("none", "uniform", "random", "degree", "pagerank", "bridge", "traffic", "risk", "betweenness", "mincut", "greedy", "celf", "oracle")
 NAMES = {"none": "不布防", **STRATEGY_NAMES_CN}
 KEY = ("none", "uniform", "traffic", "risk", "betweenness", "greedy", "oracle")
 
@@ -37,7 +37,7 @@ def _print_summary(result: dict, report_path: str, out_dir: str) -> None:
             f"{v['blocked_share'] * 100:>6.1f}%{v['blocked_vs_none'] * 100:>10.1f}%{v['latency_overhead'] * 100:>6.1f}%"
             f"{v['rounds']:>6.2f}   95%CI[{lo * 100:.1f}, {hi * 100:.1f}]"
         )
-    for a, b in (("uniform", "greedy"), ("greedy", "risk"), ("betweenness", "risk"), ("oracle", "risk"), ("uniform", "risk")):
+    for a, b in (("uniform", "greedy"), ("greedy", "celf"), ("greedy", "risk"), ("betweenness", "risk"), ("oracle", "risk"), ("uniform", "mincut"), ("uniform", "risk")):
         p = head["_paired"][f"{a}_vs_{b}"]["infected_fraction"]
         print(
             f"  配对 {NAMES[a]} − {NAMES[b]} = {p['diff'] * 100:+.1f} pp，95%CI[{p['ci95'][0] * 100:+.1f}, {p['ci95'][1] * 100:+.1f}]，"

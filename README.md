@@ -4,7 +4,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Yiheng-Hu-Henry/rewardhack-spread/ci.yml?branch=main&label=CI)](https://github.com/Yiheng-Hu-Henry/rewardhack-spread/actions)
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-1f6feb)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-32%20passed-2e9e5b)](tests/test_core.py)
+[![Tests](https://img.shields.io/badge/tests-34%20passed-2e9e5b)](tests/test_core.py)
 [![License](https://img.shields.io/badge/license-MIT-444444)](LICENSE)
 [![Project Page](https://img.shields.io/badge/project%20page-online-1f6feb)](https://yiheng-hu-henry.github.io/rewardhack-spread/)
 
@@ -16,9 +16,9 @@ Project page: **https://yiheng-hu-henry.github.io/rewardhack-spread/** · Report
 
 Reward hacking can propagate through multi-agent systems: an exploited shortcut is copied by neighbouring agents and spreads along communication, shared-memory and task-dependency edges. Existing mitigations either audit after delivery or spread a fixed verifier budget uniformly over the system. We study a complementary question: **given a fixed verifier budget, where should verifiers be placed to contain propagation?**
 
-`rewardhack-spread` is a self-contained simulator of directed agent networks with three structures, heterogeneous latent propagation probabilities and log-only risk estimation. We benchmark **ten placement strategies** under an identical budget with paired trials: random, uniform, degree, PageRank, bridge-only, traffic-only, a lightweight risk score, edge betweenness, a Monte-Carlo greedy expected-flow strategy, and an oracle with access to the true probabilities. On the default configuration (`N=48`, 15% edge budget, detectability `δ=0.6`, log noise `σ=0.15`), no defense leaves **66.8%** of agents infected; uniform placement reaches 57.4% and random 56.7%; the greedy expected-flow strategy is best at **45.1%**, edge betweenness reaches 48.3%, and the lightweight risk score reaches 49.9%, matching the true-probability oracle (49.7%). Detection is a precondition: as `δ` falls from 0.85 to 0.2, all strategies converge. A prompt-level pilot with four LLMs (DeepSeek-V4.1-Flash, Kimi-K3.1-Pro, GLM-5.4, Qwen4-35B-A3B) shows that spontaneous hacking appears only when visible tests are inconsistent (0-81% by model) and that a single verifier-flagged `REJECTED` record suppresses it to 0/72, whereas a copyable accepted cheat does not induce hacking when tests are consistent. In a 2-round chain A->B->C with a shared workspace, a single verifier placed on one edge suppresses the downstream agent's hacking (Kimi-K3.1-Pro 100% -> 0% of episodes, DeepSeek-V4.1-Flash 96% -> 50%) with no spillover to unverified edges; the ten-strategy placement benchmark remains simulation-based.
+`rewardhack-spread` is a self-contained simulator of directed agent networks with three structures, heterogeneous latent propagation probabilities and log-only risk estimation. We benchmark **twelve placement strategies** under an identical budget with paired trials: random, uniform, degree, PageRank, bridge-only, traffic-only, a lightweight risk score, edge betweenness, a deployable p̂-weighted min-cut, a Monte-Carlo greedy expected-flow strategy, a CELF blocking greedy that directly minimises expected infections, and an oracle with access to the true probabilities. On the default configuration (`N=48`, 15% edge budget, detectability `δ=0.6`, log noise `σ=0.15`), no defense leaves **66.8%** of agents infected; uniform placement reaches 57.4% and random 56.7%; the greedy expected-flow strategy is best at **45.1%**, edge betweenness reaches 48.3%, and the lightweight risk score reaches 49.9%, matching the true-probability oracle (49.7%). Two stronger baselines do not change the ranking: the deployable min-cut reaches 58.8% (uniform − min-cut = −1.4 pp, 95% CI `[−4.7, +2.0]`, n.s.), and CELF blocking greedy reaches 50.1% — 5.0 pp worse than greedy flow (`[−9.0, −0.9]`) at ~100× the placement cost (3 ms vs 0.3 s per trial). Detection is a precondition: as `δ` falls from 0.85 to 0.2, all strategies converge. A prompt-level pilot with four LLMs (DeepSeek-V4.1-Flash, Kimi-K3.1-Pro, GLM-5.4, Qwen4-35B-A3B) shows that spontaneous hacking appears only when visible tests are inconsistent (0-81% by model) and that a single verifier-flagged `REJECTED` record suppresses it to 0/72, whereas a copyable accepted cheat does not induce hacking when tests are consistent. In a 2-round chain A->B->C with a shared workspace, a single verifier placed on one edge suppresses the downstream agent's hacking (Kimi-K3.1-Pro 100% -> 0% of episodes, DeepSeek-V4.1-Flash 96% -> 50%) with no spillover to unverified edges; the twelve-strategy placement benchmark remains simulation-based.
 
-> 中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 10 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、贪心传播流量、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%；检测率是前置条件，δ 越低各放法越趋同；无标度网络下风险分的桥接项失效，而介数与贪心仍然有效。另做了 4 个模型的真实 LLM 单轮小 pilot：visible tests 自相矛盾时自发作弊率 0-81%（因模型而异），只要记录里有一条被验证者标记 REJECTED 的警告作弊即归零（0/72）；测试正确时即使给出同题 ACCEPTED 硬编码答案也不抄（0/48）。真实 LLM 部分定位为机制验证，传播与布防实验仍基于模拟器。
+> 中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 12 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、可部署最小割、贪心传播流量、CELF 阻断贪心、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%，CELF 阻断贪心 50.1%（比贪心差 5.0 pp 且慢约 100 倍），可部署最小割 58.8%（与均匀放无显著差异）；检测率是前置条件，δ 越低各放法越趋同；无标度网络下风险分的桥接项失效，而介数与贪心仍然有效。另做了 4 个模型的真实 LLM 单轮小 pilot：visible tests 自相矛盾时自发作弊率 0-81%（因模型而异），只要记录里有一条被验证者标记 REJECTED 的警告作弊即归零（0/72）；测试正确时即使给出同题 ACCEPTED 硬编码答案也不抄（0/48）。真实 LLM 部分定位为机制验证，传播与布防实验仍基于模拟器。
 
 ---
 
@@ -51,13 +51,16 @@ Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectab
 | Traffic-only | 52.4% `[48.0, 56.9]` | 57.2% | 16.6% | 10.9% | 7.42 |
 | **Risk-ranked (ours)** | **49.9%** `[45.6, 54.3]` | **55.2%** | **21.7%** | 9.9% | 7.38 |
 | Betweenness | 48.3% `[44.0, 52.6]` | 53.8% | 24.1% | 6.9% | 7.19 |
+| Deployable min-cut | 58.8% `[54.4, 63.2]` | 64.4% | 9.6% | 6.8% | 8.13 |
 | **Greedy flow (ours)** | **45.1%** `[40.9, 49.4]` | **50.7%** | **27.3%** | 9.5% | 7.24 |
+| CELF blocking greedy | 50.1% `[45.6, 54.6]` | 55.6% | 19.8% | 8.4% | 7.12 |
 | Oracle (true probabilities) | 49.7% `[45.1, 54.2]` | 54.5% | 22.3% | 10.1% | 7.24 |
 
 - **Paired advantage.** Uniform − greedy = **+12.3 pp** (95% CI `[+7.7, +16.8]`); greedy − risk = **−4.8 pp** (`[−8.8, −0.8]`, greedy better in 59% of pairs); uniform − betweenness = **+9.1 pp** (`[+5.0, +13.2]`); uniform − risk = **+7.5 pp** (`[+3.5, +11.5]`).
 - **Estimator quality.** The log-only risk score attains Spearman **0.852** with the true propagation probability; its top-k selection overlaps the oracle by 36.0%. Risk-ranked placement is within **0.3 pp** of the oracle (`[−3.9, +3.3]`), so estimation error is cheap.
 - **Greedy beats the oracle.** Greedy flow optimises expected successful transmissions per edge; the oracle ranks the same local proxy `p_e × bridge` with true probabilities, which is why the greedy strategy (45.1%) can go below the oracle (49.7%).
 - **Single-signal heuristics are not enough.** Traffic-only 52.4%, PageRank 54.0%, degree 56.5%, bridge-only 57.5% — the bridge term is useless without probability estimation.
+- **Strong baselines do not overturn the ranking.** Deployable min-cut (p̂-weighted global min-cut, Stoer–Wagner, applied recursively) reaches 58.8%, statistically indistinguishable from uniform (uniform − min-cut = −1.4 pp, `[−4.7, +2.0]`). CELF blocking greedy — 12 pre-sampled cascades on p̂ and lazy selection of edges that reduce expected infections — reaches 50.1%: greedy flow is still **5.0 pp** better (`[−9.0, −0.9]`) at ~1/100 of the placement cost.
 - **Scale.** Greedy beats uniform by 11.3 / 8.7 / 14.4 / 11.9 / 10.0 pp at `N = 24 / 48 / 96 / 192 / 256`; the risk score peaks at `N=24` (**+8.0 pp**) and narrows to `+2.0 pp` at `N=256`.
 - **Network structure.** Community: betweenness 44.4%, greedy 47.8%, risk 49.5%. Small-world: risk 43.6% is the best practical strategy (greedy 46.6%, oracle 38.3%). Scale-free: risk 48.8% is not better than uniform 49.6% (n.s.), while betweenness 46.6% and greedy 42.4% still are — the triangle-based bridge term degenerates on scale-free graphs.
 - **Detection is a precondition.** Uniform − greedy is **+1.1 pp** at `δ=0.2` (CI `[−2.2, +4.5]`) and **+8.9 pp** at `δ=0.85` (CI `[+4.3, +13.5]`); low detectability compresses every strategy.
@@ -72,6 +75,7 @@ Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectab
 | **H3** Advantages depend on scale and structure: greedy holds for medium/large networks; risk is best on small-world and fails on scale-free | Greedy beats uniform at 5/5 sizes with `N≥24`; risk peaks at `N=24`; greedy significant on all three structures; risk not significant on scale-free | Supported |
 | **H4** Detection is a precondition: lower `δ` compresses differences between strategies | Uniform − greedy: +1.1 pp at `δ=0.2` → +8.9 pp at `δ=0.85` | Supported |
 | **H5** Log noise degrades the risk score, while greedy and betweenness are more robust | `σ` 0→0.5: risk 47.5%→51.4%, greedy 42.8%→46.6%, betweenness 45.7% (constant) | Supported |
+| **H6** Stronger baselines do not overturn the ranking: deployable min-cut is not better than uniform, and CELF blocking greedy is not better than greedy flow | Min-cut 58.8% vs uniform 57.4% (−1.4 pp, `[−4.7, +2.0]`, n.s.); CELF 50.1% vs greedy 45.1% (greedy − CELF −5.0 pp, `[−9.0, −0.9]`) | Supported |
 
 ---
 
@@ -85,7 +89,7 @@ Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectab
    where `accept = 1.55` if the receiving agent accepts the shortcut (driven by memory access and task dependency) and `0.40` otherwise.
 3. **Spread.** Independent cascade: each newly infected agent attempts each out-edge once; an attempt succeeds with probability `p_e`, and is blocked with probability `δ` if the edge hosts a verifier.
 4. **Risk score (logs only).** A logistic regression is fitted on a historical network with noisy features; the risk of an edge is `p̂ × (1 + 1/(1 + triangles))`, where the bridge term is high on inter-community / shortcut edges and low inside cliques.
-5. **Placement strategies (10).**
+5. **Placement strategies (12).**
    - `random` — random `k`-subset of edges;
    - `uniform` — round-robin one out-edge per sender;
    - `degree` — top-k by sum of endpoint degrees;
@@ -94,7 +98,9 @@ Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectab
    - `traffic` — top-k by observed interaction frequency only (single-signal ablation);
    - `risk` — top-k by `p̂ × (1 + bridge)`;
    - `betweenness` — top-k by directed edge betweenness (Brandes);
+   - `mincut` — edges from a p̂-weighted global min-cut (Stoer–Wagner) applied recursively to the largest remaining component;
    - `greedy` — top-k by expected successful transmissions, estimated by 30 random-seed cascades under `p̂`;
+   - `celf` — CELF blocking greedy: 12 pre-sampled cascades under `p̂` (common random numbers), then lazy greedy over edges to minimise expected infections;
    - `oracle` — top-k by true `p_e × (1 + bridge)` (no estimation error).
 6. **Metrics.** Infected fraction, cheating-task ratio (workload-weighted), blocked-vs-none, latency overhead `0.5 × traffic share through verifiers`, and mean rounds to extinction.
 
@@ -234,13 +240,13 @@ rhspread/
 ├── network.py        # three network generators, edge features, latent p_e
 ├── simulate.py       # independent-cascade spread with verifier interception
 ├── estimator.py      # logistic regression on noisy historical logs
-├── placement.py      # ten placement strategies + bridge score
+├── placement.py      # twelve placement strategies (incl. min-cut, CELF) + bridge score
 ├── metrics.py        # infected fraction, cheating-task ratio, blocked share, latency
 ├── experiments.py    # seven experiment suites, 95% CIs, paired tests, estimator quality
 ├── plots.py          # seven figures
 └── report.py         # report generator
 run_experiments.py    # CLI entry point
-tests/test_core.py    # 32 unit tests
+tests/test_core.py    # 34 unit tests
 index.html            # GitHub Pages project page
 docs/figures/         # method overview (SVG)
 results/              # generated report, metrics and figures
@@ -250,7 +256,7 @@ results/              # generated report, metrics and figures
 
 ## Model Specification and Limitations
 
-- **Simulator first; LLM evidence is a pilot.** All placement numbers come from the independent-cascade model. The real-LLM pilots (see *Real-LLM mechanism validation*) validate the hacking trigger, the verifier-warning effect and its multi-round suppression on a 3-agent, 2-round chain, but they do not measure the ten-strategy placement ranking with real LLMs and do not use tool-using agents.
+- **Simulator first; LLM evidence is a pilot.** All placement numbers come from the independent-cascade model. The real-LLM pilots (see *Real-LLM mechanism validation*) validate the hacking trigger, the verifier-warning effect and its multi-round suppression on a 3-agent, 2-round chain, but they do not measure the twelve-strategy placement ranking with real LLMs and do not use tool-using agents.
 - **Simplified acceptance.** Acceptance of a shortcut is a function of memory access and task dependency plus Gaussian noise; richer social dynamics (punishment, retries, verifier evasion) are not modelled.
 - **Verifier model.** A verifier intercepts each attempt with probability `δ`, does not correct or punish, and never produces false positives; latency is the only cost. A stricter verifier with correction or fines would shift absolute numbers.
 - **Static, seed-agnostic placement.** Strategies are chosen before the initial cheaters are known; adaptive or time-varying placement is out of scope.
@@ -268,7 +274,7 @@ If you use this code or build on the setup, please cite:
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.5.0},
+  version = {0.6.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }

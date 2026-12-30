@@ -18,10 +18,13 @@ from rhspread.metrics import (
 from rhspread.network import FEATURE_WEIGHTS, Network, build_network, neighbour_imitation_rate
 from rhspread.placement import (
     STRATEGIES,
+    _stoer_wagner,
     bridge_score,
     cascade_usage,
+    celf_mask,
     degree_scores,
     edge_betweenness,
+    mincut_mask,
     pagerank_scores,
     place,
     place_random,
@@ -194,6 +197,26 @@ class TestPlacement(unittest.TestCase):
         self.assertTrue(np.all((b > 0) & (b <= 1)))
         # 小团体内三角多 → 分数低；跨团体的边应普遍更高
         self.assertLess(b.mean(), 1.0)
+
+    def test_stoer_wagner_on_small_graph(self):
+        W = np.array([[0, 2, 3, 0], [2, 0, 1, 3], [3, 1, 0, 4], [0, 3, 4, 0]], dtype=float)
+        cut, side = _stoer_wagner(W)
+        self.assertAlmostEqual(cut, 5.0)
+        self.assertIn(frozenset(side), {frozenset({0}), frozenset({1, 2, 3})})
+
+    def test_mincut_and_celf_masks_respect_budget(self):
+        k = 10
+        risk = risk_scores(self.net, 0.15, self.rng)
+        for fn in (mincut_mask,):
+            mask = fn(self.net, risk, k, np.random.default_rng(2))
+            self.assertEqual(mask.dtype, bool)
+            self.assertEqual(mask.shape, (self.net.m,))
+            self.assertEqual(int(mask.sum()), k)
+        mask = celf_mask(self.net, risk, k, np.random.default_rng(3), detect_prob=0.6, runs=6)
+        self.assertEqual(int(mask.sum()), k)
+        # δ=0 时没有拦截效果，也应正常返回 k 条
+        mask0 = celf_mask(self.net, risk, 4, np.random.default_rng(4), detect_prob=0.0, runs=4)
+        self.assertEqual(int(mask0.sum()), 4)
 
     def test_risk_map_combines_probability_and_bridge(self):
         prob = np.full(self.net.m, 0.5)

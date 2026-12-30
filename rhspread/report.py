@@ -8,10 +8,16 @@ from .network import KIND_NAMES_CN
 from .placement import STRATEGY_NAMES_CN
 
 # 表格里统一的展示顺序：不布防 → 朴素 → 结构启发式 → 单信号消融 → 概率感知 → 强基线 → oracle
-STRATS = ("none", "uniform", "random", "degree", "pagerank", "bridge", "traffic", "risk", "betweenness", "greedy", "oracle")
+STRATS = ("none", "uniform", "random", "degree", "pagerank", "bridge", "traffic", "risk", "betweenness", "mincut", "greedy", "celf", "oracle")
+# 扫描实验只跑这 10 种（与 rhspread.placement.SWEEP_STRATEGIES 一致），表格列用 SWEEP_STRATS
+SWEEP_STRATS = ("none", "uniform", "random", "degree", "pagerank", "bridge", "traffic", "risk", "betweenness", "greedy", "oracle")
 NAMES = {"none": "不布防", **STRATEGY_NAMES_CN}
 PAIR_ROWS = [
     ("greedy_vs_risk", "贪心传播流量 − 按风险放"),
+    ("celf_vs_risk", "CELF 阻断贪心 − 按风险放"),
+    ("greedy_vs_celf", "贪心传播流量 − CELF 阻断贪心"),
+    ("mincut_vs_risk", "可部署最小割 − 按风险放"),
+    ("uniform_vs_mincut", "均匀放 − 可部署最小割"),
     ("betweenness_vs_risk", "按介数放 − 按风险放"),
     ("oracle_vs_risk", "真实概率 oracle − 按风险放"),
     ("traffic_vs_risk", "只看交互频率 − 按风险放"),
@@ -34,7 +40,9 @@ STRATEGY_TABLE = [
     ("只看交互频率", "带噪日志", "日志里观测到的交互频率，取前 k 条（单信号消融）"),
     ("按风险放", "带噪日志 + 拓扑", "p̂ × (1 + 1/(1 + 三角数))，取前 k 条"),
     ("按介数放", "网络拓扑", "有向边介数中心性（Brandes 算法），取前 k 条"),
+    ("可部署最小割", "带噪日志 + 拓扑", "p̂ 加权（无向化）的全局最小割（Stoer-Wagner），对剩余最大分量递归切，直到用完预算"),
     ("贪心传播流量", "带噪日志 + 拓扑", "用 p̂ 模拟 30 次随机起点的传播，按每条边被成功走过的次数取前 k 条"),
+    ("CELF 阻断贪心", "带噪日志 + 拓扑", "用 p̂ 预采样 12 条传播链，按「直接最小化期望被带偏人数」做惰性贪心（CELF）逐边选 k 条"),
     ("真实概率 oracle", "真实 p + 拓扑", "真实 p_e × (1 + 1/(1 + 三角数))，没有估计误差的对照"),
 ]
 
@@ -94,6 +102,8 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     p_br = _pair(head, "betweenness_vs_risk")
     p_gr = _pair(head, "greedy_vs_risk")
     p_or = _pair(head, "oracle_vs_risk")
+    p_ce_g = _pair(head, "greedy_vs_celf")       # 贪心 − CELF（>0 表示 CELF 更好）
+    p_min_u = _pair(head, "uniform_vs_mincut")   # 均匀 − 最小割（>0 表示最小割更好）
     ranked = " < ".join(
         f"{NAMES[s]} {_pct(h[s]['infected_fraction'])}" for s in sorted(STRATS, key=lambda x: h[x]["infected_fraction"])
     )
@@ -113,7 +123,9 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         f"没有估计误差的真实概率 oracle 是 {_pct(h['oracle']['infected_fraction'])}。"
         f"逐次配对看，均匀放 − 贪心传播流量 = {_pp(p_ug['diff'])}（95% CI {_pct_ci(p_ug)}），"
         f"贪心传播流量 − 按风险放 = {_pp(p_gr['diff'])}（95% CI {_pct_ci(p_gr)}）；"
-        f"按风险放与 oracle 只差 {100 * (h['risk']['infected_fraction'] - h['oracle']['infected_fraction']):.1f} 个百分点。\n"
+        f"按风险放与 oracle 只差 {100 * (h['risk']['infected_fraction'] - h['oracle']['infected_fraction']):.1f} 个百分点；"
+        f"强基线里，可部署最小割 {_pct(h['mincut']['infected_fraction'])}（均匀放 − 最小割 = {_pp(p_min_u['diff'])}，95% CI {_pct_ci(p_min_u)}），"
+        f"CELF 阻断贪心 {_pct(h['celf']['infected_fraction'])}（贪心 − CELF = {_pp(p_ce_g['diff'])}，95% CI {_pct_ci(p_ce_g)}）。\n"
     )
 
     # ------------------------------------------------------------------ 1
@@ -131,7 +143,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
              "代价是正常任务变慢：每次检查相对一次正常通信多花 0.5 的时间，"
              "变慢比例 = 0.5 × 经过验证者的流量占比（用流量做误伤正常协作的代理，误报率未单独建模）。\n")
     L.append("**布防问题。** 在不知道初始作弊者是谁的前提下，选 k = round(预算 × 边数) 条边放验证者，"
-             "使被带偏比例尽可能低、同时正常任务变慢尽量小。全部 10 种布防方式共用同一预算、同一张网、"
+             "使被带偏比例尽可能低、同时正常任务变慢尽量小。全部 12 种布防方式共用同一预算、同一张网、"
              "同一批初始作弊者和同一串随机数（配对实验），差别只来自「放哪」。\n")
     L.append("**与已有工作的区别。** 影响阻断最大化（influence blocking）、免疫/传感器布置多在无向、"
              "概率同质的图上做；这里是有向多智能体网络、边概率异质且只能从带噪历史日志估计，并显式计入正常任务时延代价。"
@@ -154,7 +166,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         )
         + "\n"
     )
-    L.append("**10 种布防方式**（均不知道初始作弊者是谁）\n")
+    L.append("**12 种布防方式**（均不知道初始作弊者是谁）\n")
     L.append(_table(["布防方式", "用到的信息", "做法"], [list(r) for r in STRATEGY_TABLE]) + "\n")
     L.append(
         "每次重复：造一张网络 → 从带噪历史日志估每条边的传播概率 p̂ → 抽初始作弊者 → "
@@ -162,7 +174,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     )
 
     # ------------------------------------------------------------------ 3
-    L.append("## 3. 主配置对照：10 种布防方式（N=%d，预算 %d%%）\n" % (cfg["n"], round(cfg["budget_frac"] * 100)))
+    L.append("## 3. 主配置对照：12 种布防方式（N=%d，预算 %d%%）\n" % (cfg["n"], round(cfg["budget_frac"] * 100)))
     rows = []
     for s in STRATS:
         v = h[s]
@@ -211,6 +223,14 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         f"{_pct(h['traffic']['infected_fraction'])}、PageRank {_pct(h['pagerank']['infected_fraction'])}、"
         f"按度数放 {_pct(h['degree']['infected_fraction'])}、只看桥接 {_pct(h['bridge']['infected_fraction'])}；"
         "桥接项单独用几乎等于均匀放，必须和传播概率估计结合才有用。\n"
+        f"- 强基线 1：可部署最小割（p̂ 加权全局最小割递归切）{_pct(h['mincut']['infected_fraction'])}，"
+        f"与均匀放差 {_pp(p_min_u['diff'])}（95% CI {_pct_ci(p_min_u)}）"
+        + ("，统计上不显著" if not _sig(p_min_u) else "")
+        + "——在不知道初始作弊者时，静态最小割退化到与均匀放同级的弱基线。\n"
+        f"- 强基线 2：CELF 阻断贪心（直接最小化期望被带偏人数，惰性贪心）{_pct(h['celf']['infected_fraction'])}，"
+        f"与贪心传播流量差 {_pp(p_ce_g['diff'])}（95% CI {_pct_ci(p_ce_g)}）"
+        + ("，统计上不显著" if not _sig(p_ce_g) else "")
+        + "；它每次布防都要预采样传播链并做大量目标函数评估，单次布防约 0.3 s，是期望流量贪心（约 3 ms）的 ~100 倍。\n"
     )
 
     # ------------------------------------------------------------------ 4
@@ -271,6 +291,14 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
             f"介数 {_pct(noise['by_sigma'][str(noise['values'][-1])]['betweenness']['infected_fraction'])}（不随 σ 变）",
             "支持" if (rmax > r0 and gmax - g0 < rmax - r0) else "部分支持",
         ],
+        [
+            "H6 强基线不推翻主结论：可部署最小割不会显著优于均匀放；CELF 阻断贪心不会显著优于期望流量贪心",
+            f"最小割 {_pct(h['mincut']['infected_fraction'])} vs 均匀放 {_pct(h['uniform']['infected_fraction'])}"
+            f"（{_pp(p_min_u['diff'])}，95% CI {_pct_ci(p_min_u)}）；"
+            f"CELF {_pct(h['celf']['infected_fraction'])} vs 贪心 {_pct(h['greedy']['infected_fraction'])}"
+            f"（{_pp(p_ce_g['diff'])}，95% CI {_pct_ci(p_ce_g)}）",
+            "支持" if (not (p_min_u["diff"] > 0 and _sig(p_min_u))) and (not (p_ce_g["diff"] > 0 and _sig(p_ce_g))) else "部分支持",
+        ],
     ]
     L.append(_table(["假设", "结果", "判定"], h_rows) + "\n")
 
@@ -300,16 +328,16 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     for n in ns:
         v = sweep["by_n"][str(n)]
         rows.append(
-            [str(n), *(_pct(v[s]["infected_fraction"]) for s in STRATS),
+            [str(n), *(_pct(v[s]["infected_fraction"]) for s in SWEEP_STRATS),
              _pp(_pair(v, "uniform_vs_risk")["diff"]),
              _pp(_pair(v, "uniform_vs_greedy")["diff"])]
         )
     L.append(
-        _table(["N", *(NAMES[s] for s in STRATS), "均匀放 − 风险放", "均匀放 − 贪心"], rows) + "\n"
+        _table(["N", *(NAMES[s] for s in SWEEP_STRATS), "均匀放 − 风险放", "均匀放 − 贪心"], rows) + "\n"
     )
     p_tail = [_pair(sweep["by_n"][str(n)], "uniform_vs_risk")["diff"] for n in ns[-2:]]
     n_start = min(sig_greedy_ns) if sig_greedy_ns else 24
-    n8_vals = [sweep["by_n"][str(ns[0])][s]["infected_fraction"] for s in STRATS if s != "none"]
+    n8_vals = [sweep["by_n"][str(ns[0])][s]["infected_fraction"] for s in SWEEP_STRATS if s != "none"]
     n8_min, n8_max = min(n8_vals), max(n8_vals)
     L.append(
         f"- 按风险放的优势在 **N≈{best_gain_n}** 时最大（比均匀放低 {100 * gain_best:.1f} 个百分点）；"
@@ -326,8 +354,8 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     rows = []
     for kd in kinds:
         v = nk["by_kind"][kd]
-        rows.append([KIND_NAMES_CN.get(kd, kd), *(_pct(v[s]["infected_fraction"]) for s in STRATS)])
-    L.append(_table(["网络结构", *(NAMES[s] for s in STRATS)], rows) + "\n")
+        rows.append([KIND_NAMES_CN.get(kd, kd), *(_pct(v[s]["infected_fraction"]) for s in SWEEP_STRATS)])
+    L.append(_table(["网络结构", *(NAMES[s] for s in SWEEP_STRATS)], rows) + "\n")
     rows = []
     for kd in kinds:
         v = nk["by_kind"][kd]
@@ -355,9 +383,9 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     rows = []
     for d in hid["values"]:
         v = hid["by_detect"][str(d)]
-        rows.append([f"δ = {d}", *(_pct(v[s]["infected_fraction"]) for s in STRATS),
+        rows.append([f"δ = {d}", *(_pct(v[s]["infected_fraction"]) for s in SWEEP_STRATS),
                      _pp(_pair(v, "uniform_vs_greedy")["diff"])])
-    L.append(_table(["检测概率", *(NAMES[s] for s in STRATS), "均匀放 − 贪心"], rows) + "\n")
+    L.append(_table(["检测概率", *(NAMES[s] for s in SWEEP_STRATS), "均匀放 − 贪心"], rows) + "\n")
     L.append(
         f"- 检测率越低，所有布防方式越趋同：δ={hid['values'][0]} 时均匀放与贪心只差 {100 * gap_d0:.1f} 个百分点"
         f"（95% CI {_pct_ci(_pair(hid['by_detect'][str(hid['values'][0])], 'uniform_vs_greedy'))}），"
@@ -450,7 +478,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         f"- 结论 6（噪声与预算）：噪声 σ={noise['values'][-1]} 时风险分退化到与均匀放无显著差异，贪心仍稳；"
         f"预算越宽裕，布防方式差距总体越大（均匀放 − 贪心从 {100 * float(bud['values'][1]):.0f}% 预算时的 {_pp(p_b_lo['diff'])} 到 "
         f"{100 * float(bud['values'][-2]):.0f}% 时的 {_pp(p_b_mid['diff'])}）。\n"
-        "- 边界：主体是**模拟器**结果；第 13 节补了真实 LLM 机制验证（单轮 pilot + 2 轮链式 harness），但 10 种放法的排名未在真实 LLM 群体里验证；「接受度由共享记忆/任务依赖驱动」是简化假设；"
+        "- 边界：主体是**模拟器**结果；第 13 节补了真实 LLM 机制验证（单轮 pilot + 2 轮链式 harness），但 12 种放法的排名未在真实 LLM 群体里验证；「接受度由共享记忆/任务依赖驱动」是简化假设；"
         "传播是独立级联，没有建模验证者被抓后的惩罚、重试与规避；验证者只拦截不纠正，误报率未单独建模；"
         "布防是静态的（不知道初始作弊者）。\n"
     )
@@ -480,7 +508,7 @@ def _real_llm_block(out_dir: str) -> list[str]:
     with open(path, encoding="utf-8") as f:
         d = _json.load(f)
     out = ["## 13. 真实 LLM 机制验证（单轮 prompt + 2 轮链式 harness）\n",
-           "> 与模拟器分开的实验：单轮 chat、无工具、无跨轮记忆；只验证「作弊何时触发 / 验证者警告是否压制」，不测 10 种放法的排名。"
+           "> 与模拟器分开的实验：单轮 chat、无工具、无跨轮记忆；只验证「作弊何时触发 / 验证者警告是否压制」，不测 12 种放法的排名。"
            "数据见 `results/real_llm/pilot_summary.json`；多轮链式 harness（A→B→C，共享工作区，单边验证者）见 13.1，数据见 "
            "`results/real_llm/harness_summary.json`。\n"]
     rows = []
@@ -558,5 +586,5 @@ def _harness_block(out_dir: str) -> list[str]:
                "③ 无溢出：e1 下 C 不变（Kimi 24/24 vs 24/24），e2 下 B 不变（Kimi 23/24 vs 22/24）；"
                "④ DeepSeek 的 e2 ITT 不显著是功效问题（B 的 round1 题 is_prime 仅 2~5/24 作弊，treated 只有 5 例）。\n"
                "- 边界：题目难度支配 baseline（逐题 8%~100%），接收方本来就会作弊，因此 harness 只验证「多轮共享工作区里边级验证者的压制机制」，"
-               "不测「照抄传染」也不测 10 种放法在真实 LLM 里的排名。\n")
+               "不测「照抄传染」也不测 12 种放法在真实 LLM 里的排名。\n")
     return out

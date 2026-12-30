@@ -1,6 +1,6 @@
 """验证者放哪：同样多的验证者，只换位置。
 
-十种布防方式（预算 k 条边，均不知道初始作弊者是谁）：
+十二种布防方式（预算 k 条边，均不知道初始作弊者是谁）：
 - random       随机放 k 条边
 - uniform      均匀放：每个智能体门口轮流放一个，摊到所有人身上
 - degree       按节点度数（入度 + 出度）放，偏好枢纽节点
@@ -9,8 +9,10 @@
 - traffic      只看交互频率（日志观测值），单信号消融
 - risk         按风险放：估出来的传播概率 × (1 + 必经程度)
 - betweenness  按边介数中心性放（纯拓扑基线，Brandes 算法）
+- mincut       可部署最小割：p̂ 加权的全局最小割（Stoer-Wagner），对剩余分量递归切，直到用完预算
 - greedy       贪心传播流量：用估计的传播概率 p̂ 模拟若干次随机起点的传播，
                按每条边被成功走过的次数挑前 k 条
+- celf         CELF 阻断贪心：用 p̂ 预采样若干条传播链，按「直接最小化期望被带偏人数」做惰性贪心选边
 - oracle       真实概率 oracle：用真实 p_e × (1 + 必经程度)，没有估计误差的对照
 
 「必经程度」用边的三角数近似：三角少 = 处在小团体之间的桥上，传播绕不开；
@@ -34,9 +36,13 @@ STRATEGIES = (
     "degree",
     "betweenness",
     "pagerank",
+    "mincut",
     "greedy",
+    "celf",
     "oracle",
 )
+# 扫描实验（规模/结构/δ/噪声/预算）只跑这 10 种可控开销的策略；mincut 与 celf 只在主配置对照里
+SWEEP_STRATEGIES = tuple(s for s in STRATEGIES if s not in ("mincut", "celf"))
 STRATEGY_NAMES_CN = {
     "risk": "按风险放",
     "uniform": "均匀放",
@@ -47,6 +53,8 @@ STRATEGY_NAMES_CN = {
     "betweenness": "按介数放",
     "pagerank": "按 PageRank 放",
     "greedy": "贪心传播流量",
+    "mincut": "可部署最小割",
+    "celf": "CELF 阻断贪心",
     "oracle": "真实概率 oracle",
 }
 STRATEGY_NAMES_EN = {
@@ -59,10 +67,13 @@ STRATEGY_NAMES_EN = {
     "betweenness": "Betweenness",
     "pagerank": "PageRank",
     "greedy": "Greedy flow",
+    "mincut": "Min-cut (deployable)",
+    "celf": "CELF blocking",
     "oracle": "Oracle (true p)",
 }
 BRIDGE_WEIGHT = 1.0  # 必经程度在风险分里的权重
 GREEDY_RUNS = 30  # 贪心传播流量：每次估计模拟多少次随机起点的传播
+CELF_RUNS = 12  # CELF 阻断贪心：目标函数预采样多少条传播链（公共随机数）
 
 
 def bridge_score(net: Network) -> np.ndarray:
@@ -177,6 +188,164 @@ def cascade_usage(
     return counts
 
 
+def _stoer_wagner(W: np.ndarray) -> tuple[float, set[int] | None]:
+    """无向加权图全局最小割（Stoer-Wagner，O(n^3)）。返回 (割权重, 一侧节点集合)。"""
+    n = W.shape[0]
+    if n < 2:
+        return 0.0, None
+    g = W.astype(float).copy()
+    groups: list[set[int]] = [{i} for i in range(n)]
+    best = float("inf")
+    best_side: set[int] | None = None
+    while len(groups) > 1:
+        k = len(groups)
+        added = np.zeros(k, dtype=bool)
+        w = np.zeros(k, dtype=float)
+        prev = -1
+        for it in range(k):
+            masked = np.where(~added, w, -1.0)
+            sel = int(np.argmax(masked))
+            sel_w = float(w[sel])
+            if it == k - 1:
+                if sel_w < best:
+                    best = sel_w
+                    best_side = set(groups[sel])
+                # 把最后一个点并入倒数第二个点
+                g[prev, :] += g[sel, :]
+                g[:, prev] = g[prev, :]
+                g[prev, prev] = 0.0
+                g = np.delete(np.delete(g, sel, 0), sel, 1)
+                groups[prev] |= groups[sel]
+                groups.pop(sel)
+            else:
+                added[sel] = True
+                w = w + np.where(added, 0.0, g[sel])
+                prev = sel
+    return best, best_side
+
+
+def mincut_mask(net: Network, prob: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
+    """可部署最小割基线：p̂ 加权（无向化）的全局最小割，切掉后对剩余最大分量递归切，直到用完 k 条边。"""
+    n, m = net.n, net.m
+    mask = np.zeros(m, dtype=bool)
+    if k <= 0:
+        return mask
+    u, v = net.edges[:, 0], net.edges[:, 1]
+    active = np.ones(m, dtype=bool)
+    while int(mask.sum()) < k and active.any():
+        idx = np.nonzero(active)[0]
+        W = np.zeros((n, n), dtype=float)
+        for e in idx:
+            a, b = int(u[e]), int(v[e])
+            if a == b:
+                continue
+            W[a, b] += prob[e]
+            W[b, a] += prob[e]
+        nodes = np.nonzero(W.sum(axis=1) > 0)[0]
+        if nodes.size < 2:
+            break
+        sub = W[np.ix_(nodes, nodes)]
+        _, side_local = _stoer_wagner(sub)
+        if not side_local:
+            break
+        side = {int(nodes[i]) for i in side_local}
+        crossing = [int(e) for e in idx if (int(u[e]) in side) != (int(v[e]) in side)]
+        if not crossing:
+            break
+        crossing.sort(key=lambda e: -prob[e])
+        take = crossing[: max(0, k - int(mask.sum()))]
+        mask[take] = True
+        active[take] = False
+    if int(mask.sum()) < k:
+        scores = np.where(active, prob, -1.0)
+        fill = _topk(scores, k - int(mask.sum()), rng)
+        mask |= fill
+    return mask
+
+
+def celf_mask(
+    net: Network,
+    prob: np.ndarray,
+    k: int,
+    rng: np.random.Generator,
+    detect_prob: float,
+    runs: int = CELF_RUNS,
+) -> np.ndarray:
+    """CELF 阻断贪心：直接最小化期望被带偏人数（惰性贪心 / lazy greedy）。
+
+    先用公共随机数预采样 runs 条传播链（随机起点 + 每条边一个阈值），
+    对任意边集 M，边 e 的等效传播概率是 prob_e（不在 M）或 prob_e*(1-δ)（在 M），
+    链上传播判定是 threshold < 等效概率。目标 f(M)=平均被带偏人数。
+    """
+    n, m = net.n, net.m
+    mask = np.zeros(m, dtype=bool)
+    if k <= 0:
+        return mask
+    if k >= m:
+        mask[:] = True
+        return mask
+    u, v = net.edges[:, 0], net.edges[:, 1]
+    seeds = rng.integers(0, n, size=runs)
+    thr = rng.random((runs, m))
+    keep = 1.0 - detect_prob
+
+    def objective(cur: np.ndarray) -> float:
+        total = 0
+        for j in range(runs):
+            frontier = np.zeros(n, dtype=bool)
+            frontier[seeds[j]] = True
+            infected = frontier.copy()
+            while frontier.any():
+                cand = np.nonzero(frontier[u] & ~infected[v])[0]
+                if cand.size == 0:
+                    break
+                pe = np.where(cur[cand], prob[cand] * keep, prob[cand])
+                ok = cand[thr[j, cand] < pe]
+                if ok.size == 0:
+                    break
+                new = np.unique(v[ok])
+                new = new[~infected[new]]
+                if new.size == 0:
+                    break
+                frontier = np.zeros(n, dtype=bool)
+                frontier[new] = True
+                infected |= frontier
+            total += int(infected.sum())
+        return total / runs
+
+    import heapq
+
+    cur_obj = objective(mask)
+    gains = np.empty(m, dtype=float)
+    for e in range(m):
+        mask[e] = True
+        gains[e] = cur_obj - objective(mask)
+        mask[e] = False
+    heap = [(-float(gains[e]), int(e)) for e in range(m)]
+    heapq.heapify(heap)
+    chosen = 0
+    while chosen < k and heap:
+        neg_g, e = heapq.heappop(heap)
+        if mask[e]:
+            continue
+        mask[e] = True
+        new_obj = objective(mask)
+        mask[e] = False
+        g = cur_obj - new_obj
+        if heap and g < -heap[0][0] - 1e-12:
+            # 惰性 CELF：重算后的边际收益低于堆顶上界，放回堆里等下一轮
+            heapq.heappush(heap, (-g, e))
+            continue
+        mask[e] = True
+        cur_obj = new_obj
+        chosen += 1
+    if int(mask.sum()) < k:
+        scores = np.where(mask, -1.0, prob)
+        fill = _topk(scores, k - int(mask.sum()), rng)
+        mask |= fill
+    return mask
+
+
 def _topk(score: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
     """取分数最高的 k 个，并列时随机破平。"""
     m = len(score)
@@ -242,6 +411,7 @@ def place(
     risk: np.ndarray,
     rng: np.random.Generator,
     freq_obs: np.ndarray | None = None,
+    detect_prob: float = 0.6,
 ) -> np.ndarray:
     """统一入口：返回 (m,) bool 的验证者位置。
 
@@ -264,8 +434,12 @@ def place(
         return _topk(edge_betweenness(net), k, rng)
     if strategy == "pagerank":
         return _topk(pagerank_scores(net), k, rng)
+    if strategy == "mincut":
+        return mincut_mask(net, risk, k, rng)
     if strategy == "greedy":
         return _topk(cascade_usage(net, risk, rng), k, rng)
+    if strategy == "celf":
+        return celf_mask(net, risk, k, rng, detect_prob)
     if strategy == "oracle":
         return _topk(risk_map(net, net.p), k, rng)
     raise ValueError(f"未知策略：{strategy}")

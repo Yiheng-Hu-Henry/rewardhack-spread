@@ -103,7 +103,9 @@ C = {
     "traffic": "#CC79A7",
     "betweenness": "#009E73",
     "risk": "#0072B2",
+    "mincut": "#E69F00",
     "greedy": "#D55E00",
+    "celf": "#7B3294",
     "oracle": "#1A1A1A",
 }
 SHORT = {
@@ -116,7 +118,9 @@ SHORT = {
     "traffic": "Traffic-only",
     "betweenness": "Betweenness",
     "risk": "Risk (ours)",
+    "mincut": "Min-cut",
     "greedy": "Greedy (ours)",
+    "celf": "CELF blocking",
     "oracle": "Oracle",
 }
 MARKERS = {
@@ -129,7 +133,9 @@ MARKERS = {
     "traffic": "X",
     "betweenness": "<",
     "risk": "o",
+    "mincut": "h",
     "greedy": "*",
+    "celf": ">",
     "oracle": "D",
 }
 LINESTYLE = {"none": (0, (4.0, 2.2)), "oracle": (0, (1.2, 1.6)), "random": (0, (4.0, 2.2))}
@@ -206,7 +212,7 @@ def plot_strategy_compare(result: dict, out_dir: str) -> str:
     lat = {s: 100.0 * head[s]["latency_overhead"] for s in order}
     ranked = sorted(order, key=lambda s: val[s])
 
-    fig = plt.figure(figsize=(7.4, 5.1), layout="constrained")
+    fig = plt.figure(figsize=(7.4, 5.6), layout="constrained")
     fig.get_layout_engine().set(w_pad=0.035, h_pad=0.035, wspace=0.05, hspace=0.06)
     gs = fig.add_gridspec(2, 2, width_ratios=[1.0, 1.12], height_ratios=[1.0, 1.0])
     ax_a = fig.add_subplot(gs[:, 0])
@@ -275,6 +281,10 @@ def plot_strategy_compare(result: dict, out_dir: str) -> str:
                   textcoords="offset points", ha="right", va="top", fontsize=6.7)
     ax_b.annotate("Greedy (ours)", (lat["greedy"], val["greedy"]), xytext=(0, -10), textcoords="offset points",
                   ha="center", va="top", fontsize=7.0, fontweight="bold", color=C["greedy"])
+    ax_b.annotate("Min-cut", (lat["mincut"], val["mincut"]), xytext=(0, 9), textcoords="offset points",
+                  ha="center", va="bottom", fontsize=6.7, color=C["mincut"])
+    ax_b.annotate("CELF", (lat["celf"], val["celf"]), xytext=(8, 0), textcoords="offset points",
+                  ha="left", va="center", fontsize=6.7, color=C["celf"])
     lat_arr = np.array([lat[s] for s in order])
     val_arr = np.array([val[s] for s in order])
     ax_b.set_xlim(min(-0.6, lat_arr.min() - 0.6), max(13.6, lat_arr.max() * 1.16 + 0.8))
@@ -295,6 +305,8 @@ def plot_strategy_compare(result: dict, out_dir: str) -> str:
         ("Greedy − Risk", "greedy_vs_risk", "greedy"),
         ("Betweenness − Risk", "betweenness_vs_risk", "betweenness"),
         ("Oracle − Risk", "oracle_vs_risk", "oracle"),
+        ("Greedy − CELF", "greedy_vs_celf", "celf"),
+        ("Uniform − Min-cut", "uniform_vs_mincut", "mincut"),
     ]
     data = []
     for label, key, s in rows:
@@ -310,7 +322,6 @@ def plot_strategy_compare(result: dict, out_dir: str) -> str:
         ax_c.text(max(hi, 0.0) + 0.55, yi, txt, va="center", ha="left", fontsize=6.7,
                   color="#1A1A1A" if sig else "#7A7A7A")
     ax_c.axvline(0.0, color="#3A3A3A", lw=0.8, zorder=1)
-    ax_c.axhline(3.5, color="#DCDCDC", lw=0.8, zorder=0)
     ax_c.set_yticks(yc)
     ax_c.set_yticklabels([r[0] for r in data])
     ax_c.set_ylim(len(data) - 0.4, -0.6)
