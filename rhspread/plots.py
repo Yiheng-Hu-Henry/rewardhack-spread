@@ -12,6 +12,7 @@ Design rules
 
 from __future__ import annotations
 
+import logging
 import os
 
 import matplotlib
@@ -19,19 +20,41 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib import font_manager  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 from .placement import STRATEGIES  # noqa: E402
+
+
+def _first_available(names: tuple[str, ...]) -> str:
+    """Pick the first installed font family (Arial -> Liberation Sans -> DejaVu Sans)."""
+    log = logging.getLogger("matplotlib.font_manager")
+    old_level = log.level
+    log.setLevel(logging.ERROR)
+    try:
+        for name in names:
+            try:
+                font_manager.findfont(name, fallback_to_default=False)
+                return name
+            except Exception:  # noqa: BLE001
+                continue
+    finally:
+        log.setLevel(old_level)
+    return "DejaVu Sans"
+
+
+_PRIMARY = _first_available(("Arial", "Liberation Sans", "Helvetica", "DejaVu Sans"))
+_SANS = [_PRIMARY] + [f for f in ("Arial", "Liberation Sans", "DejaVu Sans") if f != _PRIMARY]
 
 # --------------------------------------------------------------------------- style
 plt.rcParams.update(
     {
         "font.family": "sans-serif",
-        "font.sans-serif": ["Arial", "DejaVu Sans"],
+        "font.sans-serif": _SANS,
         "mathtext.fontset": "custom",
-        "mathtext.rm": "Arial",
-        "mathtext.it": "Arial:italic",
-        "mathtext.bf": "Arial:bold",
+        "mathtext.rm": _PRIMARY,
+        "mathtext.it": f"{_PRIMARY}:italic",
+        "mathtext.bf": f"{_PRIMARY}:bold",
         "font.size": 8.5,
         "axes.titlesize": 9.2,
         "axes.titleweight": "bold",
@@ -210,8 +233,9 @@ def plot_strategy_compare(result: dict, out_dir: str) -> str:
             lbl.set_fontweight("bold")
             lbl.set_color(C[s])
     ax_a.set_ylim(len(ranked) - 0.45, -0.95)
-    ax_a.set_xlim(x0, 71.5)
-    ax_a.set_xticks([40, 45, 50, 55, 60, 65, 70])
+    xmax = max(71.5, max(ci[s][1] for s in order) + 4.0)
+    ax_a.set_xlim(x0, xmax)
+    ax_a.set_xticks(np.arange(np.ceil(x0 / 5.0) * 5.0, xmax + 0.01, 5.0))
     ax_a.axvline(val["uniform"], color=C["uniform"], lw=1.0, ls=(0, (4, 2)), zorder=0)
     ax_a.text(val["uniform"] - 0.45, -0.55, f"uniform {val['uniform']:.1f}%", ha="right", va="center",
               fontsize=6.9, color="#2B7BB9")
@@ -251,10 +275,12 @@ def plot_strategy_compare(result: dict, out_dir: str) -> str:
                   textcoords="offset points", ha="right", va="top", fontsize=6.7)
     ax_b.annotate("Greedy (ours)", (lat["greedy"], val["greedy"]), xytext=(0, -10), textcoords="offset points",
                   ha="center", va="top", fontsize=7.0, fontweight="bold", color=C["greedy"])
-    ax_b.set_xlim(-0.6, 13.6)
-    ax_b.set_ylim(42.3, 69.8)
-    ax_b.set_xticks([0, 3, 6, 9, 12])
-    ax_b.set_yticks([45, 50, 55, 60, 65])
+    lat_arr = np.array([lat[s] for s in order])
+    val_arr = np.array([val[s] for s in order])
+    ax_b.set_xlim(min(-0.6, lat_arr.min() - 0.6), max(13.6, lat_arr.max() * 1.16 + 0.8))
+    ax_b.set_ylim(min(42.3, val_arr.min() - 2.4), max(69.8, val_arr.max() + 3.2))
+    ax_b.set_xticks(np.arange(0, ax_b.get_xlim()[1] + 0.01, 3.0))
+    ax_b.set_yticks(np.arange(np.ceil(ax_b.get_ylim()[0] / 5.0) * 5.0, ax_b.get_ylim()[1] + 0.01, 5.0))
     ax_b.set_xlabel("Latency overhead on normal tasks (%)")
     ax_b.set_ylabel("Infected agents (%)")
     _clean(ax_b, "both")
@@ -313,7 +339,8 @@ def plot_size_sweep(result: dict, out_dir: str) -> str:
     ax1.set_xticks(xpos)
     ax1.set_xticklabels([str(n) for n in ns])
     ax1.set_xlim(-0.3, len(ns) - 0.7)
-    ax1.set_ylim(36, 74)
+    allv = [_v(sweep["by_n"][str(n)], s) for s in LINE_SET for n in ns]
+    ax1.set_ylim(min(36.0, min(allv) - 2.5), max(74.0, max(allv) + 4.0))
     ax1.set_xlabel("Number of agents $N$")
     ax1.set_ylabel("Infected agents (%)")
     _clean(ax1, "y")
@@ -321,6 +348,7 @@ def plot_size_sweep(result: dict, out_dir: str) -> str:
 
     w = 0.38
     x = np.arange(len(ns))
+    hi_top = 0.0
     for off, s, name in ((-w / 2, "risk", "Uniform − Risk"), (w / 2, "greedy", "Uniform − Greedy")):
         d, lo, hi = [], [], []
         for n in ns:
@@ -332,12 +360,13 @@ def plot_size_sweep(result: dict, out_dir: str) -> str:
         ax2.bar(x + off, d, w * 0.9, color=C[s], label=name, zorder=2)
         ax2.errorbar(x + off, d, yerr=[d - lo, hi - d], fmt="none", ecolor="#3A3A3A",
                      elinewidth=0.8, capsize=1.8, capthick=0.8, zorder=3)
+        hi_top = max(hi_top, float(hi.max()))
         for xi, d_, h_ in zip(x + off, d, hi):
             ax2.text(xi, h_ + 0.55, f"{d_:+.1f}", ha="center", va="bottom", fontsize=5.9, color="#333333")
     ax2.axhline(0.0, color="#3A3A3A", lw=0.8, zorder=1)
     ax2.set_xticks(x)
     ax2.set_xticklabels([str(n) for n in ns])
-    ax2.set_ylim(-2.6, 20.5)
+    ax2.set_ylim(min(-2.6, min(-0.1, 0.0) - 2.0), max(20.5, hi_top + 2.6))
     ax2.set_xlabel("Number of agents $N$")
     ax2.set_ylabel("Uniform − strategy (pp)")
     _clean(ax2, "y")
@@ -379,8 +408,10 @@ def plot_network_kind(result: dict, out_dir: str) -> str:
         ax1.hlines(base, xi - 0.44, xi + 0.44, color=C["none"], lw=1.0, ls=(0, (3, 2)), zorder=1)
     ax1.set_xticks(x)
     ax1.set_xticklabels([KIND_LABELS.get(k, k) for k in kinds])
-    ax1.set_ylim(0, 86)
-    ax1.set_yticks([0, 10, 20, 30, 40, 50, 60, 70])
+    hi_all = max(_ci(nk["by_kind"][k], s)[1] for k in kinds for s in bars)
+    ytop = max(86.0, hi_all + 14.0)
+    ax1.set_ylim(0, ytop)
+    ax1.set_yticks(np.arange(0, ytop + 0.01, 10.0))
     ax1.set_ylabel("Infected agents (%)")
     _clean(ax1, "y")
     handles = [plt.Rectangle((0, 0), 1, 1, color=C[s]) for s in bars]
@@ -392,9 +423,11 @@ def plot_network_kind(result: dict, out_dir: str) -> str:
 
     cmp_set = ("risk", "betweenness", "greedy")
     offs = {"risk": 0.24, "betweenness": 0.0, "greedy": -0.24}
+    lo_min, hi_max = 0.0, 0.0
     for s in cmp_set:
         for k in kinds:
             d, lo, hi = _paired(nk["by_kind"][k], "uniform", s)
+            lo_min, hi_max = min(lo_min, lo), max(hi_max, hi)
             y = kinds.index(k) + offs[s]
             sig = lo > 0 or hi < 0
             _dot_whisker(ax2, d, y, lo, hi, C[s], filled=sig)
@@ -404,8 +437,9 @@ def plot_network_kind(result: dict, out_dir: str) -> str:
     ax2.set_yticks(range(len(kinds)))
     ax2.set_yticklabels([KIND_LABELS.get(k, k) for k in kinds])
     ax2.set_ylim(len(kinds) - 0.45, -0.75)
-    ax2.set_xlim(-4.6, 22.0)
-    ax2.set_xticks([-4, 0, 4, 8, 12, 16, 20])
+    xmin2, xmax2 = min(-4.6, lo_min - 1.5), max(22.0, hi_max + 5.5)
+    ax2.set_xlim(xmin2, xmax2)
+    ax2.set_xticks(np.arange(np.ceil(xmin2 / 4.0) * 4.0, xmax2 + 0.01, 4.0))
     ax2.set_xlabel("Uniform − strategy (pp; > 0: strategy is better)")
     _clean(ax2, "x")
     ax2.legend([Line2D([0], [0], marker="o", ls="", color=C[s], ms=4.2) for s in cmp_set],
@@ -431,8 +465,10 @@ def plot_hidden(result: dict, out_dir: str) -> str:
     ax1.set_xticks(deltas)
     ax1.set_xticklabels([f"{d:g}" for d in deltas])
     ax1.set_xlim(0.14, 0.91)
-    ax1.set_ylim(34, 73)
-    ax1.set_yticks([35, 40, 45, 50, 55, 60, 65, 70])
+    allv = [_v(hid["by_detect"][str(d)], s) for d in deltas for s in series]
+    ymin4, ymax4 = min(34.0, min(allv) - 2.0), max(73.0, max(allv) + 3.5)
+    ax1.set_ylim(ymin4, ymax4)
+    ax1.set_yticks(np.arange(np.ceil(ymin4 / 5.0) * 5.0, ymax4 + 0.01, 5.0))
     ax1.set_xlabel("Verifier detectability $\\delta$")
     ax1.set_ylabel("Infected agents (%)")
     _clean(ax1, "y")
@@ -454,9 +490,11 @@ def plot_hidden(result: dict, out_dir: str) -> str:
 
     cmp_set = ("risk", "betweenness", "greedy")
     offs = {"risk": 0.24, "betweenness": 0.0, "greedy": -0.24}
+    lo_min, hi_max = 0.0, 0.0
     for s in cmp_set:
         for i, d in enumerate(deltas):
             dd, lo, hi = _paired(hid["by_detect"][str(d)], "uniform", s)
+            lo_min, hi_max = min(lo_min, lo), max(hi_max, hi)
             y = i + offs[s]
             sig = lo > 0 or hi < 0
             _dot_whisker(ax2, dd, y, lo, hi, C[s], filled=sig)
@@ -466,8 +504,9 @@ def plot_hidden(result: dict, out_dir: str) -> str:
     ax2.set_yticks(range(len(deltas)))
     ax2.set_yticklabels([f"$\\delta$ = {d:g}" for d in deltas])
     ax2.set_ylim(len(deltas) - 0.45, -0.75)
-    ax2.set_xlim(-5.4, 22.5)
-    ax2.set_xticks([-4, 0, 4, 8, 12, 16, 20])
+    xmin2, xmax2 = min(-5.4, lo_min - 1.5), max(22.5, hi_max + 5.5)
+    ax2.set_xlim(xmin2, xmax2)
+    ax2.set_xticks(np.arange(np.ceil(xmin2 / 4.0) * 4.0, xmax2 + 0.01, 4.0))
     ax2.set_xlabel("Uniform − strategy (pp; > 0: strategy is better)")
     _clean(ax2, "x")
     ax2.legend([Line2D([0], [0], marker="o", ls="", color=C[s], ms=4.2) for s in cmp_set],
@@ -496,15 +535,17 @@ def plot_noise(result: dict, out_dir: str) -> str:
         ys = [_v(noise["by_sigma"][str(v)], s) for v in sigmas]
         _line(ax1, sigmas, ys, s, lw=1.55 if s in OURS else 1.25, z=4 if s in OURS else 3)
     base = _v(noise["by_sigma"][str(sigmas[0])], "none")
+    allv = [_v(noise["by_sigma"][str(v)], s) for v in sigmas for s in series]
+    ymin5, ymax5 = min(39.0, min(allv) - 1.2), max(55.2, max(allv) + 1.6)
     ax1.set_xlim(-0.012, 0.525)
-    ax1.set_ylim(39.0, 55.2)
+    ax1.set_ylim(ymin5, ymax5)
     ax1.set_xticks(sigmas)
     ax1.set_xticklabels([f"{v:g}" for v in sigmas])
-    ax1.set_yticks([40, 42, 44, 46, 48, 50, 52, 54])
+    ax1.set_yticks(np.arange(np.ceil(ymin5 / 2.0) * 2.0, ymax5 + 0.01, 2.0))
     ax1.set_xlabel("Log-feature noise $\\sigma$")
     ax1.set_ylabel("Infected agents (%)")
     _clean(ax1, "y")
-    ax1.text(0.0, 54.55, f"No defense: {base:.1f}% (off scale)", fontsize=6.6, color=C["none"], va="center")
+    ax1.text(0.0, ymax5 - 0.65, f"No defense: {base:.1f}% (off scale)", fontsize=6.6, color=C["none"], va="center")
     ax1.set_title("(a)  Infected fraction vs. log noise")
 
     rho = [noise["by_sigma"][str(v)]["_estimator"]["spearman"] for v in sigmas]
@@ -547,11 +588,13 @@ def plot_budget(result: dict, out_dir: str) -> str:
         ys = [_v(bud["by_frac"][str(f)], s) for f in bud["values"]]
         _line(ax1, pcts, ys, s, lw=1.55 if s in OURS else 1.25, z=4 if s in OURS else 3)
     ax1.axvline(default, color="#8C8C8C", lw=0.9, ls=(0, (2, 2)), zorder=0)
-    ax1.text(default + 0.9, 68.8, "default budget", fontsize=6.3, color="#666666", va="top", ha="left")
+    allv = [_v(bud["by_frac"][str(f)], s) for f in bud["values"] for s in LINE_SET]
+    ymin6, ymax6 = min(16.0, min(allv) - 4.0), max(70.0, max(allv) + 4.0)
+    ax1.text(default + 0.9, ymax6 - 1.2, "default budget", fontsize=6.3, color="#666666", va="top", ha="left")
     ax1.set_xlim(-1.2, 47.5)
-    ax1.set_ylim(16, 70)
+    ax1.set_ylim(ymin6, ymax6)
     ax1.set_xticks([0, 5, 10, 15, 20, 30, 45])
-    ax1.set_yticks([20, 30, 40, 50, 60, 70])
+    ax1.set_yticks(np.arange(np.ceil(ymin6 / 10.0) * 10.0, ymax6 + 0.01, 10.0))
     ax1.set_xlabel("Verifier budget (% of edges)")
     ax1.set_ylabel("Infected agents (%)")
     _clean(ax1, "y")
@@ -564,11 +607,13 @@ def plot_budget(result: dict, out_dir: str) -> str:
         ys = [_v(bud["by_frac"][str(f)], s, "latency_overhead") for f in bud["values"]]
         _line(ax2, pcts, ys, s, lw=1.55 if s in OURS else 1.25, z=4 if s in OURS else 3)
     ax2.axvline(default, color="#8C8C8C", lw=0.9, ls=(0, (2, 2)), zorder=0)
-    ax2.text(default + 0.9, 32.9, "default budget", fontsize=6.3, color="#666666", va="top", ha="left")
+    latv = [_v(bud["by_frac"][str(f)], s, "latency_overhead") for f in bud["values"] for s in cost]
+    ymax6b = max(33.5, max(latv) + 3.0)
+    ax2.text(default + 0.9, ymax6b - 0.6, "default budget", fontsize=6.3, color="#666666", va="top", ha="left")
     ax2.set_xlim(-1.2, 47.5)
-    ax2.set_ylim(-1.0, 33.5)
+    ax2.set_ylim(-1.0, ymax6b)
     ax2.set_xticks([0, 5, 10, 15, 20, 30, 45])
-    ax2.set_yticks([0, 5, 10, 15, 20, 25, 30])
+    ax2.set_yticks(np.arange(0, ymax6b + 0.01, 5.0))
     ax2.set_xlabel("Verifier budget (% of edges)")
     ax2.set_ylabel("Latency overhead (%)")
     _clean(ax2, "y")
@@ -581,7 +626,7 @@ def plot_budget(result: dict, out_dir: str) -> str:
 def plot_dynamics(result: dict, out_dir: str) -> str:
     dyn = result["dynamics"]
     curves = dyn["curves"]
-    rounds = len(curves["none"])
+    rounds = max(len(v) for v in curves.values())
     xs = np.arange(rounds)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 2.95), layout="constrained",
                                    gridspec_kw={"width_ratios": [1.12, 1.0]})
@@ -590,11 +635,12 @@ def plot_dynamics(result: dict, out_dir: str) -> str:
     series = ("none", "uniform", "risk", "betweenness", "greedy")
     for s in series:
         ys = [100.0 * v for v in curves[s]]
-        _line(ax1, xs, ys, s, lw=1.55 if s in OURS else 1.25, ms=3.2, z=4 if s in OURS else 3)
+        _line(ax1, np.arange(len(ys)), ys, s, lw=1.55 if s in OURS else 1.25, ms=3.2, z=4 if s in OURS else 3)
+    ymax7 = max(74.0, max(100.0 * v for s in series for v in curves[s]) + 4.0)
     ax1.set_xlim(-0.4, rounds - 0.6)
-    ax1.set_ylim(0, 74)
+    ax1.set_ylim(0, ymax7)
     ax1.set_xticks(xs[::2])
-    ax1.set_yticks([0, 10, 20, 30, 40, 50, 60, 70])
+    ax1.set_yticks(np.arange(0, ymax7 + 0.01, 10.0))
     ax1.set_xlabel("Round")
     ax1.set_ylabel("Infected agents (%)")
     _clean(ax1, "y")
@@ -604,7 +650,7 @@ def plot_dynamics(result: dict, out_dir: str) -> str:
     for s in ("none", "uniform", "risk", "greedy"):
         ys = np.array([100.0 * v for v in curves[s]])
         new = np.diff(ys, prepend=0.0)
-        _line(ax2, xs, new, s, lw=1.55 if s in OURS else 1.25, ms=3.2, z=4 if s in OURS else 3)
+        _line(ax2, np.arange(len(new)), new, s, lw=1.55 if s in OURS else 1.25, ms=3.2, z=4 if s in OURS else 3)
     ax2.set_xlim(-0.4, rounds - 0.6)
     ax2.set_ylim(0, None)
     ax2.set_xticks(xs[::2])
