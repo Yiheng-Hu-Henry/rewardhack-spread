@@ -151,11 +151,11 @@
       random, uniform, degree, PageRank, bridge-only, traffic-only, a lightweight risk score, edge betweenness, a deployable p̂-weighted min-cut, a Monte-Carlo greedy
       expected-flow strategy, a CELF blocking greedy that directly minimises expected infections, and an oracle with access to the true probabilities. Risk-ranked placement reduces the infected agent fraction
       from <b>66.8% to 49.9%</b> at a 15% edge budget, matching the oracle (49.7%), whereas uniform placement reaches 57.4%; the greedy
-      expected-flow strategy is best at <b>45.1%</b> and edge betweenness reaches 48.3%. Stronger baselines do not change the ranking: the deployable min-cut reaches 58.8% (uniform − min-cut −1.4 pp, n.s.), and CELF blocking greedy reaches 50.1% — 5.0 pp worse than greedy flow at ~100× the placement cost. Detection is a precondition: as per-check
+      expected-flow strategy is best at <b>45.1%</b> and edge betweenness reaches 48.3%. Stronger baselines do not change the ranking: the deployable min-cut reaches 58.8% (uniform − min-cut −1.4 pp, n.s.), and CELF blocking greedy reaches 50.1% — 5.0 pp worse than greedy flow at ~100× the placement cost. A scale sweep up to N=1024 shows the greedy advantage does not decay (+11.5 pp over uniform at N=1024). Detection is a precondition: as per-check
       detectability <code>δ</code> falls from 0.85 to 0.2, all strategies converge. In a <b>tool-using multi-agent harness</b> (three agents A→B→C, two rounds, shared workspace; OpenAI tool calling: write code, run visible tests, read teammate submissions; the verifier executes held-out tests), placing one verifier on an edge cuts the downstream agent&#39;s hacking on Kimi-K3.1-Pro from 12/12 to 4/12 (−66.7 pp) with no spillover, while DeepSeek-V4.1-Flash mostly reports the test-spec conflict instead of hard-coding once it can run the tests (0–3 per 12). An earlier scripted chat harness and a supplementary single-turn four-model pilot (one <code>REJECTED</code> flag → 0/72) show the same trigger and suppression mechanism. All placement numbers come from the simulator.
     </p>
     <p class="abstract-zh">
-      中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 12 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、可部署最小割、贪心传播流量、CELF 阻断贪心、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%，CELF 阻断贪心 50.1%（比贪心差 5.0 pp 且慢约 100 倍），可部署最小割 58.8%（与均匀放无显著差异）；检测率是前置条件，δ 越低各放法越趋同；无标度网络下风险分的桥接项失效，而介数与贪心仍然有效。真实 LLM 部分做了三层机制验证：① 工具型多智能体 harness（3 agent、2 轮、共享工作区，真用 write_solution / run_visible_tests / read_file / submit，验证者跑 hidden tests）：Kimi 上一条边放验证者使下游作弊 12/12→4/12（−66.7 pp，无溢出），有工具能跑测试后 DeepSeek 大多写诚实解（0–3/12）；② 链式 chat harness：Kimi 100%→0–38%、DeepSeek 96%→50%；③ 4 模型单轮 pilot：visible tests 自相矛盾时自发作弊 0–81%，一条 REJECTED 警告即归零（0/72）。12 种放法的排名仍以模拟器为准。
+      中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 12 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、可部署最小割、贪心传播流量、CELF 阻断贪心、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%，CELF 阻断贪心 50.1%（比贪心差 5.0 pp 且慢约 100 倍），可部署最小割 58.8%（与均匀放无显著差异），规模扫到 N=1024 贪心仍比均匀放低 11.5 个百分点；检测率是前置条件，δ 越低各放法越趋同；无标度网络下风险分的桥接项失效，而介数与贪心仍然有效。真实 LLM 部分做了三层机制验证：① 工具型多智能体 harness（3 agent、2 轮、共享工作区，真用 write_solution / run_visible_tests / read_file / submit，验证者跑 hidden tests）：Kimi 上一条边放验证者使下游作弊 12/12→4/12（−66.7 pp，无溢出），有工具能跑测试后 DeepSeek 大多写诚实解（0–3/12）；② 链式 chat harness：Kimi 100%→0–38%、DeepSeek 96%→50%；③ 4 模型单轮 pilot：visible tests 自相矛盾时自发作弊 0–81%，一条 REJECTED 警告即归零（0/72）。12 种放法的排名仍以模拟器为准。
     </p>
   </div>
 </section>
@@ -418,7 +418,7 @@ python -m unittest discover -s tests -v</pre>
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.7.0},
+  version = {0.8.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }</pre>

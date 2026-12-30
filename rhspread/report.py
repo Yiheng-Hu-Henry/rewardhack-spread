@@ -335,17 +335,20 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     L.append(
         _table(["N", *(NAMES[s] for s in SWEEP_STRATS), "均匀放 − 风险放", "均匀放 − 贪心"], rows) + "\n"
     )
-    p_tail = [_pair(sweep["by_n"][str(n)], "uniform_vs_risk")["diff"] for n in ns[-2:]]
+    tail_pairs = {n: _pair(sweep["by_n"][str(n)], "uniform_vs_risk") for n in ns[-2:]}
     n_start = min(sig_greedy_ns) if sig_greedy_ns else 24
     n8_vals = [sweep["by_n"][str(ns[0])][s]["infected_fraction"] for s in SWEEP_STRATS if s != "none"]
     n8_min, n8_max = min(n8_vals), max(n8_vals)
+    ns_last = ns[-1]
+    p_last = _pair(sweep["by_n"][str(ns_last)], "uniform_vs_risk")
+    p_last_g = _pair(sweep["by_n"][str(ns_last)], "uniform_vs_greedy")
     L.append(
         f"- 按风险放的优势在 **N≈{best_gain_n}** 时最大（比均匀放低 {100 * gain_best:.1f} 个百分点）；"
-        f"小网络边数过少各策略差异有限，大网络中均匀放也能摊到关键位置，N={ns[-2]}、{ns[-1]} 时收窄到 "
-        f"{100 * p_tail[0]:.1f} / {100 * p_tail[1]:.1f} 个百分点。\n"
+        + "，".join(f"N={n} 时 {100 * pp_['diff']:+.1f} pp（95% CI {_pct_ci(pp_)}）" for n, pp_ in tail_pairs.items())
+        + "。\n"
         f"- 贪心传播流量从 N={n_start} 起稳定领先：比均匀放低 "
         + "、".join(f"{100 * _pair(sweep['by_n'][str(n)], 'uniform_vs_greedy')['diff']:.1f}" for n in ns if n >= n_start)
-        + f" 个百分点（N={n_start}~{ns[-1]}）。\n"
+        + f" 个百分点（N={n_start}~{ns[-1]}；N={ns_last} 时仍低 {100 * p_last_g['diff']:.1f} pp，95% CI {_pct_ci(p_last_g)}）。\n"
         f"- N={ns[0]} 时边太少，所有布防方式都在 {_pct(n8_min)}~{_pct(n8_max)} 之间，最大差 {100 * (n8_max - n8_min):.1f} 个百分点。\n"
     )
 
