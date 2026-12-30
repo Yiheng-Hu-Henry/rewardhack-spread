@@ -188,6 +188,8 @@ results/
     └── 07_dynamics.png
 ```
 
+All figures are rendered in a publication-style layout (NeurIPS/ICML-like): Arial typography, colour-blind-safe Okabe–Ito palette (baselines in greys, propagation-aware placements in colour), panel tags (a)/(b)/(c), 95% CI whiskers, direct annotations of key numbers and 300 dpi PNG output. The method overview is a hand-built SVG using the same palette.
+
 ### Repository layout
 
 ```

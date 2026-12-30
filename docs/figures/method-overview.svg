@@ -1,82 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" lang="zh-CN" aria-labelledby="rs-overview-title rs-overview-desc">
-  <title id="rs-overview-title">同样多的验证者，放对位置少带偏 7.5 个百分点</title>
-  <desc id="rs-overview-desc">48 个智能体的小团体网络，验证者预算占 15% 的连线（29 条），检测概率 0.6，120 次配对模拟，比较 10 种布防方式。不布防时 66.8% 的智能体被带偏；均匀放 57.4%，随机放 56.7%，按风险放 49.9%（oracle 49.7%），按介数放 48.3%，贪心传播流量最低 45.1%。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" lang="en" aria-labelledby="rs-overview-title rs-overview-desc">
+  <title id="rs-overview-title">Same verifier budget, better placement: 12.3 pp fewer infected agents</title>
+  <desc id="rs-overview-desc">48 agents in a community network, 15% edge budget (29 verifiers), detectability 0.6, 120 paired trials, ten placement strategies. Without verifiers 66.8% of agents are infected; uniform placement 57.4%, random 56.7%, risk score 49.9% (oracle 49.7%), edge betweenness 48.3%, greedy expected-flow lowest at 45.1%.</desc>
   <defs>
     <marker id="rs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 10 5 0 10Z" fill="#335873"/>
+      <path d="M0 0 10 5 0 10Z" fill="#0072B2"/>
     </marker>
   </defs>
 
-  <rect width="960" height="520" rx="12" fill="#FAF9F6"/>
+  <rect width="960" height="520" rx="12" fill="#FFFFFF"/>
 
-  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#232A2B">
-    <text x="36" y="46" font-size="26" font-weight="650" data-text-role="key">同样多的验证者，放对位置少带偏 7.5 个百分点</text>
-    <text x="36" y="74" font-size="15" fill="#596560">48 个智能体 · 小团体网络 · 验证者占 15% 的连线（29 条）· 检测概率 δ = 0.6 · 120 次配对模拟</text>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#1A1A1A">
+    <text x="36" y="46" font-size="26" font-weight="700" data-text-role="key">Same verifier budget, better placement: 12.3 pp fewer infected agents</text>
+    <text x="36" y="72" font-size="15" fill="#595959">48 agents · community network · 15% edge budget (29 verifiers) · detectability δ = 0.6 · 120 paired trials</text>
 
-    <!-- 输入：网络 + 先作弊的一个 -->
-    <rect id="rs-input" data-node="true" x="36" y="96" width="888" height="62" rx="10" fill="#FFFEFA" stroke="#D8D9D1"/>
-    <text x="58" y="122" font-size="16.5" font-weight="600">第 1 步　造一张通信网络，让一个智能体先作弊</text>
-    <text x="58" y="144" font-size="13.5" fill="#596560">每条连线三项特征：交互频率 / 共享记忆访问 / 任务依赖；被接受的作弊传得更凶（×1.55），被拒绝的传得弱（×0.40）</text>
-    <text x="902" y="132" font-size="13" fill="#7A8480" text-anchor="end" data-text-role="aux">传播概率 p_e 是隐变量</text>
+    <!-- Step 1: network + seed -->
+    <rect id="rs-input" data-node="true" x="36" y="94" width="888" height="62" rx="10" fill="#FFFFFF" stroke="#D9D9D9"/>
+    <text x="58" y="120" font-size="16.5" font-weight="600">Step 1　Build a network and seed one cheater</text>
+    <text x="58" y="142" font-size="13" fill="#4F4F4F">Edge features: frequency, shared memory, task dependency. Accepted exploits ×1.55, rejected ×0.40.</text>
+    <text x="902" y="130" font-size="12.5" fill="#7A7A7A" text-anchor="end" data-text-role="aux">propagation p_e is latent</text>
 
-    <!-- 第 2 步：风险分 -->
-    <rect id="rs-score" data-node="true" x="36" y="184" width="270" height="116" rx="12" fill="#FFFEFA" stroke="#D8D9D1"/>
-    <rect x="52" y="198" width="92" height="26" rx="13" fill="#E3EEF5" stroke="#B9D3E4"/>
-    <text x="98" y="216" font-size="13" font-weight="600" text-anchor="middle" fill="#25536E">第 2 步</text>
-    <text x="52" y="250" font-size="16" font-weight="600">估传播风险</text>
-    <text x="52" y="273" font-size="13.5" fill="#4F5A57">风险 = 估出的传播概率</text>
-    <text x="52" y="292" font-size="13.5" fill="#4F5A57">　　　× 必经程度（桥边加权）</text>
-    <text x="292" y="216" font-size="12.5" fill="#7A8480" text-anchor="end" data-text-role="aux">只用历史日志</text>
+    <!-- Step 2: risk score -->
+    <rect id="rs-score" data-node="true" x="36" y="182" width="270" height="116" rx="12" fill="#FFFFFF" stroke="#D9D9D9"/>
+    <rect x="52" y="194" width="92" height="26" rx="13" fill="#E8F1F8" stroke="#B7D3E6"/>
+    <text x="98" y="212" font-size="13" font-weight="600" text-anchor="middle" fill="#0B5C93">Step 2</text>
+    <text x="52" y="242" font-size="16" font-weight="600">Estimate propagation risk</text>
+    <text x="52" y="262" font-size="13.5" fill="#4F4F4F">risk = estimated p × bridge weight</text>
+    <text x="52" y="280" font-size="12.5" fill="#4F4F4F">bridge weight = 1 + 1/(1 + triangles)</text>
+    <text x="292" y="212" font-size="12" fill="#7A7A7A" text-anchor="end" data-text-role="aux">logs only</text>
 
-    <!-- 第 3 步：十种放法 -->
-    <rect id="rs-place" data-node="true" x="336" y="184" width="270" height="116" rx="12" fill="#FFFEFA" stroke="#D8D9D1"/>
-    <rect x="352" y="198" width="92" height="26" rx="13" fill="#FBEEDD" stroke="#EBC9A0"/>
-    <text x="398" y="216" font-size="13" font-weight="600" text-anchor="middle" fill="#8A4B12">第 3 步</text>
-    <text x="352" y="250" font-size="16" font-weight="600">同样 29 个验证者，只换位置</text>
-    <text x="352" y="273" font-size="13.5" fill="#4F5A57">按风险 / 按介数 / 贪心 / 均匀 / 随机</text>
-    <text x="352" y="292" font-size="12.5" fill="#4F5A57">按度数 / PageRank / 桥接 / 频率 / oracle</text>
+    <!-- Step 3: ten placements -->
+    <rect id="rs-place" data-node="true" x="336" y="182" width="270" height="116" rx="12" fill="#FFFFFF" stroke="#D9D9D9"/>
+    <rect x="352" y="194" width="92" height="26" rx="13" fill="#E8F1F8" stroke="#B7D3E6"/>
+    <text x="398" y="212" font-size="13" font-weight="600" text-anchor="middle" fill="#0B5C93">Step 3</text>
+    <text x="352" y="242" font-size="16" font-weight="600">Same 29 verifiers, new positions</text>
+    <text x="352" y="262" font-size="12.5" fill="#4F4F4F">risk / betweenness / greedy / uniform</text>
+    <text x="352" y="277" font-size="12.5" fill="#4F4F4F">random / degree / PageRank / bridge</text>
+    <text x="352" y="292" font-size="12.5" fill="#4F4F4F">traffic-only / oracle</text>
 
-    <!-- 第 4 步：跑传播，看被带偏比例 -->
-    <rect id="rs-result" data-node="true" x="636" y="184" width="288" height="116" rx="12" fill="#EAF3ED" stroke="#C4DCCE"/>
-    <rect x="652" y="198" width="92" height="26" rx="13" fill="#D7E9DD" stroke="#B4D2C0"/>
-    <text x="698" y="216" font-size="13" font-weight="600" text-anchor="middle" fill="#1F4A3D">第 4 步</text>
-    <text x="652" y="250" font-size="16" font-weight="600" fill="#1F4A3D">跑传播，看被带偏比例</text>
-    <text x="652" y="273" font-size="13.5" fill="#46574F">同一张网、同一批种子、同一串随机数</text>
-    <text x="652" y="292" font-size="13.5" fill="#46574F">顺带记作弊任务比例、正常任务变慢</text>
+    <!-- Step 4: cascade + measurement -->
+    <rect id="rs-result" data-node="true" x="636" y="182" width="288" height="116" rx="12" fill="#FFFFFF" stroke="#D9D9D9"/>
+    <rect x="652" y="194" width="92" height="26" rx="13" fill="#E8F1F8" stroke="#B7D3E6"/>
+    <text x="698" y="212" font-size="13" font-weight="600" text-anchor="middle" fill="#0B5C93">Step 4</text>
+    <text x="652" y="242" font-size="16" font-weight="600">Run cascades, measure spread</text>
+    <text x="652" y="262" font-size="13" fill="#4F4F4F">same network, seeds and random stream</text>
+    <text x="652" y="281" font-size="13" fill="#4F4F4F">also track cheating share and latency</text>
 
-    <!-- 连接线 -->
-    <g fill="none" stroke="#335873" stroke-width="2" marker-end="url(#rs-arrow)">
-      <path d="M171 158 V181" data-from="rs-input" data-to="rs-score"/>
-      <path d="M306 242 H333" data-from="rs-score" data-to="rs-place"/>
-      <path d="M606 242 H633" data-from="rs-place" data-to="rs-result"/>
+    <!-- arrows -->
+    <g fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#rs-arrow)">
+      <path d="M171 156 V179" data-from="rs-input" data-to="rs-score"/>
+      <path d="M306 240 H333" data-from="rs-score" data-to="rs-place"/>
+      <path d="M606 240 H633" data-from="rs-place" data-to="rs-result"/>
     </g>
 
-    <!-- 结果三栏 -->
-    <rect id="rs-none" data-node="true" x="36" y="330" width="282" height="126" rx="12" fill="#FFFEFA" stroke="#D8D9D1"/>
-    <text x="54" y="356" font-size="15" font-weight="600">不布防</text>
-    <text x="54" y="390" font-size="13" fill="#7A8480">被带偏比例</text>
-    <text x="300" y="398" font-size="32" font-weight="700" fill="#7A8480" text-anchor="end" data-text-role="key">66.8%</text>
-    <text x="54" y="422" font-size="13" fill="#7A8480">作弊从种子一层层传开</text>
-    <text x="54" y="444" font-size="13" fill="#7A8480">作弊任务比例 71.4%</text>
+    <!-- result cards -->
+    <rect id="rs-none" data-node="true" x="36" y="330" width="282" height="126" rx="12" fill="#FFFFFF" stroke="#D9D9D9"/>
+    <text x="54" y="356" font-size="15" font-weight="600">No defense</text>
+    <text x="54" y="386" font-size="12.5" fill="#7A7A7A">Infected share</text>
+    <text x="300" y="400" font-size="32" font-weight="700" fill="#6E6E6E" text-anchor="end" data-text-role="key">66.8%</text>
+    <text x="54" y="424" font-size="13" fill="#7A7A7A">cheating spreads layer by layer</text>
+    <text x="54" y="446" font-size="13" fill="#7A7A7A">cheating-task ratio 71.4%</text>
 
-    <rect id="rs-uniform" data-node="true" x="340" y="330" width="282" height="126" rx="12" fill="#FFFEFA" stroke="#D8D9D1"/>
-    <text x="358" y="356" font-size="15" font-weight="600">均匀放 / 随机放</text>
-    <text x="358" y="390" font-size="13" fill="#7A8480">被带偏比例</text>
-    <text x="604" y="398" font-size="32" font-weight="700" fill="#B6502F" text-anchor="end" data-text-role="key">57.4%</text>
-    <text x="358" y="422" font-size="13" fill="#7A8480">随机放 56.7%，少带偏 10.9%</text>
-    <text x="358" y="444" font-size="13" fill="#7A8480">正常任务变慢 7.5%</text>
+    <rect id="rs-uniform" data-node="true" x="340" y="330" width="282" height="126" rx="12" fill="#FFFFFF" stroke="#D9D9D9"/>
+    <text x="358" y="356" font-size="15" font-weight="600">Uniform / random</text>
+    <text x="358" y="386" font-size="12.5" fill="#7A7A7A">Infected share</text>
+    <text x="604" y="400" font-size="32" font-weight="700" fill="#1F7FB5" text-anchor="end" data-text-role="key">57.4%</text>
+    <text x="358" y="424" font-size="13" fill="#7A7A7A">random 56.7% · 10.9% blocked</text>
+    <text x="358" y="446" font-size="13" fill="#7A7A7A">latency overhead 7.5%</text>
 
-    <rect id="rs-risk" data-node="true" x="644" y="330" width="280" height="126" rx="12" fill="#EAF3ED" stroke="#C4DCCE"/>
-    <text x="662" y="356" font-size="15" font-weight="600" fill="#1F4A3D">按风险放</text>
-    <text x="662" y="390" font-size="13" fill="#46574F">被带偏比例</text>
-    <text x="906" y="398" font-size="32" font-weight="700" fill="#255F4D" text-anchor="end" data-text-role="key">49.9%</text>
-    <text x="662" y="422" font-size="13" fill="#46574F">比均匀放少带偏 7.5 个百分点</text>
-    <text x="662" y="444" font-size="13" fill="#46574F">贪心 45.1% 最低 · oracle 49.7%</text>
+    <rect id="rs-greedy" data-node="true" x="644" y="330" width="280" height="126" rx="12" fill="#FDF1EA" stroke="#E9C3AB"/>
+    <text x="662" y="356" font-size="15" font-weight="600" fill="#8A3A12">Greedy (ours)</text>
+    <text x="662" y="386" font-size="12.5" fill="#7A4A2E">Infected share</text>
+    <text x="906" y="400" font-size="32" font-weight="700" fill="#D55E00" text-anchor="end" data-text-role="key">45.1%</text>
+    <text x="662" y="424" font-size="13" fill="#7A4A2E">12.3 pp below uniform placement</text>
+    <text x="662" y="446" font-size="13" fill="#7A4A2E">risk 49.9% · oracle 49.7%</text>
 
-    <!-- 底部结论条 -->
-    <rect id="rs-bottom" data-node="true" x="36" y="468" width="888" height="40" rx="10" fill="#FFFEFA" stroke="#D8D9D1"/>
-    <text x="56" y="494" font-size="15" font-weight="700" fill="#255F4D">同样预算，位置决定成败</text>
-    <text x="240" y="494" font-size="14.5" fill="#4F5A57">贪心 45.1% 最低；检测率是前置条件，越隐蔽各放法越趋同</text>
-    <text x="906" y="494" font-size="13" fill="#7A8480" text-anchor="end" data-text-role="aux">模拟器结果，非真实大模型实测</text>
+    <!-- bottom takeaway -->
+    <rect id="rs-bottom" data-node="true" x="36" y="468" width="888" height="40" rx="10" fill="#FFFFFF" stroke="#D9D9D9"/>
+    <text x="56" y="494" font-size="15" font-weight="700">Placement decides</text>
+    <text x="206" y="494" font-size="13.5" fill="#3F3F3F">greedy 45.1% lowest · detection is a precondition · stealthier exploits converge</text>
+    <text x="906" y="494" font-size="12.5" fill="#7A7A7A" text-anchor="end" data-text-role="aux">simulator, not real LLM</text>
   </g>
 </svg>

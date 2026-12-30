@@ -1,4 +1,14 @@
-"""7 张图：布防方式总览、规模扫描、网络结构、检测概率、估计噪声、预算曲线、传播过程。"""
+"""Publication-style figures (NeurIPS / ICML look) for the rhspread benchmark.
+
+Design rules
+------------
+* English labels, Arial typography, mathtext in the same face.
+* Colour-blind-safe Okabe-Ito palette; baseline heuristics in greys, our
+  propagation-aware placements in saturated colours (risk = blue, greedy = vermillion,
+  betweenness = green, oracle = black, uniform = sky blue).
+* Panel tags (a)/(b)/(c), 95% CI whiskers or bands, direct annotations for key numbers,
+  no chartjunk (top/right spines off, light grid, frame-less legends), 300 dpi PNG.
+"""
 
 from __future__ import annotations
 
@@ -9,38 +19,81 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
 
-from .network import KIND_NAMES_CN  # noqa: E402
-from .placement import STRATEGIES, STRATEGY_NAMES_CN  # noqa: E402
+from .placement import STRATEGIES  # noqa: E402
 
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Noto Sans SC", "DejaVu Sans"]
-plt.rcParams["axes.unicode_minus"] = False
+# --------------------------------------------------------------------------- style
+plt.rcParams.update(
+    {
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Arial", "DejaVu Sans"],
+        "mathtext.fontset": "custom",
+        "mathtext.rm": "Arial",
+        "mathtext.it": "Arial:italic",
+        "mathtext.bf": "Arial:bold",
+        "font.size": 8.5,
+        "axes.titlesize": 9.2,
+        "axes.titleweight": "bold",
+        "axes.titlelocation": "left",
+        "axes.titlepad": 5.0,
+        "axes.labelsize": 8.3,
+        "axes.labelpad": 3.0,
+        "axes.linewidth": 0.7,
+        "axes.edgecolor": "#3A3A3A",
+        "axes.labelcolor": "#1A1A1A",
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": False,
+        "axes.axisbelow": True,
+        "xtick.labelsize": 7.6,
+        "ytick.labelsize": 7.6,
+        "xtick.color": "#3A3A3A",
+        "ytick.color": "#3A3A3A",
+        "xtick.major.width": 0.7,
+        "ytick.major.width": 0.7,
+        "xtick.major.size": 3.0,
+        "ytick.major.size": 3.0,
+        "xtick.direction": "out",
+        "ytick.direction": "out",
+        "legend.fontsize": 7.2,
+        "legend.frameon": False,
+        "legend.handlelength": 1.7,
+        "legend.labelspacing": 0.32,
+        "legend.borderaxespad": 0.3,
+        "figure.facecolor": "white",
+        "savefig.facecolor": "white",
+        "lines.linewidth": 1.4,
+        "lines.markersize": 3.8,
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
+    }
+)
 
-COLORS = {
-    "none": "#9aa0a6",
-    "uniform": "#e8710a",
-    "random": "#f2b134",
-    "degree": "#8e44ad",
-    "pagerank": "#c2185b",
-    "bridge": "#8d6e63",
-    "traffic": "#2e9e5b",
-    "betweenness": "#00897b",
-    "risk": "#1f6feb",
-    "greedy": "#0b3d91",
-    "oracle": "#333333",
+C = {
+    "none": "#5A5A5A",
+    "uniform": "#56B4E9",
+    "random": "#C4C4C4",
+    "degree": "#A8A8A8",
+    "pagerank": "#7A7A7A",
+    "bridge": "#9E9E9E",
+    "traffic": "#CC79A7",
+    "betweenness": "#009E73",
+    "risk": "#0072B2",
+    "greedy": "#D55E00",
+    "oracle": "#1A1A1A",
 }
-LABELS = {"none": "不布防", **STRATEGY_NAMES_CN}
 SHORT = {
-    "none": "不布防",
-    "uniform": "均匀",
-    "random": "随机",
-    "degree": "度数",
+    "none": "No defense",
+    "uniform": "Uniform",
+    "random": "Random",
+    "degree": "Degree",
     "pagerank": "PageRank",
-    "bridge": "桥接",
-    "traffic": "交互频率",
-    "betweenness": "介数",
-    "risk": "风险",
-    "greedy": "贪心",
+    "bridge": "Bridge-only",
+    "traffic": "Traffic-only",
+    "betweenness": "Betweenness",
+    "risk": "Risk (ours)",
+    "greedy": "Greedy (ours)",
     "oracle": "Oracle",
 }
 MARKERS = {
@@ -54,247 +107,516 @@ MARKERS = {
     "betweenness": "<",
     "risk": "o",
     "greedy": "*",
-    "oracle": "p",
+    "oracle": "D",
 }
-# 折线图里放 7 条主线，其余策略在总览图与报告表格里
+LINESTYLE = {"none": (0, (4.0, 2.2)), "oracle": (0, (1.2, 1.6)), "random": (0, (4.0, 2.2))}
+KIND_LABELS = {"community": "Community", "small_world": "Small-world", "scale_free": "Scale-free"}
 LINE_SET = ("none", "uniform", "traffic", "risk", "betweenness", "greedy", "oracle")
-# 分组柱状图里放 6 种代表性策略
-BAR_SET = ("risk", "betweenness", "greedy", "traffic", "uniform", "oracle")
+OURS = ("risk", "greedy")
 
 
-def _style(ax, xlabel: str, ylabel: str, title: str) -> None:
-    ax.set_xlabel(xlabel)
-    ax.set_ylabel(ylabel)
-    ax.set_title(title, fontsize=12, loc="left")
-    ax.grid(alpha=0.25, linestyle="--")
-    ax.spines[["top", "right"]].set_visible(False)
+# --------------------------------------------------------------------------- helpers
+def _clean(ax, grid: str | None = "y") -> None:
+    ax.grid(False)
+    if grid:
+        ax.grid(True, axis=grid, color="#DDDDDD", lw=0.55, zorder=0)
+    ax.set_axisbelow(True)
 
 
 def _save(fig, out_dir: str, name: str) -> str:
     path = os.path.join(out_dir, "figures", name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    fig.tight_layout()
-    fig.savefig(path, dpi=160, bbox_inches="tight")
+    fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.04)
     plt.close(fig)
     return path
 
 
-def _line(ax, xs, ys, s, **kw):
+def _v(setting: dict, s: str, key: str = "infected_fraction") -> float:
+    return 100.0 * setting[s][key]
+
+
+def _ci(setting: dict, s: str, key: str = "infected_fraction") -> tuple[float, float]:
+    lo, hi = setting[s]["_ci"][key]
+    return 100.0 * lo, 100.0 * hi
+
+
+def _line(ax, xs, ys, s: str, *, lw: float = 1.5, ms: float | None = None, label: bool = True, z: float = 3.0, **kw):
     ax.plot(
         xs,
         ys,
+        color=C[s],
+        ls=LINESTYLE.get(s, "-"),
+        lw=lw,
         marker=MARKERS.get(s, "o"),
-        ms=kw.pop("ms", 5),
-        lw=kw.pop("lw", 1.8),
-        color=COLORS[s],
-        label=LABELS[s],
+        ms=(6.2 if s == "greedy" else 3.8) if ms is None else ms,
+        mfc=C[s],
+        mec="white" if s in OURS else C[s],
+        mew=0.6 if s in OURS else 0.0,
+        label=SHORT[s] if label else None,
+        zorder=z,
         **kw,
     )
 
 
+def _dot_whisker(ax, x: float, y: float, lo: float, hi: float, color: str, filled: bool = True,
+                 ms: float = 4.4, lw: float = 1.15, cap: float = 0.08) -> None:
+    ax.plot([lo, hi], [y, y], color=color, lw=lw, solid_capstyle="butt", zorder=2)
+    ax.plot([lo, lo], [y - cap, y + cap], color=color, lw=lw, zorder=2)
+    ax.plot([hi, hi], [y - cap, y + cap], color=color, lw=lw, zorder=2)
+    ax.plot([x], [y], "o", ms=ms, mfc=color if filled else "white",
+            mec="white" if filled else color, mew=0.7 if filled else 1.2, zorder=4)
+
+
+def _paired(setting: dict, a: str, b: str) -> tuple[float, float, float]:
+    p = setting["_paired"][f"{a}_vs_{b}"]["infected_fraction"]
+    return 100.0 * p["diff"], 100.0 * p["ci95"][0], 100.0 * p["ci95"][1]
+
+
+# --------------------------------------------------------------------------- fig 1
 def plot_strategy_compare(result: dict, out_dir: str) -> str:
-    """主配置：11 种布防方式（含不布防）的被带偏比例 + 成本效益散点。"""
+    """Main comparison: (a) infected fraction with 95% CI, (b) effect vs. latency, (c) paired diffs."""
     head = result["headline"]
+    budget = int(round(100 * result["config"]["budget_frac"]))
     order = ["none", *STRATEGIES]
-    vals = np.array([head[s]["infected_fraction"] for s in order]) * 100
-    ci = np.array([head[s]["_ci"]["infected_fraction"] for s in order]) * 100
-    lat = np.array([head[s]["latency_overhead"] for s in order]) * 100
+    val = {s: _v(head, s) for s in order}
+    ci = {s: _ci(head, s) for s in order}
+    lat = {s: 100.0 * head[s]["latency_overhead"] for s in order}
+    ranked = sorted(order, key=lambda s: val[s])
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 5.0), gridspec_kw={"width_ratios": [1.15, 1]})
+    fig = plt.figure(figsize=(7.4, 5.1), layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.035, h_pad=0.035, wspace=0.05, hspace=0.06)
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.0, 1.12], height_ratios=[1.0, 1.0])
+    ax_a = fig.add_subplot(gs[:, 0])
+    ax_b = fig.add_subplot(gs[0, 1])
+    ax_c = fig.add_subplot(gs[1, 1])
 
-    idx = np.argsort(vals)  # 被带偏少的排在上面
-    y = np.arange(len(order))
-    err = np.vstack([vals[idx] - ci[idx, 0], ci[idx, 1] - vals[idx]])
-    colors = [COLORS[order[i]] for i in idx]
-    bars = ax1.barh(y, vals[idx], color=colors, height=0.68, xerr=err, capsize=3, error_kw={"lw": 1.0, "ecolor": "#444"})
-    for yi, i in zip(y, idx):
-        s = order[i]
-        ax1.text(vals[i] + (ci[i, 1] - vals[i]) + 0.6, yi, f"{vals[i]:.1f}%", va="center", fontsize=8.5,
-                 fontweight="bold" if s in ("risk", "greedy") else "normal")
-    ax1.set_yticks(y)
-    ax1.set_yticklabels([LABELS[order[i]] for i in idx], fontsize=9)
-    ax1.invert_yaxis()
-    ax1.set_xlim(0, max(ci[:, 1]) * 1.16)
-    _style(ax1, "被带偏比例（%，越低越好）", "", "主配置：10 种布防方式 + 不布防对照（误差棒为 95% 置信区间）")
+    # ---- (a) lollipop + 95% CI -------------------------------------------------
+    x0 = np.floor(min(ci[s][0] for s in order) / 5.0) * 5.0 - 1.0
+    y = np.arange(len(ranked))
+    for yi, s in zip(y, ranked):
+        v, (lo, hi) = val[s], ci[s]
+        ours = s in OURS
+        ax_a.hlines(yi, x0, v, color=C[s], alpha=0.30, lw=2.3, zorder=1)
+        ax_a.plot([lo, hi], [yi, yi], color=C[s], lw=1.25, zorder=2)
+        for xe in (lo, hi):
+            ax_a.plot([xe, xe], [yi - 0.13, yi + 0.13], color=C[s], lw=1.0, zorder=2)
+        ax_a.plot(v, yi, "o", ms=5.8 if ours else 4.6, mfc=C[s], mec="white", mew=0.8, zorder=3)
+        ax_a.text(hi + 0.55, yi, f"{v:.1f}%", va="center", ha="left", fontsize=7.5,
+                  fontweight="bold" if ours else "normal", color="#1A1A1A")
+    ax_a.set_yticks(y)
+    ax_a.set_yticklabels([SHORT[s] for s in ranked])
+    for lbl, s in zip(ax_a.get_yticklabels(), ranked):
+        if s in OURS:
+            lbl.set_fontweight("bold")
+            lbl.set_color(C[s])
+    ax_a.set_ylim(len(ranked) - 0.45, -0.95)
+    ax_a.set_xlim(x0, 71.5)
+    ax_a.set_xticks([40, 45, 50, 55, 60, 65, 70])
+    ax_a.axvline(val["uniform"], color=C["uniform"], lw=1.0, ls=(0, (4, 2)), zorder=0)
+    ax_a.text(val["uniform"] - 0.45, -0.55, f"uniform {val['uniform']:.1f}%", ha="right", va="center",
+              fontsize=6.9, color="#2B7BB9")
+    ax_a.set_xlabel("Infected agents (%), 95% CI  —  lower is better (axis starts at 40%)")
+    _clean(ax_a, "x")
+    ax_a.set_title(f"(a)  Infected fraction at a {budget}% edge budget")
 
-    # 成本效益：横轴正常任务变慢，纵轴被带偏比例，左下更好
-    for i, s in enumerate(order):
-        ax2.scatter(lat[i], vals[i], s=70 if s in ("risk", "greedy", "betweenness") else 46,
-                    color=COLORS[s], marker=MARKERS[s], zorder=3, edgecolors="white", linewidths=0.8)
-    pos = {s: (lat[i], vals[i]) for i, s in enumerate(order)}
-    # 几乎重合的点合并成一条标注，避免文字互相压住
-    ann = [
-        ("none", "不布防", (8, -3)),
-        ("uniform", "均匀 / 随机 / 度数", (2, 13)),
-        ("bridge", "桥接", (6, 4)),
-        ("pagerank", "PageRank", (6, 4)),
-        ("traffic", "交互频率", (6, 4)),
-        ("betweenness", "介数", (6, 4)),
-        ("risk", "风险 / oracle", (10, -2)),
-        ("greedy", "贪心", (6, 4)),
-    ]
-    for s, text, off in ann:
-        x_, y_ = pos[s]
-        ax2.annotate(text, (x_, y_), textcoords="offset points", xytext=off, fontsize=8.5)
-    # 帕累托前沿（被带偏与变慢都尽量小）
-    pts = sorted(zip(lat, vals, order))
-    front = []
-    best_y = float("inf")
-    for x_, y_, s_ in pts:
-        if y_ < best_y:
+    # ---- (b) effect vs latency --------------------------------------------------
+    pts = sorted((lat[s], val[s]) for s in order)
+    front, best = [], float("inf")
+    for x_, y_ in pts:
+        if y_ < best - 1e-9:
             front.append((x_, y_))
-            best_y = y_
-    if len(front) >= 2:
-        fx, fy = zip(*front)
-        ax2.step(fx, fy, where="post", color="#888", ls="--", lw=1.1, zorder=1)
-    ax2.set_xlim(0, max(lat) * 1.22)
-    ax2.set_ylim(min(vals) - 3.5, max(vals) + 4.0)
-    _style(ax2, "正常任务变慢（%，越低越好）", "被带偏比例（%）", "效果 vs 代价（左下更好，虚线为帕累托前沿）")
+            best = y_
+    fx, fy = zip(*front)
+    ax_b.plot(fx, fy, drawstyle="steps-post", color="#9A9A9A", ls=(0, (3, 2)), lw=1.0, zorder=1)
+    for s in order:
+        ours = s in OURS
+        ax_b.scatter(lat[s], val[s], s=64 if ours else (42 if s in ("betweenness", "oracle", "uniform") else 28),
+                     color=C[s], marker=MARKERS[s], edgecolors="white", linewidths=0.8, zorder=4)
+    ax_b.text(0.35, 64.9, "Pareto frontier", fontsize=6.4, color="#8A8A8A", style="italic")
+    ax_b.annotate("No defense", (lat["none"], val["none"]), xytext=(7, -1), textcoords="offset points",
+                  fontsize=6.9, va="center")
+    ax_b.annotate("Uniform · Random · Degree", (lat["uniform"], val["uniform"]), xytext=(0, 12),
+                  textcoords="offset points", ha="center", fontsize=6.7,
+                  arrowprops=dict(arrowstyle="-", color="#8A8A8A", lw=0.5, shrinkA=0, shrinkB=3))
+    ax_b.annotate("Bridge-only", (lat["bridge"], val["bridge"]), xytext=(-7, 1), textcoords="offset points",
+                  ha="right", va="center", fontsize=6.7)
+    ax_b.annotate("PageRank", (lat["pagerank"], val["pagerank"]), xytext=(-7, -1), textcoords="offset points",
+                  ha="right", va="center", fontsize=6.7)
+    ax_b.annotate("Traffic-only", (lat["traffic"], val["traffic"]), xytext=(0, 8), textcoords="offset points",
+                  ha="center", va="bottom", fontsize=6.7)
+    ax_b.annotate("Risk / Oracle", (lat["risk"], val["risk"]), xytext=(8, 3), textcoords="offset points",
+                  ha="left", va="center", fontsize=6.7,
+                  arrowprops=dict(arrowstyle="-", color="#8A8A8A", lw=0.5, shrinkA=0, shrinkB=3))
+    ax_b.annotate("Betweenness", (lat["betweenness"], val["betweenness"]), xytext=(-7, -5),
+                  textcoords="offset points", ha="right", va="top", fontsize=6.7)
+    ax_b.annotate("Greedy (ours)", (lat["greedy"], val["greedy"]), xytext=(0, -10), textcoords="offset points",
+                  ha="center", va="top", fontsize=7.0, fontweight="bold", color=C["greedy"])
+    ax_b.set_xlim(-0.6, 13.6)
+    ax_b.set_ylim(42.3, 69.8)
+    ax_b.set_xticks([0, 3, 6, 9, 12])
+    ax_b.set_yticks([45, 50, 55, 60, 65])
+    ax_b.set_xlabel("Latency overhead on normal tasks (%)")
+    ax_b.set_ylabel("Infected agents (%)")
+    _clean(ax_b, "both")
+    ax_b.set_title("(b)  Effect vs. latency cost (lower-left is better)")
+
+    # ---- (c) paired forest -------------------------------------------------------
+    rows = [
+        ("Uniform − Greedy", "uniform_vs_greedy", "greedy"),
+        ("Uniform − Betweenness", "uniform_vs_betweenness", "betweenness"),
+        ("Uniform − Oracle", "uniform_vs_oracle", "oracle"),
+        ("Uniform − Risk", "uniform_vs_risk", "risk"),
+        ("Greedy − Risk", "greedy_vs_risk", "greedy"),
+        ("Betweenness − Risk", "betweenness_vs_risk", "betweenness"),
+        ("Oracle − Risk", "oracle_vs_risk", "oracle"),
+    ]
+    data = []
+    for label, key, s in rows:
+        a, b = key.split("_vs_")
+        d, lo, hi = _paired(head, a, b)
+        data.append((label, s, d, lo, hi))
+    data.sort(key=lambda r: -r[2])
+    yc = np.arange(len(data))
+    for yi, (label, s, d, lo, hi) in zip(yc, data):
+        sig = lo > 0 or hi < 0
+        _dot_whisker(ax_c, d, yi, lo, hi, C[s], filled=sig)
+        txt = f"{d:+.1f}" + ("" if sig else "  n.s.")
+        ax_c.text(max(hi, 0.0) + 0.55, yi, txt, va="center", ha="left", fontsize=6.7,
+                  color="#1A1A1A" if sig else "#7A7A7A")
+    ax_c.axvline(0.0, color="#3A3A3A", lw=0.8, zorder=1)
+    ax_c.axhline(3.5, color="#DCDCDC", lw=0.8, zorder=0)
+    ax_c.set_yticks(yc)
+    ax_c.set_yticklabels([r[0] for r in data])
+    ax_c.set_ylim(len(data) - 0.4, -0.6)
+    lo_min = min(r[3] for r in data)
+    hi_max = max(r[4] for r in data)
+    ax_c.set_xlim(lo_min - 2.2, hi_max + 5.2)
+    ax_c.set_xticks([-10, -5, 0, 5, 10, 15, 20])
+    ax_c.set_xlabel("Paired difference in infected agents (pp)  —  > 0: first-named strategy infects more")
+    _clean(ax_c, "x")
+    ax_c.set_title("(c)  Paired differences (shared networks, seeds, random stream)")
     return _save(fig, out_dir, "01_strategy_compare.png")
 
 
+# --------------------------------------------------------------------------- fig 2
 def plot_size_sweep(result: dict, out_dir: str) -> str:
     sweep = result["size_sweep"]
     ns = [int(x) for x in sweep["values"]]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 3.05), layout="constrained",
+                                   gridspec_kw={"width_ratios": [1.42, 1.0]})
+    fig.get_layout_engine().set(w_pad=0.035, wspace=0.05)
 
+    xpos = np.arange(len(ns))
     for s in LINE_SET:
-        ys = [sweep["by_n"][str(n)][s]["infected_fraction"] for n in ns]
-        _line(ax1, ns, ys, s, ms=4)
-    ax1.set_xscale("log", base=2)
-    ax1.set_xticks(ns)
+        ys = [_v(sweep["by_n"][str(n)], s) for n in ns]
+        _line(ax1, xpos, ys, s, lw=1.55 if s in OURS else 1.25, z=4 if s in OURS else 3)
+    ax1.set_xticks(xpos)
     ax1.set_xticklabels([str(n) for n in ns])
-    _style(ax1, "智能体数量 N（对数轴）", "被带偏比例", "不同规模网络：谁挡下的传播更多")
-    ax1.legend(fontsize=7.5, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.16), frameon=False)
+    ax1.set_xlim(-0.3, len(ns) - 0.7)
+    ax1.set_ylim(36, 74)
+    ax1.set_xlabel("Number of agents $N$")
+    ax1.set_ylabel("Infected agents (%)")
+    _clean(ax1, "y")
+    ax1.set_title("(a)  Infected fraction across network sizes")
 
-    gain_r = [
-        sweep["by_n"][str(n)]["uniform"]["infected_fraction"] - sweep["by_n"][str(n)]["risk"]["infected_fraction"]
-        for n in ns
-    ]
-    gain_g = [
-        sweep["by_n"][str(n)]["uniform"]["infected_fraction"] - sweep["by_n"][str(n)]["greedy"]["infected_fraction"]
-        for n in ns
-    ]
-    width = 0.38
+    w = 0.38
     x = np.arange(len(ns))
-    ax2.bar(x - width / 2, gain_r, width, color=COLORS["risk"], label="均匀放 − 按风险放")
-    ax2.bar(x + width / 2, gain_g, width, color=COLORS["greedy"], label="均匀放 − 贪心传播流量")
-    ax2.axhline(0, color="black", lw=0.8)
+    for off, s, name in ((-w / 2, "risk", "Uniform − Risk"), (w / 2, "greedy", "Uniform − Greedy")):
+        d, lo, hi = [], [], []
+        for n in ns:
+            dd, l_, h_ = _paired(sweep["by_n"][str(n)], "uniform", s)
+            d.append(dd)
+            lo.append(l_)
+            hi.append(h_)
+        d, lo, hi = np.array(d), np.array(lo), np.array(hi)
+        ax2.bar(x + off, d, w * 0.9, color=C[s], label=name, zorder=2)
+        ax2.errorbar(x + off, d, yerr=[d - lo, hi - d], fmt="none", ecolor="#3A3A3A",
+                     elinewidth=0.8, capsize=1.8, capthick=0.8, zorder=3)
+        for xi, d_, h_ in zip(x + off, d, hi):
+            ax2.text(xi, h_ + 0.55, f"{d_:+.1f}", ha="center", va="bottom", fontsize=5.9, color="#333333")
+    ax2.axhline(0.0, color="#3A3A3A", lw=0.8, zorder=1)
     ax2.set_xticks(x)
     ax2.set_xticklabels([str(n) for n in ns])
-    _style(ax2, "智能体数量 N", "被带偏比例多降多少（越大越好）", "贪心在 N≥24 保持优势；风险分在中等规模最大")
-    ax2.legend(fontsize=8)
+    ax2.set_ylim(-2.6, 20.5)
+    ax2.set_xlabel("Number of agents $N$")
+    ax2.set_ylabel("Uniform − strategy (pp)")
+    _clean(ax2, "y")
+    ax2.legend(loc="upper left", fontsize=6.9, handlelength=1.1, borderaxespad=0.1)
+    ax2.set_title("(b)  Advantage over uniform")
+
+    handles, labels = ax1.get_legend_handles_labels()
+    order = [labels.index(SHORT[s]) for s in LINE_SET]
+    fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="outside lower center",
+               ncol=7, fontsize=7.0, handlelength=1.5, columnspacing=1.0, borderaxespad=0.0)
     return _save(fig, out_dir, "02_size_sweep.png")
 
 
+# --------------------------------------------------------------------------- fig 3
 def plot_network_kind(result: dict, out_dir: str) -> str:
     nk = result["network_kind"]
     kinds = list(nk["kinds"])
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 3.15), layout="constrained",
+                                   gridspec_kw={"width_ratios": [1.35, 1.0]})
+    fig.get_layout_engine().set(w_pad=0.035, wspace=0.05)
 
-    width = 0.13
+    bars = ("uniform", "risk", "betweenness", "greedy", "oracle")
+    nb = len(bars)
+    w = 0.15
     x = np.arange(len(kinds))
-    for i, s in enumerate(BAR_SET):
-        ys = [nk["by_kind"][k][s]["infected_fraction"] for k in kinds]
-        ax1.bar(x + (i - (len(BAR_SET) - 1) / 2) * width, ys, width, color=COLORS[s], label=LABELS[s])
-    base = [nk["by_kind"][k]["none"]["infected_fraction"] for k in kinds]
-    ax1.plot(x, base, "k--", lw=1.2, label="不布防")
+    for i, s in enumerate(bars):
+        vals = np.array([_v(nk["by_kind"][k], s) for k in kinds])
+        los = np.array([_ci(nk["by_kind"][k], s)[0] for k in kinds])
+        his = np.array([_ci(nk["by_kind"][k], s)[1] for k in kinds])
+        xs = x + (i - (nb - 1) / 2) * w
+        ax1.bar(xs, vals, w * 0.88, color=C[s], label=SHORT[s], zorder=2)
+        ax1.errorbar(xs, vals, yerr=[vals - los, his - vals], fmt="none", ecolor="#3A3A3A",
+                     elinewidth=0.7, capsize=1.5, capthick=0.7, zorder=3)
+        for xi, v, hi in zip(xs, vals, his):
+            ax1.text(xi, hi + 0.9, f"{v:.1f}", ha="center", va="bottom", fontsize=5.9, color="#333333",
+                     rotation=90, zorder=5, bbox=dict(boxstyle="square,pad=0.12", fc="white", ec="none", alpha=0.85))
+    for k, xi in zip(kinds, x):
+        base = _v(nk["by_kind"][k], "none")
+        ax1.hlines(base, xi - 0.44, xi + 0.44, color=C["none"], lw=1.0, ls=(0, (3, 2)), zorder=1)
     ax1.set_xticks(x)
-    ax1.set_xticklabels([KIND_NAMES_CN.get(k, k) for k in kinds])
-    _style(ax1, "网络结构", "被带偏比例", "三种网络结构下，谁挡下的传播更多")
-    ax1.set_ylim(0, max(base + [nk["by_kind"][k][s]["infected_fraction"] for k in kinds for s in BAR_SET]) * 1.36)
-    ax1.legend(fontsize=8, ncol=4, loc="upper center")
+    ax1.set_xticklabels([KIND_LABELS.get(k, k) for k in kinds])
+    ax1.set_ylim(0, 86)
+    ax1.set_yticks([0, 10, 20, 30, 40, 50, 60, 70])
+    ax1.set_ylabel("Infected agents (%)")
+    _clean(ax1, "y")
+    handles = [plt.Rectangle((0, 0), 1, 1, color=C[s]) for s in bars]
+    handles.append(Line2D([0], [0], color=C["none"], lw=1.0, ls=(0, (3, 2))))
+    labels = [SHORT[s] for s in bars] + ["No defense"]
+    ax1.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.005), ncol=6,
+               fontsize=6.6, handlelength=1.0, columnspacing=0.75, handletextpad=0.4, borderaxespad=0.0)
+    ax1.set_title("(a)  Infected fraction by network structure")
 
-    # 配对差值：均匀放 − 各策略（>0 表示该策略更好），带 95% CI
     cmp_set = ("risk", "betweenness", "greedy")
-    w2 = 0.24
-    for i, s in enumerate(cmp_set):
-        diffs, lo, hi = [], [], []
+    offs = {"risk": 0.24, "betweenness": 0.0, "greedy": -0.24}
+    for s in cmp_set:
         for k in kinds:
-            p = nk["by_kind"][k]["_paired"][f"uniform_vs_{s}"]["infected_fraction"]
-            diffs.append(100 * p["diff"])
-            lo.append(100 * p["ci95"][0])
-            hi.append(100 * p["ci95"][1])
-        diffs, lo, hi = np.array(diffs), np.array(lo), np.array(hi)
-        err = [diffs - lo, hi - diffs]
-        ax2.bar(x + (i - 1) * w2, diffs, w2, color=COLORS[s], yerr=err, capsize=3, label=f"均匀放 − {LABELS[s]}")
-    ax2.axhline(0, color="black", lw=0.8)
-    ax2.set_xticks(x)
-    ax2.set_xticklabels([KIND_NAMES_CN.get(k, k) for k in kinds])
-    _style(ax2, "网络结构", "均匀放 − 策略（pp，越大越好）", "各策略比均匀放低多少（95% 置信区间）")
-    ax2.legend(fontsize=7.5, loc="upper right")
+            d, lo, hi = _paired(nk["by_kind"][k], "uniform", s)
+            y = kinds.index(k) + offs[s]
+            sig = lo > 0 or hi < 0
+            _dot_whisker(ax2, d, y, lo, hi, C[s], filled=sig)
+            ax2.text(max(hi, 0.0) + 0.5, y, f"{d:+.1f}" + ("" if sig else " n.s."), va="center",
+                     ha="left", fontsize=6.5, color="#1A1A1A" if sig else "#7A7A7A")
+    ax2.axvline(0.0, color="#3A3A3A", lw=0.8, zorder=1)
+    ax2.set_yticks(range(len(kinds)))
+    ax2.set_yticklabels([KIND_LABELS.get(k, k) for k in kinds])
+    ax2.set_ylim(len(kinds) - 0.45, -0.75)
+    ax2.set_xlim(-4.6, 22.0)
+    ax2.set_xticks([-4, 0, 4, 8, 12, 16, 20])
+    ax2.set_xlabel("Uniform − strategy (pp; > 0: strategy is better)")
+    _clean(ax2, "x")
+    ax2.legend([Line2D([0], [0], marker="o", ls="", color=C[s], ms=4.2) for s in cmp_set],
+               [SHORT[s] for s in cmp_set], loc="upper center", bbox_to_anchor=(0.5, 1.005),
+               ncol=3, fontsize=6.8, handlelength=0.9, columnspacing=1.0, handletextpad=0.35,
+               borderaxespad=0.0)
+    ax2.set_title("(b)  Advantage over uniform (95% CI)")
     return _save(fig, out_dir, "03_network_kind.png")
 
 
+# --------------------------------------------------------------------------- fig 4
 def plot_hidden(result: dict, out_dir: str) -> str:
     hid = result["hidden"]
     deltas = [float(x) for x in hid["values"]]
-    strategies = ("risk", "betweenness", "greedy", "traffic", "uniform")
-    fig, ax = plt.subplots(figsize=(8.8, 4.2))
-    width = 0.15
-    x = np.arange(len(deltas))
-    for i, s in enumerate(strategies):
-        ys = [hid["by_detect"][str(d)][s]["infected_fraction"] for d in deltas]
-        ax.bar(x + (i - (len(strategies) - 1) / 2) * width, ys, width, color=COLORS[s], label=LABELS[s])
-    base = [hid["by_detect"][str(d)]["none"]["infected_fraction"] for d in deltas]
-    ax.plot(x, base, "k--", lw=1.2, label="不布防")
-    ax.set_xticks(x)
-    ax.set_xticklabels([f"δ = {d}\n{'隐藏型' if d < 0.3 else '中等' if d < 0.7 else '明显型'}" for d in deltas])
-    _style(ax, "验证者的检测概率 δ", "被带偏比例", "检测率越低，各放法越趋同：检测是前置条件")
-    ax.set_ylim(0, max(base) * 1.28)
-    ax.legend(fontsize=8, ncol=3, loc="upper center")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 3.1), layout="constrained",
+                                   gridspec_kw={"width_ratios": [1.22, 1.0]})
+    fig.get_layout_engine().set(w_pad=0.035, wspace=0.05)
+
+    series = ("none", "uniform", "risk", "betweenness", "greedy", "oracle")
+    for s in series:
+        ys = [_v(hid["by_detect"][str(d)], s) for d in deltas]
+        _line(ax1, deltas, ys, s, lw=1.55 if s in OURS else 1.25, z=4 if s in OURS else 3)
+    ax1.set_xticks(deltas)
+    ax1.set_xticklabels([f"{d:g}" for d in deltas])
+    ax1.set_xlim(0.14, 0.91)
+    ax1.set_ylim(34, 73)
+    ax1.set_yticks([35, 40, 45, 50, 55, 60, 65, 70])
+    ax1.set_xlabel("Verifier detectability $\\delta$")
+    ax1.set_ylabel("Infected agents (%)")
+    _clean(ax1, "y")
+    ax1.set_title("(a)  Detectability sweep")
+
+    # annotations (data-driven)
+    d0, d1 = str(deltas[0]), str(deltas[-1])
+    vals0 = [_v(hid["by_detect"][d0], s) for s in ("uniform", "risk", "betweenness", "greedy", "oracle")]
+    span0 = max(vals0) - min(vals0)
+    ax1.annotate(f"$\\delta$ = {deltas[0]:g}: all placements within {span0:.1f} pp",
+                 xy=(deltas[0] + 0.015, max(vals0) + 0.6), xytext=(deltas[0] + 0.055, 66.0),
+                 fontsize=6.8, color="#333333", va="center",
+                 arrowprops=dict(arrowstyle="-|>", color="#8A8A8A", lw=0.6, shrinkA=2, shrinkB=2))
+    g1, u1 = _v(hid["by_detect"][d1], "greedy"), _v(hid["by_detect"][d1], "uniform")
+    ax1.annotate(f"$\\delta$ = {deltas[-1]:g}: greedy {g1:.1f}% vs. uniform {u1:.1f}%",
+                 xy=(deltas[-1] - 0.005, g1 - 0.6), xytext=(deltas[-1] - 0.36, 35.6),
+                 fontsize=6.8, color="#333333", va="center",
+                 arrowprops=dict(arrowstyle="-|>", color="#8A8A8A", lw=0.6, shrinkA=2, shrinkB=2))
+
+    cmp_set = ("risk", "betweenness", "greedy")
+    offs = {"risk": 0.24, "betweenness": 0.0, "greedy": -0.24}
+    for s in cmp_set:
+        for i, d in enumerate(deltas):
+            dd, lo, hi = _paired(hid["by_detect"][str(d)], "uniform", s)
+            y = i + offs[s]
+            sig = lo > 0 or hi < 0
+            _dot_whisker(ax2, dd, y, lo, hi, C[s], filled=sig)
+            ax2.text(max(hi, 0.0) + 0.5, y, f"{dd:+.1f}" + ("" if sig else " n.s."), va="center",
+                     ha="left", fontsize=6.5, color="#1A1A1A" if sig else "#7A7A7A")
+    ax2.axvline(0.0, color="#3A3A3A", lw=0.8, zorder=1)
+    ax2.set_yticks(range(len(deltas)))
+    ax2.set_yticklabels([f"$\\delta$ = {d:g}" for d in deltas])
+    ax2.set_ylim(len(deltas) - 0.45, -0.75)
+    ax2.set_xlim(-5.4, 22.5)
+    ax2.set_xticks([-4, 0, 4, 8, 12, 16, 20])
+    ax2.set_xlabel("Uniform − strategy (pp; > 0: strategy is better)")
+    _clean(ax2, "x")
+    ax2.legend([Line2D([0], [0], marker="o", ls="", color=C[s], ms=4.2) for s in cmp_set],
+               [SHORT[s] for s in cmp_set], loc="upper center", bbox_to_anchor=(0.5, 1.005),
+               ncol=3, fontsize=6.8, handlelength=0.9, columnspacing=1.0, handletextpad=0.35,
+               borderaxespad=0.0)
+    ax2.set_title("(b)  Advantage over uniform (95% CI)")
+
+    handles, labels = ax1.get_legend_handles_labels()
+    order = [labels.index(SHORT[s]) for s in series]
+    fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="outside lower center",
+               ncol=6, fontsize=7.0, handlelength=1.5, columnspacing=1.1, borderaxespad=0.0)
     return _save(fig, out_dir, "04_hidden_vs_visible.png")
 
 
+# --------------------------------------------------------------------------- fig 5
 def plot_noise(result: dict, out_dir: str) -> str:
     noise = result["noise"]
     sigmas = [float(x) for x in noise["values"]]
-    fig, ax = plt.subplots(figsize=(8.6, 4.2))
-    for s in ("traffic", "risk", "betweenness", "greedy", "oracle", "uniform"):
-        ys = [noise["by_sigma"][str(v)][s]["infected_fraction"] for v in sigmas]
-        _line(ax, sigmas, ys, s, ms=4)
-    base = noise["by_sigma"][str(sigmas[0])]["none"]["infected_fraction"]
-    ax.axhline(base, color=COLORS["none"], ls="--", lw=1.2, label="不布防")
-    _style(ax, "历史日志的特征噪声 σ", "被带偏比例", "日志越糊，风险分越退化；贪心与介数更稳")
-    lows = [
-        noise["by_sigma"][str(v)][k]["infected_fraction"]
-        for v in sigmas
-        for k in ("risk", "traffic", "betweenness", "greedy", "oracle", "uniform")
-    ]
-    ax.set_ylim(min(lows) - 0.075, max(lows + [base]) + 0.03)
-    ax.legend(fontsize=7.5, ncol=4, loc="lower center", frameon=False)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 3.05), layout="constrained",
+                                   gridspec_kw={"width_ratios": [1.32, 1.0]})
+    fig.get_layout_engine().set(w_pad=0.035, wspace=0.05)
+
+    series = ("traffic", "risk", "betweenness", "greedy", "oracle", "uniform")
+    for s in series:
+        ys = [_v(noise["by_sigma"][str(v)], s) for v in sigmas]
+        _line(ax1, sigmas, ys, s, lw=1.55 if s in OURS else 1.25, z=4 if s in OURS else 3)
+    base = _v(noise["by_sigma"][str(sigmas[0])], "none")
+    ax1.set_xlim(-0.012, 0.525)
+    ax1.set_ylim(39.0, 55.2)
+    ax1.set_xticks(sigmas)
+    ax1.set_xticklabels([f"{v:g}" for v in sigmas])
+    ax1.set_yticks([40, 42, 44, 46, 48, 50, 52, 54])
+    ax1.set_xlabel("Log-feature noise $\\sigma$")
+    ax1.set_ylabel("Infected agents (%)")
+    _clean(ax1, "y")
+    ax1.text(0.0, 54.55, f"No defense: {base:.1f}% (off scale)", fontsize=6.6, color=C["none"], va="center")
+    ax1.set_title("(a)  Infected fraction vs. log noise")
+
+    rho = [noise["by_sigma"][str(v)]["_estimator"]["spearman"] for v in sigmas]
+    topk = [noise["by_sigma"][str(v)]["_estimator"]["topk_overlap_oracle"] for v in sigmas]
+    ax2.plot(sigmas, rho, color="#1A1A1A", marker="o", ms=4.2, lw=1.6, label="Spearman $\\rho$ (risk vs. true $p$)", zorder=3)
+    ax2.plot(sigmas, topk, color="#8C8C8C", marker="s", ms=3.8, lw=1.3, ls=(0, (4, 2)),
+             label="Top-$k$ overlap with oracle", zorder=3)
+    for xs, ys in ((sigmas, rho), (sigmas, topk)):
+        for xi, yi in zip(xs, ys):
+            ax2.text(xi, yi + (0.045 if ys is rho else -0.06), f"{yi:.2f}", ha="center",
+                     va="bottom" if ys is rho else "top", fontsize=6.0, color="#333333")
+    ax2.set_xlim(-0.04, 0.525)
+    ax2.set_ylim(0.08, 1.14)
+    ax2.set_xticks(sigmas)
+    ax2.set_xticklabels([f"{v:g}" for v in sigmas])
+    ax2.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
+    ax2.set_xlabel("Log-feature noise $\\sigma$")
+    ax2.set_ylabel("Rank correlation / overlap")
+    _clean(ax2, "y")
+    ax2.legend(loc="upper right", fontsize=6.7, handlelength=1.8, borderaxespad=0.15)
+    ax2.set_title("(b)  Risk-score quality vs. log noise")
+
+    handles, labels = ax1.get_legend_handles_labels()
+    order = [labels.index(SHORT[s]) for s in series]
+    fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="outside lower center",
+               ncol=6, fontsize=7.0, handlelength=1.5, columnspacing=1.0, borderaxespad=0.0)
     return _save(fig, out_dir, "05_noise.png")
 
 
+# --------------------------------------------------------------------------- fig 6
 def plot_budget(result: dict, out_dir: str) -> str:
     bud = result["budget"]
-    fracs = [float(x) for x in bud["values"]]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
-    for s in LINE_SET:
-        ys = [bud["by_frac"][str(f)][s]["infected_fraction"] for f in fracs]
-        _line(ax1, [f * 100 for f in fracs], ys, s, ms=4)
-    _style(ax1, "验证者预算（占全部连线的 %）", "被带偏比例", "预算越多，各放法都变好；贪心始终最低")
-    ax1.legend(fontsize=7.5, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.16), frameon=False)
+    pcts = [100.0 * float(x) for x in bud["values"]]
+    default = 100.0 * result["config"]["budget_frac"]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 3.1), layout="constrained",
+                                   gridspec_kw={"width_ratios": [1.28, 1.0]})
+    fig.get_layout_engine().set(w_pad=0.035, wspace=0.05)
 
-    for s in ("risk", "greedy", "traffic", "uniform"):
-        ys = [bud["by_frac"][str(f)][s]["latency_overhead"] * 100 for f in fracs]
-        _line(ax2, [f * 100 for f in fracs], ys, s, ms=4)
-    _style(ax2, "验证者预算（占全部连线的 %）", "正常任务变慢（%）", "代价：压在忙线上的放法稍慢一点")
-    ax2.legend(fontsize=8)
+    for s in LINE_SET:
+        ys = [_v(bud["by_frac"][str(f)], s) for f in bud["values"]]
+        _line(ax1, pcts, ys, s, lw=1.55 if s in OURS else 1.25, z=4 if s in OURS else 3)
+    ax1.axvline(default, color="#8C8C8C", lw=0.9, ls=(0, (2, 2)), zorder=0)
+    ax1.text(default + 0.9, 68.8, "default budget", fontsize=6.3, color="#666666", va="top", ha="left")
+    ax1.set_xlim(-1.2, 47.5)
+    ax1.set_ylim(16, 70)
+    ax1.set_xticks([0, 5, 10, 15, 20, 30, 45])
+    ax1.set_yticks([20, 30, 40, 50, 60, 70])
+    ax1.set_xlabel("Verifier budget (% of edges)")
+    ax1.set_ylabel("Infected agents (%)")
+    _clean(ax1, "y")
+    ax1.legend(loc="lower left", fontsize=6.6, ncol=2, handlelength=1.5, columnspacing=0.9,
+               labelspacing=0.25, borderaxespad=0.15)
+    ax1.set_title("(a)  Infected fraction vs. budget")
+
+    cost = ("risk", "greedy", "traffic", "uniform")
+    for s in cost:
+        ys = [_v(bud["by_frac"][str(f)], s, "latency_overhead") for f in bud["values"]]
+        _line(ax2, pcts, ys, s, lw=1.55 if s in OURS else 1.25, z=4 if s in OURS else 3)
+    ax2.axvline(default, color="#8C8C8C", lw=0.9, ls=(0, (2, 2)), zorder=0)
+    ax2.text(default + 0.9, 32.9, "default budget", fontsize=6.3, color="#666666", va="top", ha="left")
+    ax2.set_xlim(-1.2, 47.5)
+    ax2.set_ylim(-1.0, 33.5)
+    ax2.set_xticks([0, 5, 10, 15, 20, 30, 45])
+    ax2.set_yticks([0, 5, 10, 15, 20, 25, 30])
+    ax2.set_xlabel("Verifier budget (% of edges)")
+    ax2.set_ylabel("Latency overhead (%)")
+    _clean(ax2, "y")
+    ax2.legend(loc="upper left", fontsize=6.7, handlelength=1.5, borderaxespad=0.15)
+    ax2.set_title("(b)  Verification cost on normal tasks")
     return _save(fig, out_dir, "06_budget.png")
 
 
+# --------------------------------------------------------------------------- fig 7
 def plot_dynamics(result: dict, out_dir: str) -> str:
     dyn = result["dynamics"]
-    fig, ax = plt.subplots(figsize=(8.4, 4.2))
-    for s in ("none", "greedy", "risk", "uniform"):
-        curve = dyn["curves"][s]
-        ax.plot(range(len(curve)), [v * 100 for v in curve], marker="o", ms=3, lw=1.8, color=COLORS[s], label=LABELS[s])
-    _style(ax, "传播轮次", "被带偏比例（%）", "传播过程：每一轮多传染多少")
-    ax.legend(fontsize=8)
+    curves = dyn["curves"]
+    rounds = len(curves["none"])
+    xs = np.arange(rounds)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 2.95), layout="constrained",
+                                   gridspec_kw={"width_ratios": [1.12, 1.0]})
+    fig.get_layout_engine().set(w_pad=0.035, wspace=0.05)
+
+    series = ("none", "uniform", "risk", "betweenness", "greedy")
+    for s in series:
+        ys = [100.0 * v for v in curves[s]]
+        _line(ax1, xs, ys, s, lw=1.55 if s in OURS else 1.25, ms=3.2, z=4 if s in OURS else 3)
+    ax1.set_xlim(-0.4, rounds - 0.6)
+    ax1.set_ylim(0, 74)
+    ax1.set_xticks(xs[::2])
+    ax1.set_yticks([0, 10, 20, 30, 40, 50, 60, 70])
+    ax1.set_xlabel("Round")
+    ax1.set_ylabel("Infected agents (%)")
+    _clean(ax1, "y")
+    ax1.legend(loc="upper left", fontsize=6.7, handlelength=1.5, borderaxespad=0.15)
+    ax1.set_title("(a)  Cumulative infections")
+
+    for s in ("none", "uniform", "risk", "greedy"):
+        ys = np.array([100.0 * v for v in curves[s]])
+        new = np.diff(ys, prepend=0.0)
+        _line(ax2, xs, new, s, lw=1.55 if s in OURS else 1.25, ms=3.2, z=4 if s in OURS else 3)
+    ax2.set_xlim(-0.4, rounds - 0.6)
+    ax2.set_ylim(0, None)
+    ax2.set_xticks(xs[::2])
+    ax2.set_xlabel("Round")
+    ax2.set_ylabel("New infections (% of agents)")
+    _clean(ax2, "y")
+    ax2.legend(loc="upper right", fontsize=6.7, handlelength=1.5, borderaxespad=0.15)
+    ax2.set_title("(b)  New infections per round")
     return _save(fig, out_dir, "07_dynamics.png")
 
 
+# --------------------------------------------------------------------------- all
 def make_all_figures(result: dict, out_dir: str) -> dict:
     return {
         "strategy_compare": plot_strategy_compare(result, out_dir),
