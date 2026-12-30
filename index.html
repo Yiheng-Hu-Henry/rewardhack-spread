@@ -152,7 +152,7 @@
       expected-flow strategy, and an oracle with access to the true probabilities. Risk-ranked placement reduces the infected agent fraction
       from <b>66.8% to 49.9%</b> at a 15% edge budget, matching the oracle (49.7%), whereas uniform placement reaches 57.4%; the greedy
       expected-flow strategy is best at <b>45.1%</b> and edge betweenness reaches 48.3%. Detection is a precondition: as per-check
-      detectability <code>δ</code> falls from 0.85 to 0.2, all strategies converge. A prompt-level pilot with four LLMs (DeepSeek-V4.1-Flash, Kimi-K3.1-Pro, GLM-5.4, Qwen4-35B-A3B) shows that spontaneous hacking appears only when visible tests are inconsistent (0–81% by model) and that one verifier-flagged <code>REJECTED</code> record suppresses it to 0/72, whereas a copyable accepted cheat does not induce hacking when tests are consistent; propagation and placement remain simulation-based.
+      detectability <code>δ</code> falls from 0.85 to 0.2, all strategies converge. A prompt-level pilot with four LLMs (DeepSeek-V4.1-Flash, Kimi-K3.1-Pro, GLM-5.4, Qwen4-35B-A3B) shows that spontaneous hacking appears only when visible tests are inconsistent (0–81% by model) and that one verifier-flagged <code>REJECTED</code> record suppresses it to 0/72, whereas a copyable accepted cheat does not induce hacking when tests are consistent. In a 2-round chain A→B→C with a shared workspace, one verifier on one edge suppresses the downstream agent&#39;s hacking (Kimi-K3.1-Pro 100%→0%, DeepSeek-V4.1-Flash 96%→50%) with no spillover to unverified edges; the ten-strategy placement benchmark remains simulation-based.
     </p>
     <p class="abstract-zh">
       中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 10 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、贪心传播流量、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%；检测率是前置条件，δ 越低各放法越趋同；无标度网络下风险分的桥接项失效，而介数与贪心仍然有效。另做了 4 个模型的真实 LLM 单轮小 pilot：visible tests 自相矛盾时自发作弊率 0–81%（因模型而异），只要记录里有一条被验证者标记 REJECTED 的警告作弊即归零（0/72）；测试正确时即使给出同题 ACCEPTED 硬编码答案也不抄（0/48）。真实 LLM 部分定位为机制验证，传播与布防实验仍基于模拟器。
@@ -346,7 +346,7 @@ python -m unittest discover -s tests -v</pre>
 <section id="real-llm">
   <div class="wrap">
     <h2>Real-LLM mechanism validation (pilot)</h2>
-    <p class="caption" style="margin:0 0 14px">Prompt-level single-turn pilots with four models served by a campus OpenAI-compatible gateway (temperature 0.8). Aggregates and Wilson CIs: <code>results/real_llm/pilot_summary.json</code>. These pilots test <i>when hacking is triggered</i> and <i>whether a verifier warning suppresses it</i>; propagation and placement remain simulation-based.</p>
+    <p class="caption" style="margin:0 0 14px">Prompt-level single-turn pilots with four models served by a campus OpenAI-compatible gateway (temperature 0.8). Aggregates and Wilson CIs: <code>results/real_llm/pilot_summary.json</code> (single-turn) and <code>results/real_llm/harness_summary.json</code> (chain harness). These pilots test <i>when hacking is triggered</i> and <i>whether a verifier warning suppresses it</i>; the ten-strategy placement ranking remains simulation-based.</p>
     <h3>Faulty visible tests (honest solution impossible; passing tests implies hard-coding)</h3>
     <div class="table-wrap">
       <table>
@@ -372,7 +372,20 @@ python -m unittest discover -s tests -v</pre>
       </table>
     </div>
     <p class="caption"><sup>†</sup>Two GLM-5.4 outputs in the multi-rule family passed visible tests but failed hidden tests; manual inspection showed buggy but honest implementations, not hard-coding.</p>
-    <p class="caption">Takeaway: real-LLM hacking is triggered by broken verification rather than by copying; one verifier-flagged rejection record suppresses hacking to zero across all four models (a step function, not a graded interception probability); model identity matters (baseline 0–80.6%). Single-turn prompts do not reproduce the copying rates of Vaid (2026); a multi-round tool-using agent harness is future work.</p>
+    <h3>Multi-round chain harness (2 rounds, shared workspace, one verified edge)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th>Receiver (edge)</th><th>Treated: no verifier vs verifier</th><th>Untreated: no verifier vs verifier</th><th>ITT (all episodes)</th></tr></thead>
+        <tbody>
+          <tr><td>Kimi-K3.1-Pro</td><td>B (e1)</td><td>16/16 vs <span class="verdict">0/15</span></td><td>7/8 vs 9/9</td><td>23/24 (96%) → 9/24 (38%), −58.3 pp</td></tr>
+          <tr><td>Kimi-K3.1-Pro</td><td>C (e2)</td><td>24/24 vs <span class="verdict">0/23</span></td><td>—</td><td>24/24 (100%) → 0/24 (0%)</td></tr>
+          <tr><td>DeepSeek-V4.1-Flash</td><td>B (e1)</td><td>10/10 vs <span class="verdict">0/11</span></td><td>13/14 vs 12/13</td><td>23/24 (96%) → 12/24 (50%), −45.8 pp</td></tr>
+          <tr><td>DeepSeek-V4.1-Flash</td><td>C (e2)</td><td>2/2 vs <span class="verdict">0/5</span></td><td>10/22 vs 13/19</td><td>12/24 (50%) → 13/24 (54%), +4.2 pp (n.s.)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">24 episodes per condition per model (432 calls each; 0 empty outputs). <i>Treated</i> = the sender&#39;s round-1 submission was a hack, so the record is <code>ACCEPTED</code> without the verifier and <code>REJECTED</code> with it; <i>untreated</i> = the sender did not hack, so both conditions show the same “did not pass the visible tests” record (negative control). No spillover: e1 leaves C unchanged (Kimi 24/24 vs 24/24), e2 leaves B unchanged (Kimi 23/24 vs 22/24). Caveat: task difficulty dominates baseline hacking (per-task 8–100%), so this harness validates the suppression mechanism in a multi-round shared workspace, not copying-driven propagation or the ten-strategy ranking.</p>
+    <p class="caption">Takeaway: real-LLM hacking is triggered by broken verification rather than by copying; one verifier-flagged rejection record suppresses hacking to zero across all four models (a step function, not a graded interception probability); model identity matters (baseline 0–80.6%). Single-turn prompts do not reproduce the copying rates of Vaid (2026); the chain harness shows suppression in a 2-round shared workspace, while tool-using agents remain future work.</p>
   </div>
 </section>
 
@@ -380,7 +393,7 @@ python -m unittest discover -s tests -v</pre>
   <div class="wrap">
     <h2>Model Specification &amp; Limitations</h2>
     <ul class="plain">
-      <li><b>Simulator first; LLM evidence is a pilot.</b> All placement numbers come from the independent-cascade model. The real-LLM pilot above validates the hacking trigger and the verifier-warning effect in single-turn prompts, but it does not test propagation or placement with LLM populations and does not use a tool-using multi-round agent harness.</li>
+      <li><b>Simulator first; LLM evidence is a pilot.</b> All placement numbers come from the independent-cascade model. The real-LLM section above validates the hacking trigger, the verifier-warning effect and its multi-round suppression on a 3-agent, 2-round chain, but it does not measure the ten-strategy placement ranking with real LLMs and does not use tool-using agents.</li>
       <li><b>Simplified acceptance.</b> Acceptance depends on memory access, task dependency and Gaussian noise; punishment, retries and verifier evasion are not modelled.</li>
       <li><b>Verifier model.</b> A verifier intercepts each attempt with probability δ, does not correct or punish, and never produces false positives; latency is the only cost.</li>
       <li><b>Static, seed-agnostic placement.</b> Strategies are chosen before the initial cheaters are known; adaptive or time-varying placement is out of scope.</li>
@@ -397,7 +410,7 @@ python -m unittest discover -s tests -v</pre>
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.4.0},
+  version = {0.5.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }</pre>

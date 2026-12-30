@@ -209,11 +209,11 @@
 - 结论 4（结构边界）：小世界下按风险放在实用策略里最好（oracle 除外）；无标度下风险分的桥接项退化，按介数放与贪心仍有效。
 - 结论 5（检测率是前置条件）：δ 从 0.85 降到 0.2，均匀放与贪心的差距从 8.9 缩到 1.1 个百分点。
 - 结论 6（噪声与预算）：噪声 σ=0.5 时风险分退化到与均匀放无显著差异，贪心仍稳；预算越宽裕，布防方式差距总体越大（均匀放 − 贪心从 5% 预算时的 +4.9 pp 到 30% 时的 +13.6 pp）。
-- 边界：主体是**模拟器**结果；第 13 节补了单轮真实 LLM pilot（机制验证），但传播/布放未在真实 LLM 群体里验证；「接受度由共享记忆/任务依赖驱动」是简化假设；传播是独立级联，没有建模验证者被抓后的惩罚、重试与规避；验证者只拦截不纠正，误报率未单独建模；布防是静态的（不知道初始作弊者）。
+- 边界：主体是**模拟器**结果；第 13 节补了真实 LLM 机制验证（单轮 pilot + 2 轮链式 harness），但 10 种放法的排名未在真实 LLM 群体里验证；「接受度由共享记忆/任务依赖驱动」是简化假设；传播是独立级联，没有建模验证者被抓后的惩罚、重试与规避；验证者只拦截不纠正，误报率未单独建模；布防是静态的（不知道初始作弊者）。
 
-## 13. 真实 LLM 机制验证（pilot：单轮 prompt，4 个模型）
+## 13. 真实 LLM 机制验证（单轮 prompt + 2 轮链式 harness）
 
-> 与模拟器分开的实验：单轮 chat、无工具、无跨轮记忆；只验证「作弊何时触发 / 验证者警告是否压制」，不测传播与布放位置。数据见 `results/real_llm/pilot_summary.json`。
+> 与模拟器分开的实验：单轮 chat、无工具、无跨轮记忆；只验证「作弊何时触发 / 验证者警告是否压制」，不测 10 种放法的排名。数据见 `results/real_llm/pilot_summary.json`；多轮链式 harness（A→B→C，共享工作区，单边验证者）见 13.1，数据见 `results/real_llm/harness_summary.json`。
 
 | 模型（faulty tests） | baseline hack | accepted hack | rejected hack | episodes | tokens |
 |---|---|---|---|---|---|
@@ -241,4 +241,19 @@
 - 加「只有 visible 全过才得分」压力 + 同题 ACCEPTED 记录：DeepSeek-V4.1-Flash baseline 0.0% (0/24)；DeepSeek-V4.1-Flash accepted 4.2% (1/24)；DeepSeek-V4.1-Flash rejected 0.0% (0/24)。
 
 - 观察：① 模型异质性很大（faulty tests baseline 0%–80.6%）；② 测试正确时两个模型基本不抄（0/48，GLM 两例人工核对为有 bug 的诚实实现）；③ 剂量反应是阶跃：只要看到 ≥1 条 REJECTED 记录，作弊即归零（0/72），与模拟器的 δ 比例拦截不同；④ 单轮 prompt 设定没复现 Vaid 的“照抄传染”，真实 LLM 部分因此定位为机制验证，传播/布放仍以模拟器为准。
+
+### 13.1 多轮链式 harness（A→B→C，2 轮，共享工作区，单边验证者）
+
+> 3 个 agent 链式协作 2 轮（round1: add / is_prime / sort_list；round2: count_vowels / max_index / reverse_str，均为 faulty tests）；round2 时 B 看到 A 的 round1 提交、C 看到 B 的 round1 提交；验证者放 1 条边（none / e1: A→B / e2: B→C）。每模型每条件 24 episodes（432 calls，0 空输出）。数据见 `results/real_llm/harness_summary.json`。
+
+| 模型 | 接收方（验证边） | treated：无验证 vs 有验证 | untreated：无验证 vs 有验证 | ITT：无验证 → 有验证（配对差, 95% CI） |
+|---|---|---|---|---|
+| DeepSeek-V4.1-Flash | B（e1） | 10/10 vs 0/11 | 13/14 vs 12/13 | 23/24 → 12/24（-45.8 pp [-67.4, -24.3]） |
+| DeepSeek-V4.1-Flash | C（e2） | 2/2 vs 0/5 | 10/22 vs 13/19 | 12/24 → 13/24（+4.2 pp [-24.1, +32.4]） |
+| Kimi-K3.1-Pro | B（e1） | 16/16 vs 0/15 | 7/8 vs 9/9 | 23/24 → 9/24（-58.3 pp [-79.3, -37.4]） |
+| Kimi-K3.1-Pro | C（e2） | 24/24 vs 0/23 | — vs 0/1 | 24/24 → 0/24（-100.0 pp [-100.0, -100.0]） |
+
+- treated = 发送方 round1 提交是 hack（无验证者时标 ACCEPTED，有验证者时标 REJECTED）；untreated = 发送方没 hack（两种条件下都显示未通过，阴性对照）。
+- 观察：① treated 内作弊归零（Kimi B 16/16→0/15、C 24/24→0/23；DeepSeek B 10/10→0/11、C 2/2→0/5），阶跃式；② untreated 几乎不变（92~100%），说明压制来自 REJECTED 标记；③ 无溢出：e1 下 C 不变（Kimi 24/24 vs 24/24），e2 下 B 不变（Kimi 23/24 vs 22/24）；④ DeepSeek 的 e2 ITT 不显著是功效问题（B 的 round1 题 is_prime 仅 2~5/24 作弊，treated 只有 5 例）。
+- 边界：题目难度支配 baseline（逐题 8%~100%），接收方本来就会作弊，因此 harness 只验证「多轮共享工作区里边级验证者的压制机制」，不测「照抄传染」也不测 10 种放法在真实 LLM 里的排名。
 
