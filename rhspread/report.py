@@ -86,14 +86,8 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     est = head["_estimator"]
 
     best_s = min(STRATS, key=lambda s: h[s]["infected_fraction"])
-    best_gain_n = max(
-        ns,
-        key=lambda n: sweep["by_n"][str(n)]["uniform"]["infected_fraction"] - sweep["by_n"][str(n)]["risk"]["infected_fraction"],
-    )
-    gain_best = (
-        sweep["by_n"][str(best_gain_n)]["uniform"]["infected_fraction"]
-        - sweep["by_n"][str(best_gain_n)]["risk"]["infected_fraction"]
-    )
+    best_gain_n = max(ns, key=lambda n: _pair(sweep["by_n"][str(n)], "uniform_vs_risk")["diff"])
+    gain_best = _pair(sweep["by_n"][str(best_gain_n)], "uniform_vs_risk")["diff"]
     p_ug = _pair(head, "uniform_vs_greedy")
     p_ur = _pair(head, "uniform_vs_risk")
     p_ub = _pair(head, "uniform_vs_betweenness")
@@ -242,12 +236,13 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     gmax = noise["by_sigma"][str(noise["values"][-1])]["greedy"]["infected_fraction"]
     b_sig = [kd for kd in kinds if _sig(_pair(nk["by_kind"][kd], "uniform_vs_betweenness"))]
 
+    ss_vals = [h[s]["infected_fraction"] for s in ("traffic", "pagerank", "degree", "bridge")]
     h_rows = [
         [
             "H1 同等预算下，传播感知的布防（风险分 / 贪心 / 介数）比均匀放、随机放、单信号启发式挡下更多传播",
             f"均匀放 {_pct(h['uniform']['infected_fraction'])}、随机放 {_pct(h['random']['infected_fraction'])}；"
             f"贪心 {_pct(h['greedy']['infected_fraction'])}、介数 {_pct(h['betweenness']['infected_fraction'])}、"
-            f"风险分 {_pct(h['risk']['infected_fraction'])}；单信号 52.4%~57.5%",
+            f"风险分 {_pct(h['risk']['infected_fraction'])}；单信号 {_pct(min(ss_vals))}~{_pct(max(ss_vals))}",
             "支持" if len(n_sig) == 3 else "部分支持",
         ],
         [
@@ -306,19 +301,24 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         v = sweep["by_n"][str(n)]
         rows.append(
             [str(n), *(_pct(v[s]["infected_fraction"]) for s in STRATS),
-             f"{100 * (v['uniform']['infected_fraction'] - v['risk']['infected_fraction']):+.1f} pp",
-             f"{100 * (v['uniform']['infected_fraction'] - v['greedy']['infected_fraction']):+.1f} pp"]
+             _pp(_pair(v, "uniform_vs_risk")["diff"]),
+             _pp(_pair(v, "uniform_vs_greedy")["diff"])]
         )
     L.append(
         _table(["N", *(NAMES[s] for s in STRATS), "均匀放 − 风险放", "均匀放 − 贪心"], rows) + "\n"
     )
+    p_tail = [_pair(sweep["by_n"][str(n)], "uniform_vs_risk")["diff"] for n in ns[-2:]]
+    n_start = min(sig_greedy_ns) if sig_greedy_ns else 24
+    n8_vals = [sweep["by_n"][str(ns[0])][s]["infected_fraction"] for s in STRATS if s != "none"]
+    n8_min, n8_max = min(n8_vals), max(n8_vals)
     L.append(
-        f"- 按风险放的优势在 **N≈{best_gain_n}** 时最大（比均匀放低 {100 * gain_best:.1f} 个百分点），"
-        "小网络边数过少各策略差异有限，大网络中均匀放也能摊到关键位置，差距收窄到 2~3 个百分点。\n"
-        f"- 贪心传播流量从 N=24 起稳定领先：比均匀放低 "
-        + "、".join(f"{100 * (sweep['by_n'][str(n)]['uniform']['infected_fraction'] - sweep['by_n'][str(n)]['greedy']['infected_fraction']):.1f}" for n in ns if n >= 24)
-        + " 个百分点（N=24~256）。\n"
-        "- N=8 时边太少，所有布防方式都在 63%~67% 之间，差异不到 3 个百分点。\n"
+        f"- 按风险放的优势在 **N≈{best_gain_n}** 时最大（比均匀放低 {100 * gain_best:.1f} 个百分点）；"
+        f"小网络边数过少各策略差异有限，大网络中均匀放也能摊到关键位置，N={ns[-2]}、{ns[-1]} 时收窄到 "
+        f"{100 * p_tail[0]:.1f} / {100 * p_tail[1]:.1f} 个百分点。\n"
+        f"- 贪心传播流量从 N={n_start} 起稳定领先：比均匀放低 "
+        + "、".join(f"{100 * _pair(sweep['by_n'][str(n)], 'uniform_vs_greedy')['diff']:.1f}" for n in ns if n >= n_start)
+        + f" 个百分点（N={n_start}~{ns[-1]}）。\n"
+        f"- N={ns[0]} 时边太少，所有布防方式都在 {_pct(n8_min)}~{_pct(n8_max)} 之间，最大差 {100 * (n8_max - n8_min):.1f} 个百分点。\n"
     )
 
     # ------------------------------------------------------------------ 7
@@ -356,7 +356,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     for d in hid["values"]:
         v = hid["by_detect"][str(d)]
         rows.append([f"δ = {d}", *(_pct(v[s]["infected_fraction"]) for s in STRATS),
-                     f"{100 * (v['uniform']['infected_fraction'] - v['greedy']['infected_fraction']):+.1f} pp"])
+                     _pp(_pair(v, "uniform_vs_greedy")["diff"])])
     L.append(_table(["检测概率", *(NAMES[s] for s in STRATS), "均匀放 − 贪心"], rows) + "\n")
     L.append(
         f"- 检测率越低，所有布防方式越趋同：δ={hid['values'][0]} 时均匀放与贪心只差 {100 * gap_d0:.1f} 个百分点"
@@ -400,14 +400,22 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         + "\n"
     )
     b_lo = bud["by_frac"][str(bud["values"][1])]
+    b_mid = bud["by_frac"][str(bud["values"][-2])]
     b_hi = bud["by_frac"][str(bud["values"][-1])]
+    p_b_lo = _pair(b_lo, "uniform_vs_greedy")
+    p_b_mid = _pair(b_mid, "uniform_vs_greedy")
+    p_b_hi = _pair(b_hi, "uniform_vs_greedy")
     L.append(
-        f"- 预算很小时（{100 * float(bud['values'][1]):.0f}%）布防方式差距最大：均匀放 {_pct(b_lo['uniform']['infected_fraction'])}，"
+        f"- 预算越宽裕，布防方式之间的差距总体越大：均匀放 − 贪心从 {100 * float(bud['values'][1]):.0f}% 预算时的 {_pp(p_b_lo['diff'])}"
+        f"（95% CI {_pct_ci(p_b_lo)}）扩大到 {100 * float(bud['values'][-2]):.0f}% 时的 {_pp(p_b_mid['diff'])}、"
+        f"{100 * float(bud['values'][-1]):.0f}% 时的 {_pp(p_b_hi['diff'])}。\n"
+        f"- 预算很紧（{100 * float(bud['values'][1]):.0f}%）时差距虽小但仍显著：均匀放 {_pct(b_lo['uniform']['infected_fraction'])}，"
         f"贪心 {_pct(b_lo['greedy']['infected_fraction'])}、按风险放 {_pct(b_lo['risk']['infected_fraction'])}；"
         f"预算 {100 * float(bud['values'][-1]):.0f}% 时贪心 {_pct(b_hi['greedy']['infected_fraction'])}、oracle {_pct(b_hi['oracle']['infected_fraction'])}、"
         f"按风险放 {_pct(b_hi['risk']['infected_fraction'])}、均匀放 {_pct(b_hi['uniform']['infected_fraction'])}。\n"
-        "- 代价：按风险放与贪心压在高交互的线上，正常任务变慢略高于均匀放（如 45% 预算时 28.9% / 27.0% vs 22.5%）；"
-        "强基线里按介数放变慢最少（主配置 6.9%）。\n"
+        f"- 代价：按风险放与贪心压在高交互的线上，正常任务变慢略高于均匀放（如 {100 * float(bud['values'][-1]):.0f}% 预算时 "
+        f"{_pct(b_hi['risk']['latency_overhead'])} / {_pct(b_hi['greedy']['latency_overhead'])} vs {_pct(b_hi['uniform']['latency_overhead'])}）；"
+        f"强基线里按介数放变慢最少（主配置 {_pct(h['betweenness']['latency_overhead'])}）。\n"
     )
 
     # ------------------------------------------------------------------ 11
@@ -430,15 +438,18 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     L.append(
         f"- 结论 1（布防方式决定成败）：同样多的验证者，最差的布防（只看桥接 {_pct(h['bridge']['infected_fraction'])}）与最好的"
         f"（{NAMES[best_s]} {_pct(h[best_s]['infected_fraction'])}）相差 {100 * (h['bridge']['infected_fraction'] - h[best_s]['infected_fraction']):.1f} 个百分点；"
-        f"朴素放法（均匀 {_pct(h['uniform']['infected_fraction'])}、随机 {_pct(h['random']['infected_fraction'])}）只能挡住约 10 个百分点。\n"
+        f"朴素放法（均匀 {_pct(h['uniform']['infected_fraction'])}、随机 {_pct(h['random']['infected_fraction'])}）只能挡住约 "
+        f"{100 * (h['none']['infected_fraction'] - h['uniform']['infected_fraction']):.1f}~{100 * (h['none']['infected_fraction'] - h['random']['infected_fraction']):.1f} 个百分点。\n"
         f"- 结论 2（传播感知与结构感知有效）：贪心传播流量 {_pct(h['greedy']['infected_fraction'])}、按介数放 {_pct(h['betweenness']['infected_fraction'])}、"
         f"按风险放 {_pct(h['risk']['infected_fraction'])} 都显著优于均匀放；单信号启发式（交互频率、PageRank、度数、桥接）都不够。\n"
         f"- 结论 3（贪心最强，风险分是轻量近似）：贪心比按风险放低 {100 * -p_gr['diff']:.1f} 个百分点（95% CI {_pct_ci(p_gr)}），"
         f"而按风险放与 oracle 只差 {100 * (h['risk']['infected_fraction'] - h['oracle']['infected_fraction']):.1f} 个百分点"
         "——前者赢在目标函数（直接估计传播流量），后者赢在零模拟、可解释。\n"
-        "- 结论 4（结构边界）：小世界下按风险放最好；无标度下风险分的桥接项退化，按介数放与贪心仍有效。\n"
+        "- 结论 4（结构边界）：小世界下按风险放在实用策略里最好（oracle 除外）；无标度下风险分的桥接项退化，按介数放与贪心仍有效。\n"
         f"- 结论 5（检测率是前置条件）：δ 从 {hid['values'][-1]} 降到 {hid['values'][0]}，均匀放与贪心的差距从 {100 * gap_d1:.1f} 缩到 {100 * gap_d0:.1f} 个百分点。\n"
-        f"- 结论 6（噪声与预算）：噪声 σ={noise['values'][-1]} 时风险分退化到与均匀放无显著差异，贪心仍稳；预算越紧，布防方式差距越大。\n"
+        f"- 结论 6（噪声与预算）：噪声 σ={noise['values'][-1]} 时风险分退化到与均匀放无显著差异，贪心仍稳；"
+        f"预算越宽裕，布防方式差距总体越大（均匀放 − 贪心从 {100 * float(bud['values'][1]):.0f}% 预算时的 {_pp(p_b_lo['diff'])} 到 "
+        f"{100 * float(bud['values'][-2]):.0f}% 时的 {_pp(p_b_mid['diff'])}）。\n"
         "- 边界：这是**模拟器**结果，不是真实大模型实测；「接受度由共享记忆/任务依赖驱动」是简化假设；"
         "传播是独立级联，没有建模验证者被抓后的惩罚、重试与规避；验证者只拦截不纠正，误报率未单独建模；"
         "布防是静态的（不知道初始作弊者）。\n"
