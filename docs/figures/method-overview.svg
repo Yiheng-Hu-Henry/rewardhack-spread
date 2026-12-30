@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" lang="zh-CN" aria-labelledby="rs-overview-title rs-overview-desc">
   <title id="rs-overview-title">同样多的验证者，放对位置少带偏 7.5 个百分点</title>
-  <desc id="rs-overview-desc">48 个智能体的小团体网络，验证者预算占 15% 的连线（29 条），检测概率 0.6，120 次配对模拟。不布防时 66.8% 的智能体被带偏；均匀放 57.4%，随机放 56.7%，按风险放 49.9%，接近真实概率上界 49.7%。</desc>
+  <desc id="rs-overview-desc">48 个智能体的小团体网络，验证者预算占 15% 的连线（29 条），检测概率 0.6，120 次配对模拟，比较 10 种布防方式。不布防时 66.8% 的智能体被带偏；均匀放 57.4%，随机放 56.7%，按风险放 49.9%（oracle 49.7%），按介数放 48.3%，贪心传播流量最低 45.1%。</desc>
   <defs>
     <marker id="rs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M0 0 10 5 0 10Z" fill="#335873"/>
@@ -28,13 +28,13 @@
     <text x="52" y="292" font-size="13.5" fill="#4F5A57">　　　× 必经程度（桥边加权）</text>
     <text x="292" y="216" font-size="12.5" fill="#7A8480" text-anchor="end" data-text-role="aux">只用历史日志</text>
 
-    <!-- 第 3 步：三种放法 -->
+    <!-- 第 3 步：十种放法 -->
     <rect id="rs-place" data-node="true" x="336" y="184" width="270" height="116" rx="12" fill="#FFFEFA" stroke="#D8D9D1"/>
     <rect x="352" y="198" width="92" height="26" rx="13" fill="#FBEEDD" stroke="#EBC9A0"/>
     <text x="398" y="216" font-size="13" font-weight="600" text-anchor="middle" fill="#8A4B12">第 3 步</text>
     <text x="352" y="250" font-size="16" font-weight="600">同样 29 个验证者，只换位置</text>
-    <text x="352" y="273" font-size="13.5" fill="#4F5A57">按风险放 / 均匀放 / 随机放</text>
-    <text x="352" y="292" font-size="13.5" fill="#4F5A57">按交互频率放（消融）/ 真实上界</text>
+    <text x="352" y="273" font-size="13.5" fill="#4F5A57">按风险 / 按介数 / 贪心 / 均匀 / 随机</text>
+    <text x="352" y="292" font-size="12.5" fill="#4F5A57">按度数 / PageRank / 桥接 / 频率 / oracle</text>
 
     <!-- 第 4 步：跑传播，看被带偏比例 -->
     <rect id="rs-result" data-node="true" x="636" y="184" width="288" height="116" rx="12" fill="#EAF3ED" stroke="#C4DCCE"/>
@@ -71,12 +71,12 @@
     <text x="662" y="390" font-size="13" fill="#46574F">被带偏比例</text>
     <text x="906" y="398" font-size="32" font-weight="700" fill="#255F4D" text-anchor="end" data-text-role="key">49.9%</text>
     <text x="662" y="422" font-size="13" fill="#46574F">比均匀放少带偏 7.5 个百分点</text>
-    <text x="662" y="444" font-size="13" fill="#46574F">真实上界 49.7% · 变慢 9.9%</text>
+    <text x="662" y="444" font-size="13" fill="#46574F">贪心 45.1% 最低 · oracle 49.7%</text>
 
     <!-- 底部结论条 -->
     <rect id="rs-bottom" data-node="true" x="36" y="468" width="888" height="40" rx="10" fill="#FFFEFA" stroke="#D8D9D1"/>
     <text x="56" y="494" font-size="15" font-weight="700" fill="#255F4D">同样预算，位置决定成败</text>
-    <text x="240" y="494" font-size="14.5" fill="#4F5A57">优势在中等规模（N≈24~48）最大；漏洞越隐蔽，放哪的差别越小</text>
+    <text x="240" y="494" font-size="14.5" fill="#4F5A57">贪心 45.1% 最低；检测率是前置条件，越隐蔽各放法越趋同</text>
     <text x="906" y="494" font-size="13" fill="#7A8480" text-anchor="end" data-text-role="aux">模拟器结果，非真实大模型实测</text>
   </g>
 </svg>

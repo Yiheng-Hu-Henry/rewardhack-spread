@@ -17,7 +17,12 @@ from rhspread.metrics import (
 )
 from rhspread.network import FEATURE_WEIGHTS, Network, build_network, neighbour_imitation_rate
 from rhspread.placement import (
+    STRATEGIES,
     bridge_score,
+    cascade_usage,
+    degree_scores,
+    edge_betweenness,
+    pagerank_scores,
     place,
     place_random,
     place_risk,
@@ -127,11 +132,44 @@ class TestPlacement(unittest.TestCase):
     def test_every_strategy_respects_budget(self):
         k = 12
         risk = risk_scores(self.net, 0.15, self.rng)
-        for s in ("risk", "uniform", "random", "traffic", "oracle"):
+        for s in STRATEGIES:
             mask = place(self.net, s, k, risk, np.random.default_rng(1))
             self.assertEqual(mask.dtype, bool)
             self.assertEqual(mask.shape, (self.net.m,))
             self.assertEqual(int(mask.sum()), k, s)
+
+    def test_structural_scores_are_finite_and_nonnegative(self):
+        for fn in (degree_scores, edge_betweenness, pagerank_scores):
+            sc = fn(self.net)
+            self.assertEqual(sc.shape, (self.net.m,))
+            self.assertTrue(np.all(np.isfinite(sc)))
+            self.assertTrue(np.all(sc >= 0))
+
+    def test_edge_betweenness_on_chain(self):
+        edges = np.array([[0, 1], [1, 2]])
+        net = Network(
+            n=3,
+            edges=edges,
+            freq=np.array([0.5, 0.5]),
+            mem=np.array([0.5, 0.5]),
+            dep=np.array([0.5, 0.5]),
+            accepted=np.array([True, True]),
+            p=np.array([0.5, 0.5]),
+        )
+        np.testing.assert_allclose(edge_betweenness(net), [2.0, 2.0])
+
+    def test_greedy_usage_counts_transmissions(self):
+        usage = cascade_usage(self.net, self.net.p, np.random.default_rng(0), runs=20)
+        self.assertEqual(usage.shape, (self.net.m,))
+        self.assertTrue(np.all(usage >= 0))
+        self.assertGreater(usage.sum(), 0)
+
+    def test_bridge_only_strategy_prefers_bridges(self):
+        k = 8
+        mask = place(self.net, "bridge", k, np.zeros(self.net.m), np.random.default_rng(0))
+        self.assertEqual(int(mask.sum()), k)
+        b = bridge_score(self.net)
+        self.assertGreaterEqual(b[mask].min(), np.sort(b)[-k] - 1e-12)
 
     def test_zero_and_full_budget(self):
         risk = np.zeros(self.net.m)
@@ -226,13 +264,16 @@ class TestExperiments(unittest.TestCase):
 
     def test_paired_setting_orders_strategies(self):
         r = run_setting(n=32, budget_frac=0.15, detect_prob=0.6, sigma=0.15, reps=25, seed=99)
-        self.assertAlmostEqual(r["risk"]["n_verifiers"], r["uniform"]["n_verifiers"])
-        self.assertAlmostEqual(r["risk"]["n_verifiers"], r["random"]["n_verifiers"])
+        for s in ("risk", "uniform", "random", "betweenness", "greedy"):
+            self.assertAlmostEqual(r["risk"]["n_verifiers"], r[s]["n_verifiers"])
         # 同一批网络下，按风险放应好于不布防，且不差于随机放
         self.assertLess(r["risk"]["infected_fraction"], r["none"]["infected_fraction"])
         self.assertLessEqual(r["risk"]["infected_fraction"], r["random"]["infected_fraction"] + 0.02)
         # 上界不应比按风险放差太多
         self.assertLessEqual(r["oracle"]["infected_fraction"], r["risk"]["infected_fraction"] + 0.02)
+        for key in ("uniform_vs_greedy", "betweenness_vs_risk", "greedy_vs_risk", "uniform_vs_betweenness"):
+            self.assertIn(key, r["_paired"])
+            self.assertEqual(r["_paired"][key]["infected_fraction"]["n"], 25)
 
     def test_deterministic_given_seed(self):
         a = run_setting(n=16, budget_frac=0.15, detect_prob=0.6, sigma=0.1, reps=5, seed=5, strategies=("risk",))

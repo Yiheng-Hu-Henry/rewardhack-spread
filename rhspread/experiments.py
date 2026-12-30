@@ -39,9 +39,21 @@ HIDDEN_VALUES = (0.2, 0.5, 0.85)
 NOISE_VALUES = (0.0, 0.1, 0.2, 0.3, 0.5)
 BUDGET_VALUES = (0.0, 0.05, 0.10, 0.15, 0.20, 0.30, 0.45)
 
-_KEYS = ("infected_fraction", "cheating_task_ratio", "blocked_share", "blocked_vs_none", "latency_overhead", "n_verifiers")
+_KEYS = (
+    "infected_fraction",
+    "cheating_task_ratio",
+    "blocked_share",
+    "blocked_vs_none",
+    "latency_overhead",
+    "n_verifiers",
+    "rounds",
+)
 _PAIRED_METRICS = ("infected_fraction", "cheating_task_ratio")
-PAIRS = (("uniform", "risk"), ("random", "risk"), ("traffic", "risk"), ("none", "risk"), ("uniform", "oracle"))
+# 每种策略都与按风险放配对比较；另加均匀放 vs 风险/介数/贪心/oracle、不布防 vs 风险
+PAIRS = (
+    tuple((s, "risk") for s in STRATEGIES if s != "risk")
+    + (("none", "risk"), ("uniform", "oracle"), ("uniform", "betweenness"), ("uniform", "greedy"))
+)
 
 
 def _mean(rows: list[dict]) -> dict:
@@ -298,7 +310,7 @@ def run_all(
         reps=reps,
         seed=seed + 25001,
         avg_deg=avg_deg,
-        strategies=("risk", "uniform", "random"),
+        strategies=("risk", "uniform", "random", "betweenness", "greedy"),
         keep_curves=True,
     )
     curves = dyn.pop("_curves")

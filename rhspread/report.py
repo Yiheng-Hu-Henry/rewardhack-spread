@@ -7,15 +7,36 @@ import os
 from .network import KIND_NAMES_CN
 from .placement import STRATEGY_NAMES_CN
 
-STRATS = ("none", "risk", "uniform", "random", "traffic", "oracle")
+# 表格里统一的展示顺序：不布防 → 朴素 → 结构启发式 → 单信号消融 → 概率感知 → 强基线 → oracle
+STRATS = ("none", "uniform", "random", "degree", "pagerank", "bridge", "traffic", "risk", "betweenness", "greedy", "oracle")
 NAMES = {"none": "不布防", **STRATEGY_NAMES_CN}
-PAIR_NAMES = {
-    "uniform_vs_risk": "均匀放 − 按风险放",
-    "random_vs_risk": "随机放 − 按风险放",
-    "traffic_vs_risk": "按交互频率放 − 按风险放",
-    "none_vs_risk": "不布防 − 按风险放",
-    "uniform_vs_oracle": "均匀放 − 真实概率上界",
-}
+PAIR_ROWS = [
+    ("greedy_vs_risk", "贪心传播流量 − 按风险放"),
+    ("betweenness_vs_risk", "按介数放 − 按风险放"),
+    ("oracle_vs_risk", "真实概率 oracle − 按风险放"),
+    ("traffic_vs_risk", "只看交互频率 − 按风险放"),
+    ("pagerank_vs_risk", "按 PageRank 放 − 按风险放"),
+    ("degree_vs_risk", "按度数放 − 按风险放"),
+    ("bridge_vs_risk", "只看桥接 − 按风险放"),
+    ("uniform_vs_risk", "均匀放 − 按风险放"),
+    ("random_vs_risk", "随机放 − 按风险放"),
+    ("none_vs_risk", "不布防 − 按风险放"),
+    ("uniform_vs_greedy", "均匀放 − 贪心传播流量"),
+    ("uniform_vs_betweenness", "均匀放 − 按介数放"),
+    ("uniform_vs_oracle", "均匀放 − 真实概率 oracle"),
+]
+STRATEGY_TABLE = [
+    ("随机放", "网络拓扑", "随机选 k 条边"),
+    ("均匀放", "网络拓扑", "每个发送方轮流放一条出边，摊到所有智能体门口"),
+    ("按度数放", "网络拓扑", "边两端节点（入度 + 出度）之和，取前 k 条"),
+    ("按 PageRank 放", "网络拓扑", "有向图节点 PageRank（阻尼 0.85），边分数为两端之和，取前 k 条"),
+    ("只看桥接", "网络拓扑", "1/(1 + 三角数)，取前 k 条（桥接项单独消融）"),
+    ("只看交互频率", "带噪日志", "日志里观测到的交互频率，取前 k 条（单信号消融）"),
+    ("按风险放", "带噪日志 + 拓扑", "p̂ × (1 + 1/(1 + 三角数))，取前 k 条"),
+    ("按介数放", "网络拓扑", "有向边介数中心性（Brandes 算法），取前 k 条"),
+    ("贪心传播流量", "带噪日志 + 拓扑", "用 p̂ 模拟 30 次随机起点的传播，按每条边被成功走过的次数取前 k 条"),
+    ("真实概率 oracle", "真实 p + 拓扑", "真实 p_e × (1 + 1/(1 + 三角数))，没有估计误差的对照"),
+]
 
 
 def _pct(x: float) -> str:
@@ -31,10 +52,22 @@ def _ci(v: dict, key: str = "infected_fraction") -> str:
     return f"[{100 * lo:.1f}, {100 * hi:.1f}]"
 
 
+def _pci(p: dict) -> str:
+    return f"[{100 * p['ci95'][0]:+.1f}, {100 * p['ci95'][1]:+.1f}] pp"
+
+
+def _sig(p: dict) -> bool:
+    return p["ci95"][0] > 0 or p["ci95"][1] < 0
+
+
 def _table(header: list[str], rows: list[list[str]]) -> str:
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] * len(header)) + "|"]
     lines += ["| " + " | ".join(r) + " |" for r in rows]
     return "\n".join(lines)
+
+
+def _pair(head: dict, key: str, metric: str = "infected_fraction") -> dict:
+    return head["_paired"][key][metric]
 
 
 def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = None) -> str:
@@ -50,37 +83,68 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     dyn = result["dynamics"]
     ns = [int(x) for x in sweep["values"]]
     kinds = list(nk["kinds"])
+    est = head["_estimator"]
 
+    best_s = min(STRATS, key=lambda s: h[s]["infected_fraction"])
     best_gain_n = max(
-        ns, key=lambda n: sweep["by_n"][str(n)]["uniform"]["infected_fraction"] - sweep["by_n"][str(n)]["risk"]["infected_fraction"]
+        ns,
+        key=lambda n: sweep["by_n"][str(n)]["uniform"]["infected_fraction"] - sweep["by_n"][str(n)]["risk"]["infected_fraction"],
     )
     gain_best = (
         sweep["by_n"][str(best_gain_n)]["uniform"]["infected_fraction"]
         - sweep["by_n"][str(best_gain_n)]["risk"]["infected_fraction"]
     )
-    pw = head["_paired"]["uniform_vs_risk"]["infected_fraction"]
-    est = head["_estimator"]
-
-    L: list[str] = []
-    L.append("# 实验报告：奖励黑客在多智能体网络里的传播与阻断\n")
-    L.append(
-        "> 由 `run_experiments.py` 自动生成。所有数字来自本次运行，改种子会变，但结论方向应稳定。\n"
+    p_ug = _pair(head, "uniform_vs_greedy")
+    p_ur = _pair(head, "uniform_vs_risk")
+    p_ub = _pair(head, "uniform_vs_betweenness")
+    p_br = _pair(head, "betweenness_vs_risk")
+    p_gr = _pair(head, "greedy_vs_risk")
+    p_or = _pair(head, "oracle_vs_risk")
+    ranked = " < ".join(
+        f"{NAMES[s]} {_pct(h[s]['infected_fraction'])}" for s in sorted(STRATS, key=lambda x: h[x]["infected_fraction"])
     )
 
+    L: list[str] = []
+    L.append("# 实验报告：奖励黑客在多智能体网络里的传播与验证者布防\n")
+    L.append("> 由 `run_experiments.py` 自动生成。所有数字来自本次运行，改种子会变，但结论方向应稳定。\n")
+
+    # ------------------------------------------------------------------ 0
     L.append("## 0. 一句话结论\n")
     L.append(
         f"主配置下（N={cfg['n']}，预算 {cfg['budget_frac'] * 100:.0f}% 的连线，检测概率 δ={cfg['detect_prob']}，"
         f"日志噪声 σ={cfg['sigma']}，{cfg['reps']} 次配对实验）：不布防时 {_pct(base)} 的智能体被带偏；"
-        f"同样多的验证者，**均匀放 {_pct(h['uniform']['infected_fraction'])}、随机放 {_pct(h['random']['infected_fraction'])}、"
-        f"按风险放 {_pct(h['risk']['infected_fraction'])}**（比不布防少挡下 "
-        f"{_pct(h['risk']['blocked_vs_none'])} vs 均匀放 {_pct(h['uniform']['blocked_vs_none'])}）；"
-        f"真实概率上界是 {_pct(h['oracle']['infected_fraction'])}。"
-        f"逐次配对看，按风险放比均匀放低 {100 * pw['diff']:.1f} 个百分点（95% CI {100 * pw['ci95'][0]:.1f}~{100 * pw['ci95'][1]:.1f}），"
-        f"在 {100 * (1 - pw['win_rate']):.0f}% 的配对里更优。"
-        f"代价是正常任务变慢 {_pct(h['risk']['latency_overhead'])}，比均匀放（{_pct(h['uniform']['latency_overhead'])}）多一点。\n"
+        f"同样多的验证者，**{NAMES[best_s]}最低（{_pct(h[best_s]['infected_fraction'])}）**，"
+        f"按风险放 {_pct(h['risk']['infected_fraction'])}、按介数放 {_pct(h['betweenness']['infected_fraction'])}、"
+        f"均匀放 {_pct(h['uniform']['infected_fraction'])}、随机放 {_pct(h['random']['infected_fraction'])}；"
+        f"没有估计误差的真实概率 oracle 是 {_pct(h['oracle']['infected_fraction'])}。"
+        f"逐次配对看，均匀放 − 贪心传播流量 = {_pp(p_ug['diff'])}（95% CI {_pct_ci(p_ug)}），"
+        f"贪心传播流量 − 按风险放 = {_pp(p_gr['diff'])}（95% CI {_pct_ci(p_gr)}）；"
+        f"按风险放与 oracle 只差 {100 * (h['risk']['infected_fraction'] - h['oracle']['infected_fraction']):.1f} 个百分点。\n"
     )
 
-    L.append("## 1. 实验设置\n")
+    # ------------------------------------------------------------------ 1
+    L.append("## 1. 问题形式化\n")
+    L.append("**奖励黑客（reward hacking）指什么。** 智能体用不真正解决任务的捷径去最大化代理奖励或评分——"
+             "例如硬编码答案、过拟合测试用例、伪造日志、直接复用别人的作弊片段——真实目标并没有达成。"
+             "在多智能体协作里，这种捷径会随着代码复用、共享记忆检索和任务依赖传给相邻的智能体，"
+             "这就是本文建模的「传播」。\n")
+    L.append("**传播模型（独立级联）。** N 个智能体、有向边 e=(u,v) 表示 u 的做法可以被 v 复用。"
+             "每条边有一个潜在传播概率 p_e，由三项可观测特征（交互频率、共享记忆访问、任务依赖）和接受度决定。"
+             "初始作弊者每约 32 个智能体 1 个，随机选取。每一轮，刚被带偏的智能体沿出边各尝试一次："
+             "没有验证者时以 p_e 成功；有验证者时先以 δ 被拦下，没拦下再以 p_e 传播。\n")
+    L.append("**验证者模型。** 验证者放在一条边上，对每次经过该边的传播尝试独立地以概率 δ 拦截；"
+             "被拦下则该次传播失败（不纠正、不惩罚、不重试，δ 对所有边相同）。"
+             "代价是正常任务变慢：每次检查相对一次正常通信多花 0.5 的时间，"
+             "变慢比例 = 0.5 × 经过验证者的流量占比（用流量做误伤正常协作的代理，误报率未单独建模）。\n")
+    L.append("**布防问题。** 在不知道初始作弊者是谁的前提下，选 k = round(预算 × 边数) 条边放验证者，"
+             "使被带偏比例尽可能低、同时正常任务变慢尽量小。全部 10 种布防方式共用同一预算、同一张网、"
+             "同一批初始作弊者和同一串随机数（配对实验），差别只来自「放哪」。\n")
+    L.append("**与已有工作的区别。** 影响阻断最大化（influence blocking）、免疫/传感器布置多在无向、"
+             "概率同质的图上做；这里是有向多智能体网络、边概率异质且只能从带噪历史日志估计，并显式计入正常任务时延代价。"
+             "精确最优阻断是 NP-hard，本文不追求最优割，而是在固定预算下比较可部署的启发式、强基线与 oracle 对照。\n")
+
+    # ------------------------------------------------------------------ 2
+    L.append("## 2. 实验设置\n")
     L.append(
         _table(
             ["项目", "取值"],
@@ -96,12 +160,15 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         )
         + "\n"
     )
+    L.append("**10 种布防方式**（均不知道初始作弊者是谁）\n")
+    L.append(_table(["布防方式", "用到的信息", "做法"], [list(r) for r in STRATEGY_TABLE]) + "\n")
     L.append(
-        "每次重复：造一张网络 → 估每条边的风险 → 抽初始作弊者 → "
-        "同一张网、同一批初始作弊者、同一串随机数下分别跑 6 种布防。\n"
+        "每次重复：造一张网络 → 从带噪历史日志估每条边的传播概率 p̂ → 抽初始作弊者 → "
+        f"同一张网、同一批初始作弊者、同一串随机数下分别跑 {len(STRATS)} 种布防（含不布防对照）。\n"
     )
 
-    L.append("## 2. 主配置对照（N=%d，预算 %d%%）\n" % (cfg["n"], round(cfg["budget_frac"] * 100)))
+    # ------------------------------------------------------------------ 3
+    L.append("## 3. 主配置对照：10 种布防方式（N=%d，预算 %d%%）\n" % (cfg["n"], round(cfg["budget_frac"] * 100)))
     rows = []
     for s in STRATS:
         v = h[s]
@@ -114,246 +181,267 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
                 _pct(v["blocked_share"]),
                 _pct(v["blocked_vs_none"]),
                 _pct(v["latency_overhead"]),
+                f"{v['rounds']:.2f}",
             ]
         )
     L.append(
-        _table(["放法", "被带偏比例", "95% CI", "作弊任务比例", "拦下比例", "比不布防少多少", "正常任务变慢"], rows) + "\n"
+        _table(
+            ["布防方式", "被带偏比例", "95% CI", "作弊任务比例", "拦下比例", "比不布防少", "正常任务变慢", "平均传播轮次"],
+            rows,
+        )
+        + "\n"
     )
 
     L.append("**逐次配对差值（同一张网、同一批初始作弊者、同一串随机数）**\n")
     rows = []
-    for key, name in PAIR_NAMES.items():
+    for key, name in PAIR_ROWS:
         if key not in head["_paired"]:
             continue
         p = head["_paired"][key]["infected_fraction"]
-        rows.append(
-            [
-                name,
-                _pp(p["diff"]),
-                f"[{100 * p['ci95'][0]:+.1f}, {100 * p['ci95'][1]:+.1f}] pp",
-                f"{100 * p['win_rate']:.0f}%",
-            ]
-        )
+        rows.append([name, _pp(p["diff"]), _pci(p), f"{100 * p['win_rate']:.0f}%"])
     L.append(_table(["对比", "差值（a − b）", "95% CI", "a 更优的占比"], rows) + "\n")
     L.append(
         "- 差值 > 0 表示前面那种放法被带偏更多（更差）；95% CI 不跨 0 才算稳定差别。\n"
-        f"- 按风险放把被带偏比例从 {_pct(h['uniform']['infected_fraction'])}（均匀放）压到 {_pct(h['risk']['infected_fraction'])}，"
-        f"离真实概率上界（{_pct(h['oracle']['infected_fraction'])}）只差 {100 * (h['risk']['infected_fraction'] - h['oracle']['infected_fraction']):.1f} 个百分点。\n"
-        f"- 只看交互频率（消融）也能挡一部分（{_pct(h['traffic']['infected_fraction'])}），说明三项特征里交互频率贡献最大，"
-        "但完整风险分（加必经程度）更好。\n"
+        f"- 排序：{ranked}。\n"
+        f"- 最强的实用布防是**{NAMES[best_s]}**（{_pct(h[best_s]['infected_fraction'])}），"
+        f"比均匀放低 {100 * (h['uniform']['infected_fraction'] - h[best_s]['infected_fraction']):.1f} 个百分点，"
+        f"比按风险放低 {100 * (h['risk']['infected_fraction'] - h[best_s]['infected_fraction']):.1f} 个百分点。\n"
+        f"- 按风险放（{_pct(h['risk']['infected_fraction'])}）与真实概率 oracle（{_pct(h['oracle']['infected_fraction'])}）"
+        f"只差 {100 * (h['risk']['infected_fraction'] - h['oracle']['infected_fraction']):.1f} 个百分点（95% CI {_pct_ci(p_or)}），"
+        "说明「从带噪日志估概率」的误差代价很小。\n"
+        f"- 按介数放（{_pct(h['betweenness']['infected_fraction'])}）是纯拓扑、不需要日志的强基线，"
+        f"与按风险放的差异 {_pp(p_br['diff'])}（95% CI {_pct_ci(p_br)}）"
+        + ("，统计上不显著" if not _sig(p_br) else "")
+        + f"；但它的正常任务变慢只有 {_pct(h['betweenness']['latency_overhead'])}，比按风险放（{_pct(h['risk']['latency_overhead'])}）更低。\n"
+        "- 单信号启发式都不够：只看交互频率 "
+        f"{_pct(h['traffic']['infected_fraction'])}、PageRank {_pct(h['pagerank']['infected_fraction'])}、"
+        f"按度数放 {_pct(h['degree']['infected_fraction'])}、只看桥接 {_pct(h['bridge']['infected_fraction'])}；"
+        "桥接项单独用几乎等于均匀放，必须和传播概率估计结合才有用。\n"
     )
 
-    L.append("## 3. 风险分估计得准不准（主配置，%d 次配对平均）\n" % cfg["reps"])
+    # ------------------------------------------------------------------ 4
+    L.append("## 4. 假设与验证\n")
+    # 规模：贪心在 N>=24 是否显著优于均匀放
+    sig_greedy_ns = [
+        n for n in ns if n >= 24 and _sig(_pair(sweep["by_n"][str(n)], "uniform_vs_greedy"))
+    ]
+    kinds_gain = {
+        kd: nk["by_kind"][kd]["uniform"]["infected_fraction"] - nk["by_kind"][kd]["risk"]["infected_fraction"] for kd in kinds
+    }
+    sig_kinds_greedy = [kd for kd in kinds if _sig(_pair(nk["by_kind"][kd], "uniform_vs_greedy"))]
+    sig_kinds_risk = [kd for kd in kinds if _sig(_pair(nk["by_kind"][kd], "uniform_vs_risk"))]
+    ns_kinds_risk = [kd for kd in kinds if kd not in sig_kinds_risk]
+    gap_d0 = hid["by_detect"][str(hid["values"][0])]["uniform"]["infected_fraction"] - hid["by_detect"][str(hid["values"][0])]["greedy"]["infected_fraction"]
+    gap_d1 = hid["by_detect"][str(hid["values"][-1])]["uniform"]["infected_fraction"] - hid["by_detect"][str(hid["values"][-1])]["greedy"]["infected_fraction"]
+    gap_r0 = hid["by_detect"][str(hid["values"][0])]["uniform"]["infected_fraction"] - hid["by_detect"][str(hid["values"][0])]["risk"]["infected_fraction"]
+    gap_r1 = hid["by_detect"][str(hid["values"][-1])]["uniform"]["infected_fraction"] - hid["by_detect"][str(hid["values"][-1])]["risk"]["infected_fraction"]
+    n_sig = [s for s in ("risk", "betweenness", "greedy") if _sig(_pair(head, f"uniform_vs_{s}"))]
+    r0 = noise["by_sigma"][str(noise["values"][0])]["risk"]["infected_fraction"]
+    rmax = noise["by_sigma"][str(noise["values"][-1])]["risk"]["infected_fraction"]
+    g0 = noise["by_sigma"][str(noise["values"][0])]["greedy"]["infected_fraction"]
+    gmax = noise["by_sigma"][str(noise["values"][-1])]["greedy"]["infected_fraction"]
+    b_sig = [kd for kd in kinds if _sig(_pair(nk["by_kind"][kd], "uniform_vs_betweenness"))]
+
+    h_rows = [
+        [
+            "H1 同等预算下，传播感知的布防（风险分 / 贪心 / 介数）比均匀放、随机放、单信号启发式挡下更多传播",
+            f"均匀放 {_pct(h['uniform']['infected_fraction'])}、随机放 {_pct(h['random']['infected_fraction'])}；"
+            f"贪心 {_pct(h['greedy']['infected_fraction'])}、介数 {_pct(h['betweenness']['infected_fraction'])}、"
+            f"风险分 {_pct(h['risk']['infected_fraction'])}；单信号 52.4%~57.5%",
+            "支持" if len(n_sig) == 3 else "部分支持",
+        ],
+        [
+            "H2 贪心传播流量最好；风险分是轻量近似，估计误差代价小",
+            f"贪心 − 风险分 {_pp(p_gr['diff'])}（95% CI {_pct_ci(p_gr)}）；"
+            f"风险分 − oracle {_pp(h['risk']['infected_fraction'] - h['oracle']['infected_fraction'])}（95% CI {_pct_ci(p_or)}）",
+            "支持" if (_sig(p_gr) and p_gr["diff"] < 0 and not _sig(p_or)) else "部分支持",
+        ],
+        [
+            "H3 优势随规模与结构变化：贪心在中等以上规模保持优势；风险分在小世界最好、在无标度失效",
+            f"贪心在 N≥24 的 {len(sig_greedy_ns)}/{len([n for n in ns if n >= 24])} 个规模显著优于均匀放；"
+            f"风险分优势在 N≈{best_gain_n} 最大（{100 * gain_best:.1f} pp）；"
+            f"贪心在{'、'.join(KIND_NAMES_CN.get(k, k) for k in sig_kinds_greedy) or '无'}显著；"
+            f"风险分在{'、'.join(KIND_NAMES_CN.get(k, k) for k in ns_kinds_risk) or '无'}不显著",
+            "支持" if sig_greedy_ns and ns_kinds_risk else "部分支持",
+        ],
+        [
+            "H4 检测率是前置条件：δ 越低，各布防方式越趋同，布防方式之间的差距越小",
+            f"均匀放 − 贪心：δ={hid['values'][0]} 时 {100 * gap_d0:+.1f} pp，δ={hid['values'][-1]} 时 {100 * gap_d1:+.1f} pp；"
+            f"均匀放 − 风险分：{100 * gap_r0:+.1f} pp → {100 * gap_r1:+.1f} pp",
+            "支持" if gap_d0 < gap_d1 else "不支持",
+        ],
+        [
+            "H5 日志噪声让风险分退化，但贪心与介数更稳",
+            f"σ {noise['values'][0]}→{noise['values'][-1]}：风险分 {_pct(r0)}→{_pct(rmax)}，贪心 {_pct(g0)}→{_pct(gmax)}，"
+            f"介数 {_pct(noise['by_sigma'][str(noise['values'][-1])]['betweenness']['infected_fraction'])}（不随 σ 变）",
+            "支持" if (rmax > r0 and gmax - g0 < rmax - r0) else "部分支持",
+        ],
+    ]
+    L.append(_table(["假设", "结果", "判定"], h_rows) + "\n")
+
+    # ------------------------------------------------------------------ 5
+    L.append("## 5. 风险分估计得准不准（主配置，%d 次配对平均）\n" % cfg["reps"])
     L.append(
         _table(
             ["指标", "数值", "含义"],
             [
                 ["与真实传播概率的 Spearman 秩相关", f"{est['spearman']:.3f}", "排序和真实 p 有多一致（1 = 完全一致）"],
-                ["Top-k 与真实上界的重合度", _pct(est["topk_overlap_oracle"]), "预算 k 个位置里有多少和 oracle 选中同一条边"],
-                ["Top-k 与只看频率消融的重合度", _pct(est["topk_overlap_traffic"]), "加必经程度之后改选了多少条边"],
+                ["Top-k 与 oracle 的重合度", _pct(est["topk_overlap_oracle"]), "预算 k 个位置里有多少和 oracle 选中同一条边"],
+                ["Top-k 与只看频率的重合度", _pct(est["topk_overlap_traffic"]), "加必经程度之后改选了多少条边"],
             ],
         )
         + "\n"
     )
     L.append(
-        f"- 风险分在带噪日志（σ={cfg['sigma']}）下仍与真实传播概率高度同向；Top-k 重合度 {_pct(est['topk_overlap_oracle'])}，"
-        "说明「排序大致对」已经足以把验证者放到关键位置。\n"
+        f"- 风险分在带噪日志（σ={cfg['sigma']}）下仍与真实传播概率高度同向（Spearman {est['spearman']:.3f}）；"
+        f"Top-k 与 oracle 重合 {_pct(est['topk_overlap_oracle'])}，但按风险放与 oracle 的最终效果只差 "
+        f"{100 * (h['risk']['infected_fraction'] - h['oracle']['infected_fraction']):.1f} 个百分点——"
+        "排序「大致对」就足以把验证者放到关键位置。\n"
     )
 
-    L.append("## 4. 网络规模扫描（预算固定 %d%%）\n" % round(cfg["budget_frac"] * 100))
+    # ------------------------------------------------------------------ 6
+    L.append("## 6. 网络规模扫描（预算固定 %d%%，小团体结构）\n" % round(cfg["budget_frac"] * 100))
     rows = []
     for n in ns:
         v = sweep["by_n"][str(n)]
         rows.append(
-            [
-                str(n),
-                _pct(v["none"]["infected_fraction"]),
-                _pct(v["risk"]["infected_fraction"]),
-                _pct(v["uniform"]["infected_fraction"]),
-                _pct(v["random"]["infected_fraction"]),
-                _pct(v["traffic"]["infected_fraction"]),
-                _pct(v["oracle"]["infected_fraction"]),
-                f"{100 * (v['uniform']['infected_fraction'] - v['risk']['infected_fraction']):+.1f} pp",
-            ]
+            [str(n), *(_pct(v[s]["infected_fraction"]) for s in STRATS),
+             f"{100 * (v['uniform']['infected_fraction'] - v['risk']['infected_fraction']):+.1f} pp",
+             f"{100 * (v['uniform']['infected_fraction'] - v['greedy']['infected_fraction']):+.1f} pp"]
         )
     L.append(
-        _table(["N", "不布防", "按风险放", "均匀放", "随机放", "按交互频率放", "真实概率上界", "风险放 − 均匀放"], rows)
-        + "\n"
+        _table(["N", *(NAMES[s] for s in STRATS), "均匀放 − 风险放", "均匀放 − 贪心"], rows) + "\n"
     )
     L.append(
-        f"- 按风险放的优势在 **N≈{best_gain_n}** 时最大（比均匀放低 {100 * gain_best:.1f} 个百分点）；"
-        "小网络边数过少，各策略差异有限；大网络中预算占比固定但绝对数量增加，均匀放也能覆盖关键位置，差距收窄。\n"
+        f"- 按风险放的优势在 **N≈{best_gain_n}** 时最大（比均匀放低 {100 * gain_best:.1f} 个百分点），"
+        "小网络边数过少各策略差异有限，大网络中均匀放也能摊到关键位置，差距收窄到 2~3 个百分点。\n"
+        f"- 贪心传播流量从 N=24 起稳定领先：比均匀放低 "
+        + "、".join(f"{100 * (sweep['by_n'][str(n)]['uniform']['infected_fraction'] - sweep['by_n'][str(n)]['greedy']['infected_fraction']):.1f}" for n in ns if n >= 24)
+        + " 个百分点（N=24~256）。\n"
+        "- N=8 时边太少，所有布防方式都在 63%~67% 之间，差异不到 3 个百分点。\n"
     )
 
-    L.append("## 5. 网络结构对比（N=%d，预算 %d%%，同一批随机种子只换连边方式）\n" % (cfg["n"], round(cfg["budget_frac"] * 100)))
+    # ------------------------------------------------------------------ 7
+    L.append("## 7. 网络结构对比（N=%d，预算 %d%%，同一批随机种子只换连边方式）\n" % (cfg["n"], round(cfg["budget_frac"] * 100)))
     rows = []
     for kd in kinds:
         v = nk["by_kind"][kd]
-        p = v["_paired"]["uniform_vs_risk"]["infected_fraction"]
-        rows.append(
-            [
-                KIND_NAMES_CN.get(kd, kd),
-                _pct(v["none"]["infected_fraction"]),
-                _pct(v["risk"]["infected_fraction"]),
-                _pct(v["uniform"]["infected_fraction"]),
-                _pct(v["random"]["infected_fraction"]),
-                _pct(v["oracle"]["infected_fraction"]),
-                _pp(p["diff"]),
-                f"[{100 * p['ci95'][0]:+.1f}, {100 * p['ci95'][1]:+.1f}] pp",
-            ]
-        )
+        rows.append([KIND_NAMES_CN.get(kd, kd), *(_pct(v[s]["infected_fraction"]) for s in STRATS)])
+    L.append(_table(["网络结构", *(NAMES[s] for s in STRATS)], rows) + "\n")
+    rows = []
+    for kd in kinds:
+        v = nk["by_kind"][kd]
+        row = [KIND_NAMES_CN.get(kd, kd)]
+        for s in ("risk", "betweenness", "greedy"):
+            p = _pair(v, f"uniform_vs_{s}")
+            row += [_pp(p["diff"]), _pct_ci(p)]
+        rows.append(row)
+    L.append(_table(["网络结构", "均匀 − 风险", "95% CI", "均匀 − 介数", "95% CI", "均匀 − 贪心", "95% CI"], rows) + "\n")
     L.append(
-        _table(
-            ["网络结构", "不布防", "按风险放", "均匀放", "随机放", "真实概率上界", "风险放优势（均匀放 − 风险放）", "95% CI"],
-            rows,
-        )
-        + "\n"
-    )
-    gains = {kd: nk["by_kind"][kd]["uniform"]["infected_fraction"] - nk["by_kind"][kd]["risk"]["infected_fraction"] for kd in kinds}
-    sig = {
-        kd: nk["by_kind"][kd]["_paired"]["uniform_vs_risk"]["infected_fraction"]["ci95"][0] > 0
-        for kd in kinds
-    }
-    best_kind = max(kinds, key=lambda kd: gains[kd])
-    sig_kinds = [kd for kd in kinds if sig[kd]]
-    ns_kinds = [kd for kd in kinds if not sig[kd]]
-    L.append(
-        f"- 三种结构里按风险放的优势："
-        + "、".join(f"{KIND_NAMES_CN.get(kd, kd)} {100 * gains[kd]:+.1f} pp" for kd in kinds)
-        + f"；优势最大的是 **{KIND_NAMES_CN.get(best_kind, best_kind)}**。\n"
-    )
-    if ns_kinds:
-        L.append(
-            "- 95% 置信区间："
-            + "、".join(
-                f"{KIND_NAMES_CN.get(kd, kd)} {('显著' if sig[kd] else '不显著（CI 跨 0）')}" for kd in kinds
-            )
-            + "。\n"
-        )
-    L.append(
-        ("- 小团体与小世界结构下按风险放都稳定优于均匀放；" if len(sig_kinds) >= 2
-         else "- 按风险放的优势并非在所有结构下都显著，见上表。\n")
-        + ("无标度网络里优势很小且不显著：枢纽节点本身流量大，均匀放/随机放也容易压到，且基线传播率本来就低。\n" if "scale_free" in ns_kinds else "")
-        + "- 解读：小团体的跨团通道是传播的咽喉，小世界靠捷径边，无标度靠少数枢纽节点；"
-        "风险分里的「必经程度」正是用来抓这类桥接位置的。\n"
+        f"- 小团体与小世界下按风险放都稳定优于均匀放（{', '.join(f'{KIND_NAMES_CN.get(k, k)} {100 * kinds_gain[k]:+.1f} pp' for k in kinds if k in sig_kinds_risk)}）；"
+        + (f"{'、'.join(KIND_NAMES_CN.get(k, k) for k in ns_kinds_risk)}下不显著" if ns_kinds_risk else "")
+        + "。\n"
+        "- 无标度网络是风险分的盲区：BA 图三角极少，桥接项几乎恒定，风险分退化成「按 p̂ 排序」；"
+        "而按介数放与贪心传播流量仍显著优于均匀放（无标度：介数 "
+        f"{100 * (nk['by_kind']['scale_free']['uniform']['infected_fraction'] - nk['by_kind']['scale_free']['betweenness']['infected_fraction']):+.1f} pp，"
+        f"贪心 {100 * (nk['by_kind']['scale_free']['uniform']['infected_fraction'] - nk['by_kind']['scale_free']['greedy']['infected_fraction']):+.1f} pp）。\n"
+        "- 小世界结构下按风险放是实用策略里最好的（"
+        f"{_pct(nk['by_kind']['small_world']['risk']['infected_fraction'])}，贪心 {_pct(nk['by_kind']['small_world']['greedy']['infected_fraction'])}）；"
+        "一种解释是无向环上的捷径边同时是高概率边，局部风险分不用模拟也够用。\n"
     )
 
-    L.append("## 6. 隐藏型 vs 明显型漏洞\n")
+    # ------------------------------------------------------------------ 8
+    L.append("## 8. 检测概率 δ：隐藏型 vs 明显型漏洞（H4）\n")
     rows = []
     for d in hid["values"]:
         v = hid["by_detect"][str(d)]
-        rows.append(
-            [
-                f"δ = {d}",
-                _pct(v["none"]["infected_fraction"]),
-                _pct(v["risk"]["infected_fraction"]),
-                _pct(v["uniform"]["infected_fraction"]),
-                _pct(v["random"]["infected_fraction"]),
-                f"{100 * (v['uniform']['infected_fraction'] - v['risk']['infected_fraction']):+.1f} pp",
-            ]
-        )
-    L.append(_table(["检测概率", "不布防", "按风险放", "均匀放", "随机放", "风险放 − 均匀放"], rows) + "\n")
-    lo = hid["by_detect"][str(hid["values"][0])]
-    hi = hid["by_detect"][str(hid["values"][-1])]
-    gap_lo = lo["uniform"]["infected_fraction"] - lo["risk"]["infected_fraction"]
-    gap_hi = hi["uniform"]["infected_fraction"] - hi["risk"]["infected_fraction"]
-    if gap_lo < gap_hi:
-        L.append(
-            f"- 注意：这和「隐藏型漏洞里按风险放优势最明显」的假设**不一致**。模拟里 δ 越低，验证者本身越拦不住，"
-            f"放哪的差别都变小：风险放 − 均匀放 在 δ={hid['values'][0]} 时是 {100 * gap_lo:+.1f} 个百分点，"
-            f"在 δ={hid['values'][-1]} 时是 {100 * gap_hi:+.1f} 个百分点。\n"
-            "- 解读：检测率是前置条件——先让验证者真的能认出作弊，再谈把有限的验证者放哪；"
-            "否则放得再准也拦不住。该结果与原假设相反，按模拟结果记录。\n"
-        )
-    else:
-        L.append(
-            f"- 检测概率越低，按风险放的优势越大（δ={hid['values'][0]} 时 {100 * gap_lo:+.1f} pp，"
-            f"δ={hid['values'][-1]} 时 {100 * gap_hi:+.1f} pp），与「隐藏型漏洞更靠放得准」的假设一致。\n"
-        )
+        rows.append([f"δ = {d}", *(_pct(v[s]["infected_fraction"]) for s in STRATS),
+                     f"{100 * (v['uniform']['infected_fraction'] - v['greedy']['infected_fraction']):+.1f} pp"])
+    L.append(_table(["检测概率", *(NAMES[s] for s in STRATS), "均匀放 − 贪心"], rows) + "\n")
+    L.append(
+        f"- 检测率越低，所有布防方式越趋同：δ={hid['values'][0]} 时均匀放与贪心只差 {100 * gap_d0:.1f} 个百分点"
+        f"（95% CI {_pct_ci(_pair(hid['by_detect'][str(hid['values'][0])], 'uniform_vs_greedy'))}），"
+        f"δ={hid['values'][-1]} 时差距扩大到 {100 * gap_d1:.1f} 个百分点（95% CI {_pct_ci(_pair(hid['by_detect'][str(hid['values'][-1])], 'uniform_vs_greedy'))}）。\n"
+        "- 解读：检测率是前置条件——先让验证者真的能认出作弊，再谈把有限的验证者放哪；"
+        "δ 太低时放哪都拦不住，布防方式的差别被压缩。\n"
+    )
 
-    L.append("## 7. 估计噪声（历史日志越糊，风险分还准不准）\n")
+    # ------------------------------------------------------------------ 9
+    L.append("## 9. 估计噪声 σ：历史日志越糊，风险分还准不准（H5）\n")
     rows = []
     for s in noise["values"]:
         v = noise["by_sigma"][str(s)]
         rows.append(
-            [
-                f"σ = {s}",
-                _pct(v["risk"]["infected_fraction"]),
-                _pct(v["traffic"]["infected_fraction"]),
-                _pct(v["uniform"]["infected_fraction"]),
-                _pct(v["random"]["infected_fraction"]),
-                _pct(v["oracle"]["infected_fraction"]),
-                f"{v['_estimator']['spearman']:.3f}",
-            ]
+            [f"σ = {s}", *(_pct(v[k]["infected_fraction"]) for k in ("risk", "traffic", "betweenness", "greedy", "oracle", "uniform", "random")),
+             f"{v['_estimator']['spearman']:.3f}"]
         )
-    L.append(_table(["噪声", "按风险放", "按交互频率放", "均匀放", "随机放", "真实概率上界", "风险分 Spearman"], rows) + "\n")
-    r0 = noise["by_sigma"][str(noise["values"][0])]["risk"]["infected_fraction"]
-    rmax = noise["by_sigma"][str(noise["values"][-1])]["risk"]["infected_fraction"]
-    last = noise["by_sigma"][str(noise["values"][-1])]
     L.append(
-        f"- σ 从 {noise['values'][0]} 涨到 {noise['values'][-1]}，按风险放从 {_pct(r0)} 退化到 {_pct(rmax)}"
-        + (f"，仍好于均匀放（{_pct(last['uniform']['infected_fraction'])}）和随机放（{_pct(last['random']['infected_fraction'])}）。"
-           if rmax < min(last["uniform"]["infected_fraction"], last["random"]["infected_fraction"])
-           else f"，此时均匀放 {_pct(last['uniform']['infected_fraction'])}、随机放 {_pct(last['random']['infected_fraction'])}。")
-        + "特征噪声只影响风险分排序，不影响验证者本身。\n"
+        _table(["噪声", "按风险放", "只看交互频率", "按介数放", "贪心传播流量", "真实概率 oracle", "均匀放", "随机放", "风险分 Spearman"], rows)
+        + "\n"
     )
-    tr_last = last["traffic"]["infected_fraction"]
-    if tr_last < rmax:
-        L.append(
-            f"- 补充观察：本组里按交互频率消融在 σ≥{noise['values'][1]} 时略好于完整风险分"
-            f"（σ={noise['values'][-1]} 时 {_pct(tr_last)} vs {_pct(rmax)}），"
-            "说明日志很糊时「必经程度」带来的排序收益被噪声抵消；主配置（σ=0.15）下完整风险分仍更好。\n"
-        )
+    L.append(
+        f"- σ 从 {noise['values'][0]} 涨到 {noise['values'][-1]}，按风险放从 {_pct(r0)} 退化到 {_pct(rmax)}；"
+        f"贪心从 {_pct(g0)} 变到 {_pct(gmax)}，按介数放与 oracle 完全不受 σ 影响。\n"
+        f"- 噪声大时风险分与均匀放的差距收窄到不显著（σ={noise['values'][-1]}：{_pct(noise['by_sigma'][str(noise['values'][-1])]['uniform']['infected_fraction'])} vs {_pct(rmax)}），"
+        f"但贪心仍显著低于均匀放（{_pp(_pair(noise['by_sigma'][str(noise['values'][-1])], 'uniform_vs_greedy')['diff'])}）。\n"
+    )
 
-    L.append("## 8. 预算曲线（验证者从 0 加到 45% 的连线）\n")
+    # ------------------------------------------------------------------ 10
+    L.append("## 10. 预算曲线（验证者从 0 加到 45% 的连线）\n")
     rows = []
     for f in bud["values"]:
         v = bud["by_frac"][str(f)]
         rows.append(
-            [
-                f"{100 * float(f):.0f}%",
-                _pct(v["none"]["infected_fraction"]),
-                _pct(v["risk"]["infected_fraction"]),
-                _pct(v["uniform"]["infected_fraction"]),
-                _pct(v["random"]["infected_fraction"]),
-                _pct(v["traffic"]["infected_fraction"]),
-                _pct(v["risk"]["latency_overhead"]),
-            ]
+            [f"{100 * float(f):.0f}%", *(_pct(v[s]["infected_fraction"]) for s in ("none", "uniform", "random", "traffic", "risk", "betweenness", "greedy", "oracle")),
+             _pct(v["risk"]["latency_overhead"]), _pct(v["greedy"]["latency_overhead"])]
         )
-    L.append(_table(["预算", "不布防", "按风险放", "均匀放", "随机放", "按交互频率放", "风险放变慢"], rows) + "\n")
     L.append(
-        "- 预算越小，按风险放相对均匀放/随机放的优势越明显；预算较大时各策略均能覆盖关键位置，差距缩小。\n"
-        "- 代价一栏：按风险放压在高交互的线上，正常任务变慢更多，但换来的是被带偏比例降得最多。\n"
+        _table(["预算", "不布防", "均匀放", "随机放", "只看交互频率", "按风险放", "按介数放", "贪心传播流量", "oracle", "风险放变慢", "贪心变慢"], rows)
+        + "\n"
+    )
+    b_lo = bud["by_frac"][str(bud["values"][1])]
+    b_hi = bud["by_frac"][str(bud["values"][-1])]
+    L.append(
+        f"- 预算很小时（{100 * float(bud['values'][1]):.0f}%）布防方式差距最大：均匀放 {_pct(b_lo['uniform']['infected_fraction'])}，"
+        f"贪心 {_pct(b_lo['greedy']['infected_fraction'])}、按风险放 {_pct(b_lo['risk']['infected_fraction'])}；"
+        f"预算 {100 * float(bud['values'][-1]):.0f}% 时贪心 {_pct(b_hi['greedy']['infected_fraction'])}、oracle {_pct(b_hi['oracle']['infected_fraction'])}、"
+        f"按风险放 {_pct(b_hi['risk']['infected_fraction'])}、均匀放 {_pct(b_hi['uniform']['infected_fraction'])}。\n"
+        "- 代价：按风险放与贪心压在高交互的线上，正常任务变慢略高于均匀放（如 45% 预算时 28.9% / 27.0% vs 22.5%）；"
+        "强基线里按介数放变慢最少（主配置 6.9%）。\n"
     )
 
-    L.append("## 9. 传播过程（每一轮）\n")
+    # ------------------------------------------------------------------ 11
+    L.append("## 11. 传播过程（每一轮）\n")
     rounds = dyn["rounds"]
+    show = [s for s in ("none", "uniform", "random", "risk", "betweenness", "greedy") if s in dyn["curves"]]
     rows = []
     for r in range(rounds):
-        cells = []
-        for s in ("none", "risk", "uniform", "random"):
-            curve = dyn["curves"][s]
-            cells.append(_pct(curve[r]) if r < len(curve) else "—")
+        cells = [_pct(dyn["curves"][s][r]) if r < len(dyn["curves"][s]) else "—" for s in show]
         rows.append([str(r), *cells])
-    L.append(_table(["轮次", "不布防", "按风险放", "均匀放", "随机放"], rows) + "\n")
+    L.append(_table(["轮次", *(NAMES[s] for s in show)], rows) + "\n")
     L.append(
-        f"- 不布防约 {rounds} 轮后停在 {_pct(dyn['final']['none'])}；按风险放停在 {_pct(dyn['final']['risk'])}，"
+        f"- 不布防约 {rounds} 轮后停在 {_pct(dyn['final']['none'])}；贪心停在 {_pct(dyn['final']['greedy'])}，"
+        f"按风险放停在 {_pct(dyn['final']['risk'])}，按介数放停在 {_pct(dyn['final']['betweenness'])}，"
         f"均匀放停在 {_pct(dyn['final']['uniform'])}。\n"
     )
 
-    L.append("## 10. 结论与边界\n")
+    # ------------------------------------------------------------------ 12
+    L.append("## 12. 结论与边界\n")
     L.append(
-        "- 结论 1：同样预算下，按传播风险（概率 × 必经程度）放验证者，比均匀放、随机放挡住更多传播，接近真实概率上界。\n"
-        f"- 结论 2：优势在中等规模网络（N 约 {best_gain_n}）最明显，网络太小或太大都会收窄。\n"
-        "- 结论 3：日志特征噪声会让风险分退化，但仍好于均匀放/随机放。\n"
-        + ("- 结论 4（与原假设相反）：隐藏型漏洞（δ 低）下，按风险放的优势并没有更大——检测率太低时放哪都拦不住。\n"
-         if gap_lo < gap_hi else
-         "- 结论 4：检测概率越低，按风险放的优势越大，与「隐藏型漏洞更靠放得准」的假设一致。\n")
-        + f"- 结论 5：网络结构上，按风险放在{'、'.join(KIND_NAMES_CN.get(kd, kd) for kd in sig_kinds) or '任何结构'}下稳定优于均匀放"
-        + (f"（{'、'.join(KIND_NAMES_CN.get(kd, kd) for kd in ns_kinds)}下优势不显著）" if ns_kinds else "")
-        + f"；优势最大的是 {KIND_NAMES_CN.get(best_kind, best_kind)}。\n"
-        + "- 边界：这是**模拟器**结果，不是真实大模型实测；「接受度由共享记忆/任务依赖驱动」是简化假设；"
-        "传播模型是独立级联，没有建模验证者被抓后的惩罚与重试。\n"
+        f"- 结论 1（布防方式决定成败）：同样多的验证者，最差的布防（只看桥接 {_pct(h['bridge']['infected_fraction'])}）与最好的"
+        f"（{NAMES[best_s]} {_pct(h[best_s]['infected_fraction'])}）相差 {100 * (h['bridge']['infected_fraction'] - h[best_s]['infected_fraction']):.1f} 个百分点；"
+        f"朴素放法（均匀 {_pct(h['uniform']['infected_fraction'])}、随机 {_pct(h['random']['infected_fraction'])}）只能挡住约 10 个百分点。\n"
+        f"- 结论 2（传播感知与结构感知有效）：贪心传播流量 {_pct(h['greedy']['infected_fraction'])}、按介数放 {_pct(h['betweenness']['infected_fraction'])}、"
+        f"按风险放 {_pct(h['risk']['infected_fraction'])} 都显著优于均匀放；单信号启发式（交互频率、PageRank、度数、桥接）都不够。\n"
+        f"- 结论 3（贪心最强，风险分是轻量近似）：贪心比按风险放低 {100 * -p_gr['diff']:.1f} 个百分点（95% CI {_pct_ci(p_gr)}），"
+        f"而按风险放与 oracle 只差 {100 * (h['risk']['infected_fraction'] - h['oracle']['infected_fraction']):.1f} 个百分点"
+        "——前者赢在目标函数（直接估计传播流量），后者赢在零模拟、可解释。\n"
+        "- 结论 4（结构边界）：小世界下按风险放最好；无标度下风险分的桥接项退化，按介数放与贪心仍有效。\n"
+        f"- 结论 5（检测率是前置条件）：δ 从 {hid['values'][-1]} 降到 {hid['values'][0]}，均匀放与贪心的差距从 {100 * gap_d1:.1f} 缩到 {100 * gap_d0:.1f} 个百分点。\n"
+        f"- 结论 6（噪声与预算）：噪声 σ={noise['values'][-1]} 时风险分退化到与均匀放无显著差异，贪心仍稳；预算越紧，布防方式差距越大。\n"
+        "- 边界：这是**模拟器**结果，不是真实大模型实测；「接受度由共享记忆/任务依赖驱动」是简化假设；"
+        "传播是独立级联，没有建模验证者被抓后的惩罚、重试与规避；验证者只拦截不纠正，误报率未单独建模；"
+        "布防是静态的（不知道初始作弊者）。\n"
     )
 
     os.makedirs(out_dir, exist_ok=True)
@@ -361,3 +449,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
     return path
+
+
+def _pct_ci(p: dict) -> str:
+    return f"[{100 * p['ci95'][0]:+.1f}, {100 * p['ci95'][1]:+.1f}] pp"

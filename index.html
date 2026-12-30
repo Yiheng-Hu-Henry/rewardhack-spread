@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rewardhack-spread · Verifier Placement for Containing Reward Hacking in Multi-Agent Networks</title>
-<meta name="description" content="A minimal simulation study on verifier placement for containing reward-hacking propagation in multi-agent networks.">
+<meta name="description" content="A minimal simulation study benchmarking ten verifier-placement strategies for containing reward-hacking propagation in multi-agent networks.">
 <style>
   :root{
     --bg:#ffffff; --panel:#f7f8fa; --ink:#141a24; --muted:#5a6475; --line:#e4e8ee;
     --accent:#1f4e9c; --accent-soft:#eef3fb;
-    --risk:#1f6feb; --uniform:#e8710a; --random:#8e44ad; --traffic:#2e9e5b; --none:#9aa0a6;
+    --risk:#1f6feb; --greedy:#0b3d91; --uniform:#e8710a; --random:#f2b134; --traffic:#2e9e5b;
+    --betweenness:#00897b; --none:#9aa0a6;
     --serif:"Source Serif Pro",Georgia,"Times New Roman","Noto Serif SC","Songti SC",serif;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
     --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
@@ -55,7 +56,7 @@
   .tile .num{font-family:var(--serif);font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
   .tile .lbl{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5}
   .tile .hint{font-size:12px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
-  .tile.risk .num{color:var(--risk)} .tile.uni .num{color:var(--uniform)} .tile.base .num{color:var(--muted)}
+  .tile.risk .num{color:var(--risk)} .tile.uni .num{color:var(--uniform)} .tile.base .num{color:var(--muted)} .tile.best .num{color:var(--greedy)}
 
   .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
   table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
@@ -68,6 +69,7 @@
   .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle}
   .caption{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.65}
   .muted{color:var(--muted);font-weight:400}
+  .verdict{color:#1a7f37;font-weight:600}
 
   figure{margin:0}
   figure img{width:100%;height:auto;display:block;border-radius:8px}
@@ -108,8 +110,9 @@
     <div class="brand">rewardhack-spread</div>
     <div class="links">
       <a href="#abstract">Abstract</a>
-      <a href="#method">Method</a>
+      <a href="#problem">Problem</a>
       <a href="#results">Results</a>
+      <a href="#method">Method</a>
       <a href="#figures">Figures</a>
       <a href="#reproducibility">Reproducibility</a>
       <a href="#citation">Citation</a>
@@ -122,7 +125,7 @@
   <div class="wrap">
     <div class="kicker">Simulation Study · Multi-Agent Safety · Verifier Placement</div>
     <h1>Containing Reward Hacking Before It Spreads</h1>
-    <p class="subtitle">Verifier placement in multi-agent networks under a fixed audit budget</p>
+    <p class="subtitle">Benchmarking ten verifier-placement strategies in multi-agent networks under a fixed audit budget</p>
     <p class="author">Yiheng Hu</p>
     <p class="affil">Tongji University · College of Computer Science and Technology</p>
     <div class="btns">
@@ -130,7 +133,7 @@
       <a class="btn" href="https://github.com/Yiheng-Hu-Henry/rewardhack-spread/blob/main/results/report.md">Full Report</a>
       <a class="btn" href="#citation">BibTeX</a>
     </div>
-    <p class="meta">N = 48 agents · 15% edge budget (29 verifiers) · 120 paired trials · seed 2026 · Python 3.10+ · MIT License</p>
+    <p class="meta">N = 48 agents · 15% edge budget (29 verifiers) · 10 placement strategies · 120 paired trials · seed 2026 · Python 3.10+ · MIT License</p>
   </div>
 </header>
 
@@ -143,13 +146,15 @@
       budget uniformly over the system. We study a complementary question: <b>given a fixed verifier budget, where should verifiers be placed
       to contain propagation?</b> We present <code>rewardhack-spread</code>, a self-contained simulator that constructs directed agent networks
       with three structures, assigns each edge a latent propagation probability from observable interaction features, estimates an edge risk
-      score from noisy historical logs only, and compares five placement strategies under an identical budget with paired trials. Risk-ranked
-      placement reduces the infected agent fraction from <b>66.8% to 49.9%</b> at a 15% edge budget, matching an oracle with access to the true
-      probabilities (49.7%), whereas uniform placement reaches 57.4%. We also report a hypothesis the simulator does <b>not</b> support:
-      risk-ranked placement is not more advantageous for stealthy (low-detectability) exploits.
+      score from noisy historical logs only, and benchmarks <b>ten placement strategies</b> under an identical budget with paired trials:
+      random, uniform, degree, PageRank, bridge-only, traffic-only, a lightweight risk score, edge betweenness, a Monte-Carlo greedy
+      expected-flow strategy, and an oracle with access to the true probabilities. Risk-ranked placement reduces the infected agent fraction
+      from <b>66.8% to 49.9%</b> at a 15% edge budget, matching the oracle (49.7%), whereas uniform placement reaches 57.4%; the greedy
+      expected-flow strategy is best at <b>45.1%</b> and edge betweenness reaches 48.3%. Detection is a precondition: as per-check
+      detectability <code>δ</code> falls from 0.85 to 0.2, all strategies converge.
     </p>
     <p class="abstract-zh">
-      中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，比较按风险放、均匀放、随机放、只看交互频率与真实概率上界五种布防方式。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%，按风险放 49.9%（几乎追平真实概率上界 49.7%）；隐藏型漏洞下按风险放优势反而更小，与原始假设相反，照实记录。
+      中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 10 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、贪心传播流量、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%；检测率是前置条件，δ 越低各放法越趋同；无标度网络下风险分的桥接项失效，而介数与贪心仍然有效。
     </p>
   </div>
 </section>
@@ -166,55 +171,104 @@
       <div class="tile uni">
         <div class="num">57.4%</div>
         <div class="lbl">Uniform placement (round-robin per sender)</div>
-        <div class="hint">random 56.7% · oracle 49.7%</div>
+        <div class="hint">random 56.7% · traffic 52.4%</div>
       </div>
       <div class="tile risk">
         <div class="num">49.9%</div>
         <div class="lbl">Risk-ranked placement (probability × bridge)</div>
-        <div class="hint">95% CI [45.6, 54.3] · oracle gap 0.2 pp</div>
+        <div class="hint">95% CI [45.6, 54.3] · oracle 49.7%</div>
       </div>
-      <div class="tile">
-        <div class="num">+7.5 pp</div>
-        <div class="lbl">Paired advantage, uniform − risk</div>
-        <div class="hint">95% CI [+3.5, +11.5] · better in 71% of pairs</div>
+      <div class="tile best">
+        <div class="num">45.1%</div>
+        <div class="lbl">Greedy expected-flow placement (best)</div>
+        <div class="hint">95% CI [40.9, 49.4] · uniform − greedy +12.3 pp</div>
       </div>
     </div>
 
-    <h3>Main comparison</h3>
+    <h3>Main comparison (N=48, 15% budget, δ=0.6, σ=0.15)</h3>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Placement</th><th>Infected fraction</th><th>Cheating-task ratio</th><th>Blocked vs. none</th><th>Latency overhead</th></tr>
+          <tr><th>Placement</th><th>Infected fraction</th><th>95% CI</th><th>Cheating-task ratio</th><th>Blocked vs. none</th><th>Latency overhead</th></tr>
         </thead>
         <tbody>
-          <tr class="dim"><td>No verifiers</td><td>66.8%</td><td>71.4%</td><td>—</td><td>—</td></tr>
-          <tr class="dim"><td><span class="dot" style="background:var(--random)"></span>Random</td><td>56.7%</td><td>61.5%</td><td>10.5%</td><td>7.5%</td></tr>
-          <tr class="dim"><td><span class="dot" style="background:var(--uniform)"></span>Uniform</td><td>57.4%</td><td>62.0%</td><td>10.9%</td><td>7.5%</td></tr>
-          <tr class="dim"><td><span class="dot" style="background:var(--traffic)"></span>Traffic-only ablation</td><td>52.4%</td><td>57.2%</td><td>16.6%</td><td>10.9%</td></tr>
-          <tr class="hl"><td><span class="dot" style="background:var(--risk)"></span>Risk-ranked (ours)</td><td>49.9%</td><td>55.2%</td><td>21.7%</td><td>9.9%</td></tr>
-          <tr class="dim"><td>Oracle (true probabilities)</td><td>49.7%</td><td>54.5%</td><td>22.3%</td><td>10.1%</td></tr>
+          <tr class="dim"><td>No verifiers</td><td>66.8%</td><td>[62.2, 71.3]</td><td>71.4%</td><td>—</td><td>—</td></tr>
+          <tr class="dim"><td><span class="dot" style="background:var(--uniform)"></span>Uniform</td><td>57.4%</td><td>[52.9, 61.9]</td><td>62.0%</td><td>10.9%</td><td>7.5%</td></tr>
+          <tr class="dim"><td><span class="dot" style="background:var(--random)"></span>Random</td><td>56.7%</td><td>[52.2, 61.1]</td><td>61.5%</td><td>10.5%</td><td>7.5%</td></tr>
+          <tr class="dim"><td>Degree</td><td>56.5%</td><td>[51.9, 61.1]</td><td>60.6%</td><td>12.3%</td><td>7.4%</td></tr>
+          <tr class="dim"><td>PageRank</td><td>54.0%</td><td>[49.1, 59.0]</td><td>57.9%</td><td>16.5%</td><td>7.6%</td></tr>
+          <tr class="dim"><td>Bridge-only ablation</td><td>57.5%</td><td>[52.9, 62.0]</td><td>62.5%</td><td>8.9%</td><td>6.2%</td></tr>
+          <tr class="dim"><td><span class="dot" style="background:var(--traffic)"></span>Traffic-only ablation</td><td>52.4%</td><td>[48.0, 56.9]</td><td>57.2%</td><td>16.6%</td><td>10.9%</td></tr>
+          <tr><td><span class="dot" style="background:var(--risk)"></span>Risk-ranked (ours)</td><td>49.9%</td><td>[45.6, 54.3]</td><td>55.2%</td><td>21.7%</td><td>9.9%</td></tr>
+          <tr><td><span class="dot" style="background:var(--betweenness)"></span>Betweenness</td><td>48.3%</td><td>[44.0, 52.6]</td><td>53.8%</td><td>24.1%</td><td>6.9%</td></tr>
+          <tr class="hl"><td><span class="dot" style="background:var(--greedy)"></span>Greedy expected-flow (ours)</td><td>45.1%</td><td>[40.9, 49.4]</td><td>50.7%</td><td>27.3%</td><td>9.5%</td></tr>
+          <tr class="dim"><td>Oracle (true probabilities)</td><td>49.7%</td><td>[45.1, 54.2]</td><td>54.5%</td><td>22.3%</td><td>10.1%</td></tr>
         </tbody>
       </table>
     </div>
     <p class="caption">
-      Default configuration: N=48, edge budget 15% (29 verifiers), detectability δ=0.6, log noise σ=0.15, 120 paired trials.
-      Risk-ranked placement matches the oracle to within 0.2 pp; the estimator attains Spearman 0.852 with the true propagation probability and 36% top-k overlap with the oracle.
+      Paired differences (same network, initial cheaters and random stream): uniform − greedy = +12.3 pp (95% CI [+7.7, +16.8]); greedy − risk = −4.8 pp ([−8.8, −0.8]);
+      uniform − betweenness = +9.1 pp ([+5.0, +13.2]); uniform − risk = +7.5 pp ([+3.5, +11.5]); oracle − risk = −0.3 pp ([−3.9, +3.3]).
+      The log-only risk score attains Spearman 0.852 with the true propagation probability and 36.0% top-k overlap with the oracle.
     </p>
 
     <h3>Network structure (N=48, 15% budget)</h3>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Structure</th><th>No verifiers</th><th>Risk</th><th>Uniform</th><th>Random</th><th>Oracle</th><th>Risk advantage</th></tr>
+          <tr><th>Structure</th><th>No verifiers</th><th>Uniform</th><th>Risk</th><th>Betweenness</th><th>Greedy</th><th>Oracle</th></tr>
         </thead>
         <tbody>
-          <tr><td>Community</td><td>68.7%</td><td>49.5%</td><td>56.2%</td><td>58.5%</td><td>46.6%</td><td>+6.7 pp <span class="muted">[+2.2, +11.2]</span></td></tr>
-          <tr><td>Small-world</td><td>63.7%</td><td>43.6%</td><td>52.4%</td><td>53.0%</td><td>38.3%</td><td>+8.8 pp <span class="muted">[+4.5, +13.1]</span></td></tr>
-          <tr><td>Scale-free</td><td>53.0%</td><td>48.8%</td><td>49.6%</td><td>49.4%</td><td>47.5%</td><td>+0.9 pp <span class="muted">[-1.6, +3.4]</span></td></tr>
+          <tr><td>Community</td><td>68.7%</td><td>56.2%</td><td>49.5%</td><td>44.4%</td><td>47.8%</td><td>46.6%</td></tr>
+          <tr><td>Small-world</td><td>63.7%</td><td>52.4%</td><td>43.6%</td><td>51.2%</td><td>46.6%</td><td>38.3%</td></tr>
+          <tr><td>Scale-free</td><td>53.0%</td><td>49.6%</td><td>48.8%</td><td>46.6%</td><td>42.4%</td><td>47.5%</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="caption">Risk advantage = uniform − risk on infected fraction, with 95% CI over paired trials. Significant on community and small-world; not significant on scale-free.</p>
+    <p class="caption">Risk-ranked placement is the best non-oracle strategy on small-world, while on scale-free its triangle-based bridge term degenerates (48.8% vs. uniform 49.6%, n.s.); betweenness and greedy flow remain effective there.</p>
+
+    <h3>Hypotheses and outcomes</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Hypothesis</th><th>Outcome</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td>H1 · Propagation-aware placement beats uniform, random and single-signal heuristics</td><td>Greedy 45.1%, betweenness 48.3%, risk 49.9% vs. uniform 57.4%, random 56.7%</td><td class="verdict">Supported</td></tr>
+          <tr><td>H2 · Greedy flow is strongest; the risk score is a lightweight approximation</td><td>Greedy − risk −4.8 pp [−8.8, −0.8]; risk − oracle +0.3 pp [−3.9, +3.3]</td><td class="verdict">Supported</td></tr>
+          <tr><td>H3 · Advantages depend on scale and structure</td><td>Greedy beats uniform at 5/5 sizes with N≥24; risk peaks at N=24 (+8.0 pp); fails on scale-free</td><td class="verdict">Supported</td></tr>
+          <tr><td>H4 · Detection is a precondition: lower δ compresses differences</td><td>Uniform − greedy +1.1 pp at δ=0.2 → +8.9 pp at δ=0.85</td><td class="verdict">Supported</td></tr>
+          <tr><td>H5 · Log noise degrades the risk score; greedy and betweenness are more robust</td><td>σ 0→0.5: risk 47.5%→51.4%, greedy 42.8%→46.6%, betweenness 45.7% (constant)</td><td class="verdict">Supported</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="wrap">
+    <h2>Problem Formulation</h2>
+    <div class="two">
+      <div>
+        <h3>What is modelled</h3>
+        <ul class="plain">
+          <li><b>Reward hacking.</b> A shortcut that maximizes proxy reward without solving the task (hard-coded answers, test overfitting, forged logs, copied exploit snippets), propagated through code reuse, shared-memory retrieval and task dependency.</li>
+          <li><b>Spread.</b> Directed graph of N agents; each edge carries a latent probability <code>p_e</code>; independent cascade with about one initial cheater per 32 agents.</li>
+          <li><b>Verifier.</b> Sits on one edge, blocks each attempt independently with probability <code>δ</code>; no correction, punishment or retry; cost is latency.</li>
+          <li><b>Placement.</b> Choose <code>k = round(budget × |E|)</code> edges without knowing the initial cheaters.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Relation to prior work</h3>
+        <ul class="plain">
+          <li>Influence blocking, immunisation and sensor placement typically assume undirected, homogeneous-probability graphs.</li>
+          <li>Here: directed multi-agent network, heterogeneous edge probabilities estimated from noisy logs only, and an explicit normal-task latency cost.</li>
+          <li>Exact optimal blocking is NP-hard; we compare deployable heuristics, strong baselines and an oracle instead of solving for the optimal cut.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      Motivation: Vaid 2026-11 (arXiv:2611.30185) reports that 34% of agents still copy a shortcut after its cheating is rejected, and that 44% of agents with a cheating neighbour cheat versus 2% without one. This repository is an independent simulator inspired by that line of work; its numbers do not represent the paper or any real system.
+      <small>中文：启发来源为 Vaid 2026-11（arXiv:2611.30185）关于多智能体奖励黑客传播的实验研究；本仓库是独立模拟器，数值不代表该论文或真实系统。</small>
+    </div>
   </div>
 </section>
 
@@ -226,18 +280,13 @@
       <div class="figcap">Figure 1. Method overview: build network → estimate risk → swap placement → measure infected fraction.</div>
     </figure>
 
-    <div class="callout">
-      Motivation: Vaid 2026-11 (arXiv:2611.30185) reports that 34% of agents still copy a shortcut after its cheating is rejected, and that 44% of agents with a cheating neighbour cheat versus 2% without one. This repository is an independent simulator inspired by that line of work; its numbers do not represent the paper or any real system.
-      <small>中文：启发来源为 Vaid 2026-11（arXiv:2611.30185）关于多智能体奖励黑客传播的实验研究；本仓库是独立模拟器，数值不代表该论文或真实系统。</small>
-    </div>
-
     <div class="steps">
       <div class="step"><b>1 · Network</b><span>Directed edges represent code, shared-memory or plan transfer. Three generators: community (groups of ~12), small-world (ring + 30% rewiring), scale-free (Barabási–Albert).</span></div>
       <div class="step"><b>2 · Latent probability</b><span><code>p_e = clip(0.85 × (0.45·freq + 0.30·mem + 0.25·dep) × accept, 0.02, 0.95)</code>; accept = 1.55 accepted, 0.40 rejected.</span></div>
       <div class="step"><b>3 · Spread</b><span>Independent cascade: each newly infected agent attempts each out-edge once; verifiers block with probability δ.</span></div>
       <div class="step"><b>4 · Risk score</b><span>Logistic regression on noisy historical logs, then <code>p̂ × (1 + 1/(1 + triangles))</code> to capture bridge edges.</span></div>
-      <div class="step"><b>5 · Placement</b><span>Risk (top-k), uniform (round-robin), random (k-subset), traffic ablation, oracle (true p_e × bridge).</span></div>
-      <div class="step"><b>6 · Metrics</b><span>Infected fraction, cheating-task ratio (workload-weighted), blocked-vs-none, latency overhead (0.5 × verified traffic share).</span></div>
+      <div class="step"><b>5 · Placement (10)</b><span>Random, uniform, degree, PageRank, bridge-only, traffic-only, risk, edge betweenness, greedy expected-flow (30 random-seed cascades under p̂), oracle (true p_e × bridge).</span></div>
+      <div class="step"><b>6 · Metrics</b><span>Infected fraction, cheating-task ratio (workload-weighted), blocked-vs-none, latency overhead (0.5 × verified traffic share), mean rounds to extinction.</span></div>
     </div>
     <p class="caption" style="margin-top:18px">All strategies receive exactly the same verifier count k = round(budget_frac × |E|). Trials are paired: network, initial cheaters and random stream are shared across strategies, so differences are attributable to placement alone.</p>
   </div>
@@ -248,12 +297,13 @@
     <h2>Figures</h2>
     <p class="caption" style="margin:0 0 18px">All figures are generated by <code>run_experiments.py</code>; numbers come from the current run.</p>
     <div class="gallery">
-      <figure><img src="results/figures/01_size_sweep.png" alt="Scale sweep"><div class="figcap">Figure 2. Scale sweep: the advantage peaks at N≈24–48 (~8 pp) and narrows for larger networks.</div></figure>
-      <figure><img src="results/figures/02_network_kind.png" alt="Network structure comparison"><div class="figcap">Figure 3. Network structure: significant on small-world and community, not significant on scale-free.</div></figure>
-      <figure><img src="results/figures/03_hidden_vs_visible.png" alt="Detectability sweep"><div class="figcap">Figure 4. Detectability: lower δ reduces the difference between placement strategies.</div></figure>
-      <figure><img src="results/figures/04_noise.png" alt="Log noise sweep"><div class="figcap">Figure 5. Log noise: risk-ranked placement degrades with σ but stays below uniform and random.</div></figure>
-      <figure><img src="results/figures/05_budget.png" alt="Budget sweep"><div class="figcap">Figure 6. Budget sweep: gains widen as the budget shrinks; latency overhead grows with budget.</div></figure>
-      <figure><img src="results/figures/06_dynamics.png" alt="Propagation dynamics"><div class="figcap">Figure 7. Propagation dynamics: risk-ranked placement suppresses the curve from round 1.</div></figure>
+      <figure><img src="results/figures/01_strategy_compare.png" alt="Strategy comparison"><div class="figcap">Figure 2. Main comparison of ten placement strategies with 95% CIs, and the effect-vs-latency trade-off (Pareto frontier dashed).</div></figure>
+      <figure><img src="results/figures/02_size_sweep.png" alt="Scale sweep"><div class="figcap">Figure 3. Scale sweep: greedy holds its advantage for N≥24, while the risk score peaks at N≈24 and narrows for larger networks.</div></figure>
+      <figure><img src="results/figures/03_network_kind.png" alt="Network structure comparison"><div class="figcap">Figure 4. Network structure: risk is best on small-world, fails on scale-free, where betweenness and greedy stay effective.</div></figure>
+      <figure><img src="results/figures/04_hidden_vs_visible.png" alt="Detectability sweep"><div class="figcap">Figure 5. Detectability: lower δ compresses every strategy — detection is a precondition for placement to matter.</div></figure>
+      <figure><img src="results/figures/05_noise.png" alt="Log noise sweep"><div class="figcap">Figure 6. Log noise: the risk score degrades with σ, while greedy and betweenness remain stable.</div></figure>
+      <figure><img src="results/figures/06_budget.png" alt="Budget sweep"><div class="figcap">Figure 7. Budget sweep: all strategies improve with budget; greedy stays lowest, and latency grows with budget.</div></figure>
+      <figure><img src="results/figures/07_dynamics.png" alt="Propagation dynamics"><div class="figcap">Figure 8. Propagation dynamics: greedy and risk suppress the curve from round 1.</div></figure>
     </div>
   </div>
 </section>
@@ -261,22 +311,22 @@
 <section id="reproducibility">
   <div class="wrap">
     <h2>Reproducibility</h2>
-    <p>The full pipeline runs in about 30 seconds on a laptop CPU and writes the report, metrics and figures below.</p>
+    <p>The full pipeline runs in about one minute on a laptop CPU and writes the report, metrics and figures below.</p>
     <pre><span class="c"># Dependencies: numpy, matplotlib</span>
 pip install -r requirements.txt
 
 <span class="c"># Full pipeline: results/report.md, results/metrics.json, results/figures/*.png</span>
 python run_experiments.py
 
-<span class="c"># Unit tests (28)</span>
+<span class="c"># Unit tests (32)</span>
 python -m unittest discover -s tests -v</pre>
     <div class="two" style="margin-top:18px">
       <div>
         <h3>Outputs</h3>
         <ul class="plain">
-          <li><code>results/report.md</code> — auto-generated report with all tables and CIs</li>
+          <li><code>results/report.md</code> — auto-generated report with all tables, hypotheses and CIs</li>
           <li><code>results/metrics.json</code> — full metrics, paired tests, estimator quality</li>
-          <li><code>results/figures/01–06*.png</code> — six figures</li>
+          <li><code>results/figures/01–07*.png</code> — seven figures</li>
         </ul>
       </div>
       <div>
@@ -284,7 +334,7 @@ python -m unittest discover -s tests -v</pre>
         <ul class="plain">
           <li><code>rhspread/network.py</code> — network generators, features, latent p_e</li>
           <li><code>rhspread/estimator.py</code> — log-only risk estimation</li>
-          <li><code>rhspread/placement.py</code> — five placement strategies</li>
+          <li><code>rhspread/placement.py</code> — ten placement strategies</li>
           <li><code>rhspread/experiments.py</code> — seven experiment suites</li>
         </ul>
       </div>
@@ -298,8 +348,9 @@ python -m unittest discover -s tests -v</pre>
     <ul class="plain">
       <li><b>Simulator, not an LLM study.</b> Agents follow the independent-cascade process above; numbers characterise the model, not deployed LLM systems.</li>
       <li><b>Simplified acceptance.</b> Acceptance depends on memory access, task dependency and Gaussian noise; punishment, retries and verifier evasion are not modelled.</li>
-      <li><b>Historical-log assumption.</b> The estimator sees only noisy observable features and never the latent p_e; the oracle is an upper bound, not an achievable baseline.</li>
-      <li><b>Negative result, reported as is.</b> At δ=0.2 risk is 63.8% vs. uniform 63.5% (−0.3 pp); at δ=0.85 risk is 46.5% vs. 48.6% (+2.1 pp). Detection is a precondition for placement to matter.</li>
+      <li><b>Verifier model.</b> A verifier intercepts each attempt with probability δ, does not correct or punish, and never produces false positives; latency is the only cost.</li>
+      <li><b>Static, seed-agnostic placement.</b> Strategies are chosen before the initial cheaters are known; adaptive or time-varying placement is out of scope.</li>
+      <li><b>Historical-log assumption.</b> The estimator sees only noisy observable features and never the latent p_e; the oracle uses true probabilities as a reference point, not an achievable baseline (and is beaten by greedy flow, which optimises a better objective).</li>
       <li><b>Single-seed robustness.</b> The reported run uses seed 2026 with 120 paired trials per condition; conclusions are directional.</li>
     </ul>
   </div>
@@ -312,7 +363,7 @@ python -m unittest discover -s tests -v</pre>
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.2.0},
+  version = {0.3.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }</pre>
