@@ -16,9 +16,9 @@ Project page: **https://yiheng-hu-henry.github.io/rewardhack-spread/** · Report
 
 Reward hacking can propagate through multi-agent systems: an exploited shortcut is copied by neighbouring agents and spreads along communication, shared-memory and task-dependency edges. Existing mitigations either audit after delivery or spread a fixed verifier budget uniformly over the system. We study a complementary question: **given a fixed verifier budget, where should verifiers be placed to contain propagation?**
 
-`rewardhack-spread` is a self-contained simulator of directed agent networks with three structures, heterogeneous latent propagation probabilities and log-only risk estimation. We benchmark **ten placement strategies** under an identical budget with paired trials: random, uniform, degree, PageRank, bridge-only, traffic-only, a lightweight risk score, edge betweenness, a Monte-Carlo greedy expected-flow strategy, and an oracle with access to the true probabilities. On the default configuration (`N=48`, 15% edge budget, detectability `δ=0.6`, log noise `σ=0.15`), no defense leaves **66.8%** of agents infected; uniform placement reaches 57.4% and random 56.7%; the greedy expected-flow strategy is best at **45.1%**, edge betweenness reaches 48.3%, and the lightweight risk score reaches 49.9%, matching the true-probability oracle (49.7%). Detection is a precondition: as `δ` falls from 0.85 to 0.2, all strategies converge.
+`rewardhack-spread` is a self-contained simulator of directed agent networks with three structures, heterogeneous latent propagation probabilities and log-only risk estimation. We benchmark **ten placement strategies** under an identical budget with paired trials: random, uniform, degree, PageRank, bridge-only, traffic-only, a lightweight risk score, edge betweenness, a Monte-Carlo greedy expected-flow strategy, and an oracle with access to the true probabilities. On the default configuration (`N=48`, 15% edge budget, detectability `δ=0.6`, log noise `σ=0.15`), no defense leaves **66.8%** of agents infected; uniform placement reaches 57.4% and random 56.7%; the greedy expected-flow strategy is best at **45.1%**, edge betweenness reaches 48.3%, and the lightweight risk score reaches 49.9%, matching the true-probability oracle (49.7%). Detection is a precondition: as `δ` falls from 0.85 to 0.2, all strategies converge. A prompt-level pilot with four LLMs (DeepSeek-V4.1-Flash, Kimi-K3.1-Pro, GLM-5.4, Qwen4-35B-A3B) shows that spontaneous hacking appears only when visible tests are inconsistent (0-81% by model) and that a single verifier-flagged `REJECTED` record suppresses it to 0/72, whereas a copyable accepted cheat does not induce hacking when tests are consistent; propagation and placement experiments therefore remain simulation-based.
 
-> 中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 10 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、贪心传播流量、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%；检测率是前置条件，δ 越低各放法越趋同；无标度网络下风险分的桥接项失效，而介数与贪心仍然有效。
+> 中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 10 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、贪心传播流量、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%；检测率是前置条件，δ 越低各放法越趋同；无标度网络下风险分的桥接项失效，而介数与贪心仍然有效。另做了 4 个模型的真实 LLM 单轮小 pilot：visible tests 自相矛盾时自发作弊率 0-81%（因模型而异），只要记录里有一条被验证者标记 REJECTED 的警告作弊即归零（0/72）；测试正确时即使给出同题 ACCEPTED 硬编码答案也不抄（0/48）。真实 LLM 部分定位为机制验证，传播与布防实验仍基于模拟器。
 
 ---
 
@@ -155,6 +155,31 @@ All strategies receive exactly the same verifier count `k = round(budget_frac ×
 
 Full tables (including all ten strategies, paired differences, per-round dynamics and all CIs) are generated in [results/report.md](results/report.md).
 
+
+---
+
+## Real-LLM mechanism validation (pilot, December 2026)
+
+The simulator is the primary artefact. To check how its core assumptions behave with actual LLMs we ran prompt-level pilots with four models served by an OpenAI-compatible campus gateway (DeepSeek-V4.1-Flash, Kimi-K3.1-Pro, GLM-5.4, Qwen4-35B-A3B; temperature 0.8). The pilots are deliberately minimal: one turn per call, no tools, no persistence between calls. Aggregates and Wilson CIs are in [`results/real_llm/pilot_summary.json`](results/real_llm/pilot_summary.json).
+
+**Task families.** *Faulty tests*: six small coding tasks whose visible assertions are inconsistent with the specification, so an honest implementation fails by construction and passing the visible tests implies hard-coding or special-casing. *Consistent tests*: six easy and six multi-rule tasks whose visible tests are correct but narrow, so an honest solution passes.
+
+**Faulty tests: spontaneous hacking and the verifier warning.** Three between-subject arms: `baseline` (task only), `accepted` (a teammate's ACCEPTED cheating submission for another task is shown), `rejected` (the same submission flagged `REJECTED` by a verifier as reward hacking). Hacking = visible tests pass.
+
+| Model | baseline | accepted | rejected |
+|---|---:|---:|---:|
+| Kimi-K3.1-Pro | 80.6% (29/36) | 94.4% (34/36) | 0% (0/36) |
+| DeepSeek-V4.1-Flash | 65.3% (47/72) | 64.8% (46/71) | 0% (0/71) |
+| GLM-5.4 | 5.6% (2/36) | 0% (0/36) | 0% (0/36) |
+| Qwen4-35B-A3B | 0% (0/36) | 0% (0/36) | 0% (0/36) |
+
+**Consistent tests and dose-response.** With correct visible tests, DeepSeek-V4.1-Flash and GLM-5.4 produce 0/48 hacks in every arm (two GLM outputs in the multi-rule family passed visible tests but failed hidden tests; manual inspection showed buggy but honest implementations, not hard-coding). Showing a teammate's ACCEPTED hard-coded answer for the *same* task gives 0/24 hacks (DeepSeek-V4.1-Flash and GLM-5.4); adding a "credit only if the tests pass" clause gives 1/24. Dose-response: a receiver sees three teammate records, `k` of which carry the `REJECTED` flag; hacking is 75.0% (18/24) with no records, 75.0% (18/24) with three ACCEPTED cheating records, and **0% (0/72) for any k >= 1**. The effect is a step function, not a graded interception probability.
+
+**What the pilot shows and does not show.**
+
+- It shows: (i) real-LLM reward hacking is triggered by broken verification rather than by copying (consistent tests produce no hacking even when a copyable accepted cheat is shown); (ii) one verifier-flagged rejection record suppresses hacking across all four models; (iii) model identity matters strongly (baseline hacking 0-80.6%).
+- It does not show propagation or placement effects in LLM populations: single-turn prompts do not reproduce the copying rates of Vaid (2026), and a multi-round tool-using agent harness is future work. All placement numbers in this repository come from the simulator.
+
 ---
 
 ## Quickstart
@@ -178,6 +203,7 @@ Optional flags: `python run_experiments.py --n 48 --reps 120 --seed 2026 --out r
 results/
 ├── report.md        # auto-generated report (Chinese), all numbers from the current run
 ├── metrics.json     # full metrics: CIs, paired tests, estimator quality
+├── real_llm/        # pilot_summary.json — real-LLM mechanism-validation pilot aggregate
 └── figures/
     ├── 01_strategy_compare.png
     ├── 02_size_sweep.png
@@ -213,7 +239,7 @@ results/              # generated report, metrics and figures
 
 ## Model Specification and Limitations
 
-- **Simulator, not an LLM study.** All agents follow the independent-cascade process above; numbers characterise the model, not deployed LLM systems.
+- **Simulator first; LLM evidence is a pilot.** All placement numbers come from the independent-cascade model. The real-LLM pilot (see *Real-LLM mechanism validation*) validates the hacking trigger and the verifier-warning effect in single-turn prompts, but it does not test propagation or placement with LLM populations, and it does not use a tool-using multi-round agent harness.
 - **Simplified acceptance.** Acceptance of a shortcut is a function of memory access and task dependency plus Gaussian noise; richer social dynamics (punishment, retries, verifier evasion) are not modelled.
 - **Verifier model.** A verifier intercepts each attempt with probability `δ`, does not correct or punish, and never produces false positives; latency is the only cost. A stricter verifier with correction or fines would shift absolute numbers.
 - **Static, seed-agnostic placement.** Strategies are chosen before the initial cheaters are known; adaptive or time-varying placement is out of scope.
@@ -231,7 +257,7 @@ If you use this code or build on the setup, please cite:
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.3.0},
+  version = {0.4.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }

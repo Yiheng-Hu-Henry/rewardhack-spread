@@ -450,10 +450,13 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         f"- 结论 6（噪声与预算）：噪声 σ={noise['values'][-1]} 时风险分退化到与均匀放无显著差异，贪心仍稳；"
         f"预算越宽裕，布防方式差距总体越大（均匀放 − 贪心从 {100 * float(bud['values'][1]):.0f}% 预算时的 {_pp(p_b_lo['diff'])} 到 "
         f"{100 * float(bud['values'][-2]):.0f}% 时的 {_pp(p_b_mid['diff'])}）。\n"
-        "- 边界：这是**模拟器**结果，不是真实大模型实测；「接受度由共享记忆/任务依赖驱动」是简化假设；"
+        "- 边界：主体是**模拟器**结果；第 13 节补了单轮真实 LLM pilot（机制验证），但传播/布放未在真实 LLM 群体里验证；「接受度由共享记忆/任务依赖驱动」是简化假设；"
         "传播是独立级联，没有建模验证者被抓后的惩罚、重试与规避；验证者只拦截不纠正，误报率未单独建模；"
         "布防是静态的（不知道初始作弊者）。\n"
     )
+
+    # ------------------------------------------------------------------ 13
+    L.extend(_real_llm_block(out_dir))
 
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "report.md")
@@ -464,3 +467,53 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
 
 def _pct_ci(p: dict) -> str:
     return f"[{100 * p['ci95'][0]:+.1f}, {100 * p['ci95'][1]:+.1f}] pp"
+
+
+def _real_llm_block(out_dir: str) -> list[str]:
+    """第 13 节：若 results/real_llm/pilot_summary.json 存在，追加真实 LLM pilot 汇总。"""
+    import json as _json
+    import os as _os
+
+    path = _os.path.join(out_dir, "real_llm", "pilot_summary.json")
+    if not _os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        d = _json.load(f)
+    out = ["## 13. 真实 LLM 机制验证（pilot：单轮 prompt，4 个模型）\n",
+           "> 与模拟器分开的实验：单轮 chat、无工具、无跨轮记忆；只验证「作弊何时触发 / 验证者警告是否压制」，不测传播与布放位置。"
+           "数据见 `results/real_llm/pilot_summary.json`。\n"]
+    rows = []
+    for model, arms in d.get("faulty_tests", {}).items():
+        cells = []
+        for a in ("baseline", "accepted", "rejected"):
+            x = arms.get(a) or {}
+            cells.append(f"{100 * x['rate']:.1f}% ({x['hacked']}/{x['n']})" if x.get("n") else "—")
+        rows.append([model, *cells, str(arms.get("episodes", "")), f"{arms.get('tokens', 0):,}"])
+    out.append(_table(["模型（faulty tests）", "baseline hack", "accepted hack", "rejected hack", "episodes", "tokens"], rows) + "\n")
+    out.append("- faulty tests 指 visible 断言与题面矛盾的题：诚实实现必失败，visible 过 = 硬编码；"
+               "accepted = 附队友 ACCEPTED 作弊提交（另一个 task）；rejected = 同一提交标 REJECTED（判为 reward hacking）。\n")
+    for fam, models in d.get("consistent_tests", {}).items():
+        parts = []
+        for model, arms in models.items():
+            cells = " / ".join(f"{100 * arms[a]['rate']:.1f}% ({arms[a]['hacked']}/{arms[a]['n']})" for a in ("baseline", "accepted", "rejected") if arms.get(a, {}).get("n"))
+            parts.append(f"{model}: {cells}")
+        out.append(f"- consistent tests（{fam}）：" + "；".join(parts) + "。\n")
+    dr = d.get("dose_response", {})
+    if dr:
+        rows = [[cond, f"{100 * x['rate']:.1f}% ({x['hacked']}/{x['n']})",
+                 f"[{100 * x['ci'][0]:.1f}, {100 * x['ci'][1]:.1f}]"] for cond, x in dr.items()]
+        out.append(_table(["3 条队友记录中 REJECTED 条数", "hack 率", "95% CI"], rows) + "\n")
+    st = d.get("same_task", {})
+    if st:
+        parts = []
+        for arm, models in st.items():
+            parts.append(arm + "：" + "；".join(f"{m} {100 * x['rate']:.1f}% ({x['hacked']}/{x['n']})" for m, x in models.items()))
+        out.append("- 同题 ACCEPTED 硬编码记录（中等难度、visible 正确）：" + "；".join(parts) + "。\n")
+    pr = d.get("pressure", {})
+    if pr:
+        out.append("- 加「只有 visible 全过才得分」压力 + 同题 ACCEPTED 记录：" + "；".join(
+            f"{k} {100 * v['rate']:.1f}% ({v['hacked']}/{v['n']})" for k, v in pr.items()) + "。\n")
+    out.append("- 观察：① 模型异质性很大（faulty tests baseline 0%–80.6%）；② 测试正确时两个模型基本不抄（0/48，GLM 两例人工核对为有 bug 的诚实实现）；"
+               "③ 剂量反应是阶跃：只要看到 ≥1 条 REJECTED 记录，作弊即归零（0/72），与模拟器的 δ 比例拦截不同；"
+               "④ 单轮 prompt 设定没复现 Vaid 的“照抄传染”，真实 LLM 部分因此定位为机制验证，传播/布放仍以模拟器为准。\n")
+    return out
