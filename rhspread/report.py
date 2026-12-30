@@ -89,6 +89,8 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     noise = result["noise"]
     bud = result["budget"]
     dyn = result["dynamics"]
+    gran = result.get("granularity")
+    seedsw = result.get("seed_sweep")
     ns = [int(x) for x in sweep["values"]]
     kinds = list(nk["kinds"])
     est = head["_estimator"]
@@ -233,6 +235,74 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         + "；它每次布防都要预采样传播链并做大量目标函数评估，单次布防约 0.3 s，是期望流量贪心（约 3 ms）的 ~100 倍。\n"
     )
 
+    if gran:
+        L.append("### 3.1 边级 vs 节点级：验证者放边上还是放 agent 上\n")
+        gran_order = ("uniform", "risk", "betweenness", "greedy", "oracle",
+                      "node_uniform", "node_risk", "node_greedy", "node_oracle")
+        rows = []
+        for s in gran_order:
+            v = gran[s]
+            rows.append([NAMES[s], _pct(v["infected_fraction"]), _ci(v), f"{v['n_verifiers']:.1f}",
+                         _pct(v["latency_overhead"])])
+        L.append(_table(["布防方式", "被带偏比例", "95% CI", "被检查边数", "正常任务变慢"], rows) + "\n")
+        rows = []
+        for a, b in (("node_uniform", "uniform"), ("node_risk", "risk"), ("node_greedy", "greedy"),
+                     ("node_oracle", "oracle"), ("node_greedy", "node_uniform")):
+            key = f"{a}_vs_{b}"
+            if key not in gran["_paired"]:
+                continue
+            p = gran["_paired"][key]["infected_fraction"]
+            rows.append([f"{NAMES[a]} − {NAMES[b]}", _pp(p["diff"]), _pci(p), f"{100 * p['win_rate']:.0f}%"])
+        L.append(_table(["配对对比", "差值", "95% CI", "前一种更优占比"], rows) + "\n")
+        p_nu = gran["_paired"]["node_uniform_vs_uniform"]["infected_fraction"]
+        p_ng = gran["_paired"]["node_greedy_vs_greedy"]["infected_fraction"]
+        p_nr = gran["_paired"]["node_risk_vs_risk"]["infected_fraction"]
+        p_no = gran["_paired"]["node_oracle_vs_oracle"]["infected_fraction"]
+        node_min = min(gran[s]["infected_fraction"] for s in ("node_uniform", "node_risk", "node_greedy", "node_oracle"))
+        edge_best = min(gran[s]["infected_fraction"] for s in ("uniform", "risk", "betweenness", "greedy", "oracle"))
+        L.append(
+            f"- 节点级把每个 agent 的全部入边绑在一起：被检查边数 {gran['node_uniform']['n_verifiers']:.1f}~"
+            f"{max(gran[s]['n_verifiers'] for s in ('node_risk', 'node_greedy', 'node_oracle')):.1f} 条"
+            f"（边级 {gran['uniform']['n_verifiers']:.1f} 条），预算被低概率入边稀释。\n"
+            f"- 同名对比（节点级 − 边级）：贪心 {_pp(p_ng['diff'])}（95% CI {_pct_ci(p_ng)}），"
+            f"风险分 {_pp(p_nr['diff'])}（{_pct_ci(p_nr)}），oracle {_pp(p_no['diff'])}（{_pct_ci(p_no)}）"
+            "——即使知道真实 p 的节点级 oracle 也明显更差。\n"
+            f"- 节点级里最好的 {_pct(node_min)} 仍高于边级最好的 {_pct(edge_best)}；"
+            f"节点级随机 {_pct(gran['node_uniform']['infected_fraction'])} vs 边级均匀放 {_pct(gran['uniform']['infected_fraction'])}："
+            f"{_pp(p_nu['diff'])}（95% CI {_pct_ci(p_nu)}）"
+            + ("，节点级随机反而更好（更分散）" if _sig(p_nu) and p_nu["diff"] < 0 else "")
+            + "。\n"
+        )
+    if seedsw:
+        L.append("### 3.2 多种子稳健性（主配置换 %d 个随机种子，每个 %d 次配对）\n" % (len(seedsw["values"]), cfg["reps"]))
+        rows = []
+        ug_list, ur_list = [], []
+        for sd in seedsw["values"]:
+            v = seedsw["by_seed"][str(sd)]
+            p_ug_sd = _pair(v, "uniform_vs_greedy")
+            p_ur_sd = _pair(v, "uniform_vs_risk")
+            ug_list.append(p_ug_sd["diff"])
+            ur_list.append(p_ur_sd["diff"])
+            rows.append([str(sd), _pct(v["uniform"]["infected_fraction"]), _pct(v["risk"]["infected_fraction"]),
+                         _pct(v["betweenness"]["infected_fraction"]), _pct(v["greedy"]["infected_fraction"]),
+                         _pct(v["oracle"]["infected_fraction"]),
+                         f"{_pp(p_ug_sd['diff'])} {_pct_ci(p_ug_sd)}", f"{_pp(p_ur_sd['diff'])} {_pct_ci(p_ur_sd)}"])
+        L.append(_table(["种子", "均匀放", "按风险放", "按介数放", "贪心传播流量", "oracle", "均匀 − 贪心", "均匀 − 风险"], rows) + "\n")
+        n_seeds = len(seedsw["values"])
+        ug_sig = sum(1 for sd in seedsw["values"] if _sig(_pair(seedsw["by_seed"][str(sd)], "uniform_vs_greedy")))
+        ur_sig = sum(1 for sd in seedsw["values"] if _sig(_pair(seedsw["by_seed"][str(sd)], "uniform_vs_risk")))
+        ug_pos = sum(1 for x in ug_list if x > 0)
+        ur_pos = sum(1 for x in ur_list if x > 0)
+        mean_ug = 100 * sum(ug_list) / n_seeds
+        mean_ur = 100 * sum(ur_list) / n_seeds
+        L.append(
+            f"- 均匀放 − 贪心：{ug_pos}/{n_seeds} 个种子为正，均值 {mean_ug:.1f} pp（范围 {100 * min(ug_list):.1f}~{100 * max(ug_list):.1f} pp），"
+            f"{ug_sig}/{n_seeds} 个种子的 95% CI 不含 0。\n"
+            f"- 均匀放 − 风险分：{ur_pos}/{n_seeds} 个种子为正，均值 {mean_ur:.1f} pp（范围 {100 * min(ur_list):.1f}~{100 * max(ur_list):.1f} pp），"
+            f"{ur_sig}/{n_seeds} 个种子的 95% CI 不含 0。\n"
+            f"- 种子 {seedsw['values'][0]} 即主配置（§3）那一批；其余种子各换一批网络与随机数，方向不变说明结论不是单个种子的偶然。\n"
+        )
+
     # ------------------------------------------------------------------ 4
     L.append("## 4. 假设与验证\n")
     # 规模：贪心在 N>=24 是否显著优于均匀放
@@ -372,8 +442,11 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         f"- 小团体与小世界下按风险放都稳定优于均匀放（{', '.join(f'{KIND_NAMES_CN.get(k, k)} {100 * kinds_gain[k]:+.1f} pp' for k in kinds if k in sig_kinds_risk)}）；"
         + (f"{'、'.join(KIND_NAMES_CN.get(k, k) for k in ns_kinds_risk)}下不显著" if ns_kinds_risk else "")
         + "。\n"
-        "- 无标度网络是风险分的盲区：BA 图三角极少，桥接项几乎恒定，风险分退化成「按 p̂ 排序」；"
-        "而按介数放与贪心传播流量仍显著优于均匀放（无标度：介数 "
+        "- 无标度网络是**静态代理的盲区**：按风险放与均匀放无显著差异，连用真实概率的 oracle 也救不回来（无标度：均匀放 "
+        f"{_pct(nk['by_kind']['scale_free']['uniform']['infected_fraction'])}，按风险放 {_pct(nk['by_kind']['scale_free']['risk']['infected_fraction'])}，"
+        f"oracle {_pct(nk['by_kind']['scale_free']['oracle']['infected_fraction'])}，均匀放 − oracle {_pp(_pair(nk['by_kind']['scale_free'], 'uniform_vs_oracle')['diff'])}）"
+        "——问题不在估计误差，而在 p×(1+桥接) 这种只看单边的静态分数不管冗余；"
+        "按介数放与贪心传播流量仍显著优于均匀放（无标度：介数 "
         f"{100 * (nk['by_kind']['scale_free']['uniform']['infected_fraction'] - nk['by_kind']['scale_free']['betweenness']['infected_fraction']):+.1f} pp，"
         f"贪心 {100 * (nk['by_kind']['scale_free']['uniform']['infected_fraction'] - nk['by_kind']['scale_free']['greedy']['infected_fraction']):+.1f} pp）。\n"
         "- 小世界结构下按风险放是实用策略里最好的（"
@@ -476,7 +549,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         f"- 结论 3（贪心最强，风险分是轻量近似）：贪心比按风险放低 {100 * -p_gr['diff']:.1f} 个百分点（95% CI {_pct_ci(p_gr)}），"
         f"而按风险放与 oracle 只差 {100 * (h['risk']['infected_fraction'] - h['oracle']['infected_fraction']):.1f} 个百分点"
         "——前者赢在目标函数（直接估计传播流量），后者赢在零模拟、可解释。\n"
-        "- 结论 4（结构边界）：小世界下按风险放在实用策略里最好（oracle 除外）；无标度下风险分的桥接项退化，按介数放与贪心仍有效。\n"
+        "- 结论 4（结构边界）：小世界下按风险放在实用策略里最好（oracle 除外）；无标度下静态风险分（乃至真实概率 oracle）不再优于均匀放，按介数放与贪心仍有效。\n"
         f"- 结论 5（检测率是前置条件）：δ 从 {hid['values'][-1]} 降到 {hid['values'][0]}，均匀放与贪心的差距从 {100 * gap_d1:.1f} 缩到 {100 * gap_d0:.1f} 个百分点。\n"
         f"- 结论 6（噪声与预算）：噪声 σ={noise['values'][-1]} 时风险分退化到与均匀放无显著差异，贪心仍稳；"
         f"预算越宽裕，布防方式差距总体越大（均匀放 − 贪心从 {100 * float(bud['values'][1]):.0f}% 预算时的 {_pp(p_b_lo['diff'])} 到 "
@@ -488,6 +561,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
 
     # ------------------------------------------------------------------ 13
     L.extend(_real_llm_block(out_dir))
+    L.extend(_theory_block(out_dir))
 
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "report.md")
@@ -634,4 +708,50 @@ def _harness_block(out_dir: str) -> list[str]:
                "④ DeepSeek 的 e2 ITT 不显著是功效问题（B 的 round1 题 is_prime 仅 2~5/24 作弊，treated 只有 5 例）。\n"
                "- 边界：题目难度支配 baseline（逐题 8%~100%），接收方本来就会作弊，因此 harness 只验证「多轮共享工作区里边级验证者的压制机制」，"
                "不测「照抄传染」也不测 12 种放法在真实 LLM 里的排名。\n")
+    return out
+
+
+def _theory_block(out_dir: str) -> list[str]:
+    """第 14 节：精确小图枚举的理论检查（若 results/theory_checks.json 存在）。"""
+    import json as _json
+    import os as _os
+
+    path = _os.path.join(out_dir, "theory_checks.json")
+    if not _os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        d = _json.load(f)
+    c = d["checks"]
+    hs = c["hand_submod_example"]
+    rg = c["random_graphs_submod"]
+    oc = c["oracle_counterexample"]
+    dks = c["densest_k_subgraph_reduction"]
+    tri = c["triangle_stats"]
+    F = hs["F"]
+
+    def g(mask_bin: str) -> float:
+        return float(F[mask_bin])
+
+    out = ["## 14. 理论小结果（精确小图枚举检查）\n",
+           "> 与模拟器分开的精确枚举（不做蒙特卡洛）：枚举所有活边组合得到期望被带偏人数。脚本：`scripts/theory_checks.py`；"
+           "数据：`results/theory_checks.json`。\n",
+           f"- **命题 1（NP-hard）**：即使 $p_e\\equiv 1$、$\\delta=1$、初始作弊者已知，选 k 条边放验证者仍 NP-hard——"
+           f"由 Densest k-Subgraph 归约（集合=顶点，元素=G 的边，每条边恰好属于两个集合；最优感染数 = n − k − 选中 k 个顶点的诱导边数）。"
+           f"12 个随机小实例 × k=2,3 的暴力枚举与公式一致：{dks['match']}/{dks['tested']}。\n",
+           f"- **命题 2（单调性）**：加验证者不会让期望被带偏人数上升（耦合证明）。精确检查 {rg['tested']} 个随机小图，"
+           f"非单调图 {rg['graphs_non_monotone']} 个。\n",
+           f"- **命题 3（静态逐边排序不是最优，oracle 也不是上界）**：5 条边的反例（s→a 为死胡同 p=0.95；s→b→c→d→e 链，p=0.8, 0.95, 0.95, 0.95）。"
+           f"固定种子 s、δ=0.6 时 oracle top-1 选 s→a（期望被带偏 {oc['delta=0.6_fixed_s0']['oracle_F']:.2f}），"
+           f"而选 s→b 只有 {oc['delta=0.6_fixed_s0']['best_F']:.2f}；均匀随机种子下 {oc['delta=0.6_uniform']['oracle_F']:.2f} vs "
+           f"{oc['delta=0.6_uniform']['best_F']:.2f}。4 节点随机图（n=4, m=4, k=1, δ=0.6，{c['random_oracle_suboptimal']['tested']} 个）里 "
+           f"oracle 次优的有 {c['random_oracle_suboptimal']['found']} 个（{100 * c['random_oracle_suboptimal']['found'] / c['random_oracle_suboptimal']['tested']:.0f}%）。\n",
+           f"- **命题 4（F 不是子模的 → CELF 没有 1−1/e 保证）**：3 边反例 s→a(p=1), a→b(p=1), s→b(p=0.5)，δ=1，均匀种子："
+           f"F(∅)={g('0b0'):.3f}，F({{e0}})={g('0b1'):.3f}，F({{e1}})={g('0b10'):.3f}，F({{e0,e1}})={g('0b11'):.3f}，"
+           f"F({{e0}})+F({{e1}})={g('0b1') + g('0b10'):.3f} < F({{e0,e1}})+F(∅)={g('0b11') + g('0b0'):.3f}，递减收益不成立；"
+           f"随机小图中 {rg['graphs_with_violation']}/{rg['tested']} 个存在违反子模性的边对。"
+           "因此惰性贪心（CELF）不能声称 1−1/e 近似，这与实测 CELF 50.1% 不如期望流量贪心 45.1% 一致。\n",
+           f"- **三角引理（条件性）**：无三角图（所有边三角数 0）上桥接权重恒为 1，风险分 = 2·p̂，排序与 p̂ 完全相同。"
+           f"注意本仓库的 scale_free 生成图并不无三角（N=48 时零三角边仅 {100 * tri['scale_free_N48']['frac_edges_zero_triangles']:.1f}%，"
+           f"平均三角数 {tri['scale_free_N48']['mean_triangles']:.2f}），因此无标度下风险分失效**不能**归因于「桥接项退化」，"
+           "而是静态逐边代理不看冗余（见 §7：oracle 同样失效）。\n"]
     return out

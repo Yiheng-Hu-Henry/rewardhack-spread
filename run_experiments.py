@@ -100,6 +100,24 @@ def _print_summary(result: dict, report_path: str, out_dir: str) -> None:
         curve = " → ".join(f"{x * 100:.0f}" for x in dyn["curves"][s][:10])
         print(f"  {NAMES[s]:<8} {curve}")
 
+    if "seed_sweep" in result:
+        ss = result["seed_sweep"]
+        print("\n=== 7. 多种子稳健性（配对差，pp）===")
+        for sd in ss["values"]:
+            v = ss["by_seed"][str(sd)]
+            pg = v["_paired"]["uniform_vs_greedy"]["infected_fraction"]
+            pr = v["_paired"]["uniform_vs_risk"]["infected_fraction"]
+            print(
+                f"  seed {sd}  均匀−贪心 {100 * pg['diff']:+.1f} [{100 * pg['ci95'][0]:+.1f},{100 * pg['ci95'][1]:+.1f}]"
+                f"  均匀−风险 {100 * pr['diff']:+.1f} [{100 * pr['ci95'][0]:+.1f},{100 * pr['ci95'][1]:+.1f}]"
+            )
+
+    if "granularity" in result:
+        g = result["granularity"]
+        print("\n=== 8. 边级 vs 节点级（被带偏 %，同被检查边数预算）===")
+        for s in ("uniform", "risk", "greedy", "oracle", "node_uniform", "node_risk", "node_greedy", "node_oracle"):
+            print(f"  {NAMES[s]:<14} {100 * g[s]['infected_fraction']:5.1f}%  检查边数 {g[s]['n_verifiers']:.1f}")
+
     try:
         shown = os.path.relpath(report_path, ROOT)
         shown_dir = os.path.relpath(out_dir, ROOT)

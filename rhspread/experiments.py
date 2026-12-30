@@ -1,4 +1,4 @@
-"""七组实验：规模、漏洞类型、噪声、预算、网络结构、主对照、传播过程。
+"""九组实验：规模、漏洞类型、噪声、预算、网络结构、主对照、传播过程、多种子稳健性、边级 vs 节点级。
 
 1. 网络规模扫描：8 → 1024 个智能体，同样预算下比较各布防方式
 2. 漏洞类型：隐藏型（难检测）vs 明显型（好检测）
@@ -7,6 +7,8 @@
 5. 网络结构：小团体 / 小世界 / 无标度
 6. 主配置下的完整对照（5 种放法）
 7. 传播过程：每一轮被带偏的比例怎么长起来
+8. 多种子稳健性：主配置换 5 个随机种子，看排名与配对差是否稳定
+9. 边级 vs 节点级：验证者放边上 vs 放 agent 上（同「被检查边数」预算）
 
 每次配对实验都记录 95% 置信区间、逐次配对差值的均值与胜率，
 以及风险估计本身的质量（与真实传播概率的秩相关、Top-k 重合度）。
@@ -38,6 +40,7 @@ SIZE_VALUES = (8, 12, 24, 48, 96, 192, 256, 512, 1024)
 HIDDEN_VALUES = (0.2, 0.5, 0.85)
 NOISE_VALUES = (0.0, 0.1, 0.2, 0.3, 0.5)
 BUDGET_VALUES = (0.0, 0.05, 0.10, 0.15, 0.20, 0.30, 0.45)
+SEED_VALUES = (2026, 2027, 2028, 2029, 2030)  # 多种子稳健性：每个种子跑 120 reps 主配置
 
 _KEYS = (
     "infected_fraction",
@@ -53,7 +56,9 @@ _PAIRED_METRICS = ("infected_fraction", "cheating_task_ratio")
 PAIRS = (
     tuple((s, "risk") for s in STRATEGIES if s != "risk")
     + (("none", "risk"), ("uniform", "oracle"), ("uniform", "betweenness"), ("uniform", "greedy"),
-       ("uniform", "mincut"), ("greedy", "celf"), ("uniform", "celf"))
+       ("uniform", "mincut"), ("greedy", "celf"), ("uniform", "celf"),
+       ("node_uniform", "uniform"), ("node_risk", "risk"), ("node_greedy", "greedy"),
+       ("node_oracle", "oracle"), ("node_greedy", "node_risk"), ("node_greedy", "node_uniform"))
 )
 
 
@@ -326,4 +331,32 @@ def run_all(
         "curves": {s: _mean_curve(cs) for s, cs in curves.items()},
         "final": {s: float(np.mean([c[-1] for c in cs])) for s, cs in curves.items()},
     }
+
+    # 8. 多种子稳健性：主配置换 5 个种子（各 120 次配对），看方向是否稳定
+    seed_by = {}
+    for sd in SEED_VALUES:
+        seed_by[str(sd)] = run_setting(
+            n=n,
+            budget_frac=budget_frac,
+            detect_prob=detect_prob,
+            sigma=sigma,
+            reps=reps,
+            seed=sd + 25001,  # 与 headline 同一偏移：sd=2026 即主配置那一批
+            avg_deg=avg_deg,
+            strategies=SWEEP_STRATEGIES,
+        )
+    result["seed_sweep"] = {"values": list(SEED_VALUES), "by_seed": seed_by}
+
+    # 9. 边级 vs 节点级：同一批网/种子/随机数（seed 同 headline），只换粒度
+    result["granularity"] = run_setting(
+        n=n,
+        budget_frac=budget_frac,
+        detect_prob=detect_prob,
+        sigma=sigma,
+        reps=reps,
+        seed=seed + 25001,
+        avg_deg=avg_deg,
+        strategies=("uniform", "risk", "betweenness", "greedy", "oracle",
+                    "node_uniform", "node_risk", "node_greedy", "node_oracle"),
+    )
     return result

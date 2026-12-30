@@ -218,6 +218,21 @@ class TestPlacement(unittest.TestCase):
         mask0 = celf_mask(self.net, risk, 4, np.random.default_rng(4), detect_prob=0.0, runs=4)
         self.assertEqual(int(mask0.sum()), 4)
 
+    def test_node_level_strategies_cover_at_least_budget(self):
+        from rhspread.placement import NODE_STRATEGIES
+
+        k = 12
+        risk = risk_scores(self.net, 0.15, self.rng)
+        indeg = np.bincount(self.net.edges[:, 1], minlength=self.net.n)
+        for s in NODE_STRATEGIES:
+            mask = place(self.net, s, k, risk, np.random.default_rng(2))
+            self.assertEqual(mask.dtype, bool)
+            self.assertEqual(mask.shape, (self.net.m,))
+            self.assertGreaterEqual(int(mask.sum()), k, s)
+            self.assertLessEqual(int(mask.sum()), k + int(indeg.max()), s)
+            mask2 = place(self.net, s, k, risk, np.random.default_rng(2))
+            self.assertTrue(np.array_equal(mask, mask2), s)
+
     def test_risk_map_combines_probability_and_bridge(self):
         prob = np.full(self.net.m, 0.5)
         rm = risk_map(self.net, prob)

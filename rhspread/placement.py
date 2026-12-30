@@ -43,6 +43,8 @@ STRATEGIES = (
 )
 # 扫描实验（规模/结构/δ/噪声/预算）只跑这 10 种可控开销的策略；mincut 与 celf 只在主配置对照里
 SWEEP_STRATEGIES = tuple(s for s in STRATEGIES if s not in ("mincut", "celf"))
+# 节点级对照（验证者放在 agent 上，检查其全部入边；与边级同「被检查边数」预算）。只在粒度实验里用。
+NODE_STRATEGIES = ("node_uniform", "node_risk", "node_greedy", "node_oracle")
 STRATEGY_NAMES_CN = {
     "risk": "按风险放",
     "uniform": "均匀放",
@@ -56,6 +58,10 @@ STRATEGY_NAMES_CN = {
     "mincut": "可部署最小割",
     "celf": "CELF 阻断贪心",
     "oracle": "真实概率 oracle",
+    "node_uniform": "节点级·随机",
+    "node_risk": "节点级·风险分",
+    "node_greedy": "节点级·贪心流量",
+    "node_oracle": "节点级·oracle",
 }
 STRATEGY_NAMES_EN = {
     "risk": "Risk-ranked (ours)",
@@ -70,6 +76,10 @@ STRATEGY_NAMES_EN = {
     "mincut": "Min-cut (deployable)",
     "celf": "CELF blocking",
     "oracle": "Oracle (true p)",
+    "node_uniform": "Node-level random",
+    "node_risk": "Node-level risk",
+    "node_greedy": "Node-level greedy",
+    "node_oracle": "Node-level oracle",
 }
 BRIDGE_WEIGHT = 1.0  # 必经程度在风险分里的权重
 GREEDY_RUNS = 30  # 贪心传播流量：每次估计模拟多少次随机起点的传播
@@ -404,6 +414,37 @@ def place_uniform(net: Network, k: int, rng: np.random.Generator) -> np.ndarray:
     return mask
 
 
+def node_level_mask(net: Network, strategy: str, k: int, risk: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """节点级布防：按节点分数降序选 agent，把它全部入边都纳入检查，直到覆盖 >= k 条边。
+
+    覆盖的边数会略超 k（一次选整个 agent），因此与边级是「同被检查边数」的近似预算对照。
+    """
+    n, m = net.n, net.m
+    mask = np.zeros(m, dtype=bool)
+    if k <= 0:
+        return mask
+    in_edges = [np.nonzero(net.edges[:, 1] == v)[0] for v in range(n)]
+    if strategy == "node_uniform":
+        score = rng.random(n)
+    elif strategy == "node_risk":
+        score = np.zeros(n)
+        np.add.at(score, net.edges[:, 1], risk_map(net, risk))
+    elif strategy == "node_greedy":
+        score = np.zeros(n)
+        np.add.at(score, net.edges[:, 1], cascade_usage(net, risk, rng, runs=GREEDY_RUNS))
+    elif strategy == "node_oracle":
+        score = np.zeros(n)
+        np.add.at(score, net.edges[:, 1], risk_map(net, net.p))
+    else:
+        raise ValueError(f"未知节点级策略：{strategy}")
+    order = np.lexsort((rng.random(n), -score))
+    for v in order:
+        if int(mask.sum()) >= k:
+            break
+        mask[in_edges[v]] = True
+    return mask
+
+
 def place(
     net: Network,
     strategy: str,
@@ -418,6 +459,8 @@ def place(
     risk 是日志估出来的传播概率 p̂（0~1），freq_obs 是日志里观测到的交互频率。
     所有策略都看不到初始作弊者是谁。
     """
+    if strategy in NODE_STRATEGIES:
+        return node_level_mask(net, strategy, k, risk, rng)
     if strategy == "risk":
         return place_risk(risk_map(net, risk), k, rng)
     if strategy == "uniform":

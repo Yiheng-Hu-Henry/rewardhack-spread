@@ -4,7 +4,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Yiheng-Hu-Henry/rewardhack-spread/ci.yml?branch=main&label=CI)](https://github.com/Yiheng-Hu-Henry/rewardhack-spread/actions)
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-1f6feb)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-34%20passed-2e9e5b)](tests/test_core.py)
+[![Tests](https://img.shields.io/badge/tests-35%20passed-2e9e5b)](tests/test_core.py)
 [![License](https://img.shields.io/badge/license-MIT-444444)](LICENSE)
 [![Project Page](https://img.shields.io/badge/project%20page-online-1f6feb)](https://yiheng-hu-henry.github.io/rewardhack-spread/)
 
@@ -16,9 +16,9 @@ Project page: **https://yiheng-hu-henry.github.io/rewardhack-spread/** · Report
 
 Reward hacking can propagate through multi-agent systems: an exploited shortcut is copied by neighbouring agents and spreads along communication, shared-memory and task-dependency edges. Existing mitigations either audit after delivery or spread a fixed verifier budget uniformly over the system. We study a complementary question: **given a fixed verifier budget, where should verifiers be placed to contain propagation?**
 
-`rewardhack-spread` is a self-contained simulator of directed agent networks with three structures, heterogeneous latent propagation probabilities and log-only risk estimation. We benchmark **twelve placement strategies** under an identical budget with paired trials: random, uniform, degree, PageRank, bridge-only, traffic-only, a lightweight risk score, edge betweenness, a deployable p̂-weighted min-cut, a Monte-Carlo greedy expected-flow strategy, a CELF blocking greedy that directly minimises expected infections, and an oracle with access to the true probabilities. On the default configuration (`N=48`, 15% edge budget, detectability `δ=0.6`, log noise `σ=0.15`), no defense leaves **66.8%** of agents infected; uniform placement reaches 57.4% and random 56.7%; the greedy expected-flow strategy is best at **45.1%**, edge betweenness reaches 48.3%, and the lightweight risk score reaches 49.9%, matching the true-probability oracle (49.7%). A scale sweep up to `N=1024` shows the greedy advantage does not decay (+11.5 pp over uniform at `N=1024`). Two stronger baselines do not change the ranking: the deployable min-cut reaches 58.8% (uniform − min-cut = −1.4 pp, 95% CI `[−4.7, +2.0]`, n.s.), and CELF blocking greedy reaches 50.1% — 5.0 pp worse than greedy flow (`[−9.0, −0.9]`) at ~100× the placement cost (3 ms vs 0.3 s per trial). Detection is a precondition: as `δ` falls from 0.85 to 0.2, all strategies converge. In a **tool-using multi-agent harness** (three agents A->B->C, two rounds, shared workspace; OpenAI tool calling: write code, run visible tests, read teammate submissions; the verifier executes held-out tests), placing one verifier on an edge cuts the downstream agent's hacking on Kimi-K3.1-Pro from 12/12 to 4/12 (−66.7 pp) with no spillover, while DeepSeek-V4.1-Flash mostly reports the test-spec conflict instead of hard-coding once it can run the tests (0–3 per 12). An earlier scripted chat harness and a supplementary single-turn four-model pilot (one `REJECTED` flag → 0/72) show the same trigger and suppression mechanism. All placement numbers come from the simulator.
+`rewardhack-spread` is a self-contained simulator of directed agent networks with three structures, heterogeneous latent propagation probabilities and log-only risk estimation. We benchmark **twelve placement strategies** under an identical budget with paired trials: random, uniform, degree, PageRank, bridge-only, traffic-only, a lightweight risk score, edge betweenness, a deployable p̂-weighted min-cut, a Monte-Carlo greedy expected-flow strategy, a CELF blocking greedy that directly minimises expected infections, and an oracle with access to the true probabilities. On the default configuration (`N=48`, 15% edge budget, detectability `δ=0.6`, log noise `σ=0.15`), no defense leaves **66.8%** of agents infected; uniform placement reaches 57.4% and random 56.7%; the greedy expected-flow strategy is best at **45.1%**, edge betweenness reaches 48.3%, and the lightweight risk score reaches 49.9%, matching the true-probability oracle (49.7%). A scale sweep up to `N=1024` shows the greedy advantage does not decay (+11.5 pp over uniform at `N=1024`); across five random seeds greedy beats uniform in every one (+9.0 to +12.3 pp); and edge-level placement beats node-level placement at a matched number of audited edges (greedy 45.1% vs 55.3% when verifiers sit on agents). Two stronger baselines do not change the ranking: the deployable min-cut reaches 58.8% (uniform − min-cut = −1.4 pp, 95% CI `[−4.7, +2.0]`, n.s.), and CELF blocking greedy reaches 50.1% — 5.0 pp worse than greedy flow (`[−9.0, −0.9]`) at ~100× the placement cost (3 ms vs 0.3 s per trial). Detection is a precondition: as `δ` falls from 0.85 to 0.2, all strategies converge. A theory supplement proves NP-hardness (Densest-k-Subgraph reduction, checked by brute force), shows the blocking objective is monotone but **not submodular** (so CELF has no 1−1/e guarantee), and gives a 5-edge counterexample showing that the static oracle ranking is not optimal. In a **tool-using multi-agent harness** (three agents A->B->C, two rounds, shared workspace; OpenAI tool calling: write code, run visible tests, read teammate submissions; the verifier executes held-out tests), placing one verifier on an edge cuts the downstream agent's hacking on Kimi-K3.1-Pro from 12/12 to 4/12 (−66.7 pp) with no spillover, while DeepSeek-V4.1-Flash mostly reports the test-spec conflict instead of hard-coding once it can run the tests (0–3 per 12). An earlier scripted chat harness and a supplementary single-turn four-model pilot (one `REJECTED` flag → 0/72) show the same trigger and suppression mechanism. All placement numbers come from the simulator.
 
-> 中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 12 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、可部署最小割、贪心传播流量、CELF 阻断贪心、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%，CELF 阻断贪心 50.1%（比贪心差 5.0 pp 且慢约 100 倍），可部署最小割 58.8%（与均匀放无显著差异）；检测率是前置条件，δ 越低各放法越趋同；无标度网络下风险分的桥接项失效，而介数与贪心仍然有效。真实 LLM 部分做了三层机制验证：① 工具型多智能体 harness（3 agent、2 轮、共享工作区，agent 真用 write_solution / run_visible_tests / read_file / submit，验证者跑 hidden tests）：Kimi 上一条边放验证者使下游作弊 12/12→4/12（−66.7 pp，无溢出），有工具能跑测试后 DeepSeek 大多写诚实解（0–3/12），② 链式 chat harness：Kimi 100%→0–38%、DeepSeek 96%→50%，③ 4 模型单轮 pilot：visible tests 自相矛盾时自发作弊 0–81%，一条 REJECTED 警告即归零（0/72）。12 种放法的排名仍以模拟器为准。
+> 中文摘要：本项目是一个多智能体奖励黑客传播与验证者布防的最小模拟研究。给定固定验证者预算，系统比较 12 种布防方式：随机、均匀、按度数、PageRank、只看桥接、只看交互频率、按风险（p̂ × 桥接）、按介数、可部署最小割、贪心传播流量、CELF 阻断贪心、真实概率 oracle。默认配置下不布防 66.8% 的智能体被带偏，均匀放 57.4%、随机放 56.7%，按风险放 49.9%（与真实概率 oracle 49.7% 基本持平），按介数放 48.3%，贪心传播流量最低 45.1%，CELF 阻断贪心 50.1%（比贪心差 5.0 pp 且慢约 100 倍），可部署最小割 58.8%（与均匀放无显著差异）；规模扫到 N=1024 贪心仍比均匀放低 11.5 个百分点，5 个随机种子下贪心全部显著优于均匀放（+9.0~+12.3 个百分点）；同被检查边数下边级优于节点级（贪心 45.1% vs 55.3%）；检测率是前置条件，δ 越低各放法越趋同；无标度网络下按风险放（乃至真实概率 oracle）不再优于均匀放，而介数与贪心仍有效。理论补充：NP-hard 由 Densest k-Subgraph 归约（暴力枚举校验），阻断目标函数单调但**非子模**（CELF 无 1−1/e 保证），静态代理（含 oracle）非最优有 5 边反例。真实 LLM 部分做了三层机制验证：① 工具型多智能体 harness（3 agent、2 轮、共享工作区，agent 真用 write_solution / run_visible_tests / read_file / submit，验证者跑 hidden tests）：Kimi 上一条边放验证者使下游作弊 12/12→4/12（−66.7 pp，无溢出），有工具能跑测试后 DeepSeek 大多写诚实解（0–3/12），② 链式 chat harness：Kimi 100%→0–38%、DeepSeek 96%→50%，③ 4 模型单轮 pilot：visible tests 自相矛盾时自发作弊 0–81%，一条 REJECTED 警告即归零（0/72）。12 种放法的排名仍以模拟器为准。
 
 ---
 
@@ -61,8 +61,10 @@ Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectab
 - **Greedy beats the oracle.** Greedy flow optimises expected successful transmissions per edge; the oracle ranks the same local proxy `p_e × bridge` with true probabilities, which is why the greedy strategy (45.1%) can go below the oracle (49.7%).
 - **Single-signal heuristics are not enough.** Traffic-only 52.4%, PageRank 54.0%, degree 56.5%, bridge-only 57.5% — the bridge term is useless without probability estimation.
 - **Strong baselines do not overturn the ranking.** Deployable min-cut (p̂-weighted global min-cut, Stoer–Wagner, applied recursively) reaches 58.8%, statistically indistinguishable from uniform (uniform − min-cut = −1.4 pp, `[−4.7, +2.0]`). CELF blocking greedy — 12 pre-sampled cascades on p̂ and lazy selection of edges that reduce expected infections — reaches 50.1%: greedy flow is still **5.0 pp** better (`[−9.0, −0.9]`) at ~1/100 of the placement cost.
+- **Granularity (edge vs. node).** Putting a verifier on an agent (all incoming edges checked) is worse than edge-level placement at a matched number of audited edges: node-level greedy 55.3% vs. edge greedy 45.1% (+10.1 pp, CI `[+5.5, +14.7]`), node-level risk 57.3% vs. 49.9% (+7.4 pp), node-level oracle 54.8% vs. 49.7% (+5.1 pp). The one exception is node-level random (53.0% vs. uniform 57.4%, −4.5 pp): random whole-agent coverage spreads the budget better than uniform edge coverage. Every node-level strategy is still beaten by edge-level greedy.
+- **Seed robustness.** Across five seeds (2026–2030, 120 paired trials each), uniform − greedy is positive in 5/5 seeds (+9.0 to +12.3 pp, mean +10.2 pp) and significant in 5/5; uniform − risk is positive in 5/5 (+1.0 to +7.5 pp) but its CI excludes zero in 3/5. Rankings are not an artefact of one seed batch.
 - **Scale.** Greedy beats uniform by 11.3 / 8.7 / 14.4 / 11.9 / 10.0 / 11.0 / 11.5 pp at `N = 24 / 48 / 96 / 192 / 256 / 512 / 1024` — the advantage does not decay with size. The risk score peaks at `N=24` (**+8.0 pp**) and stays significant at `N=512` (+3.4 pp, CI `[+1.4, +5.5]`) and `N=1024` (+4.5 pp, `[+3.1, +5.9]`); at `N=256` it is borderline (+2.0 pp, n.s.).
-- **Network structure.** Community: betweenness 44.4%, greedy 47.8%, risk 49.5%. Small-world: risk 43.6% is the best practical strategy (greedy 46.6%, oracle 38.3%). Scale-free: risk 48.8% is not better than uniform 49.6% (n.s.), while betweenness 46.6% and greedy 42.4% still are — the triangle-based bridge term degenerates on scale-free graphs.
+- **Network structure.** Community: betweenness 44.4%, greedy 47.8%, risk 49.5%. Small-world: risk 43.6% is the best practical strategy (greedy 46.6%, oracle 38.3%). Scale-free: risk 48.8% is not better than uniform 49.6% (n.s.), and the true-probability oracle is 47.5% (also n.s. vs. uniform) — so this is not an estimation problem but a property of the static per-edge proxy, which ignores redundancy on hub-dominated graphs. Betweenness (46.6%) and greedy (42.4%) still beat uniform there.
 - **Detection is a precondition.** Uniform − greedy is **+1.1 pp** at `δ=0.2` (CI `[−2.2, +4.5]`) and **+8.9 pp** at `δ=0.85` (CI `[+4.3, +13.5]`); low detectability compresses every strategy.
 - **Noise.** As `σ` rises 0 → 0.5, risk degrades 47.5% → 51.4%, greedy 42.8% → 46.6%, while betweenness (45.7%) and the oracle (45.8%) are unaffected.
 
@@ -76,6 +78,8 @@ Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectab
 | **H4** Detection is a precondition: lower `δ` compresses differences between strategies | Uniform − greedy: +1.1 pp at `δ=0.2` → +8.9 pp at `δ=0.85` | Supported |
 | **H5** Log noise degrades the risk score, while greedy and betweenness are more robust | `σ` 0→0.5: risk 47.5%→51.4%, greedy 42.8%→46.6%, betweenness 45.7% (constant) | Supported |
 | **H6** Stronger baselines do not overturn the ranking: deployable min-cut is not better than uniform, and CELF blocking greedy is not better than greedy flow | Min-cut 58.8% vs uniform 57.4% (−1.4 pp, `[−4.7, +2.0]`, n.s.); CELF 50.1% vs greedy 45.1% (greedy − CELF −5.0 pp, `[−9.0, −0.9]`) | Supported |
+| **H7** Edge-level granularity is better than node-level placement at a matched number of audited edges | Node-level greedy 55.3% vs edge 45.1% (+10.1 pp, `[+5.5, +14.7]`); node-level oracle 54.8% vs edge 49.7% (+5.1 pp, `[+0.8, +9.4]`) | Supported |
+| **H8** The ranking is stable across random seeds | 5 seeds: uniform − greedy +9.0 to +12.3 pp, 5/5 CIs exclude 0; uniform − risk positive in 5/5 (3/5 significant) | Supported |
 
 ---
 
@@ -102,7 +106,8 @@ Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectab
    - `greedy` — top-k by expected successful transmissions, estimated by 30 random-seed cascades under `p̂`;
    - `celf` — CELF blocking greedy: 12 pre-sampled cascades under `p̂` (common random numbers), then lazy greedy over edges to minimise expected infections;
    - `oracle` — top-k by true `p_e × (1 + bridge)` (no estimation error).
-6. **Metrics.** Infected fraction, cheating-task ratio (workload-weighted), blocked-vs-none, latency overhead `0.5 × traffic share through verifiers`, and mean rounds to extinction.
+6. **Granularity control.** Node-level variants put a verifier on an agent (all its incoming edges checked) using the same node scores (`node_uniform`, `node_risk`, `node_greedy`, `node_oracle`); the selector adds whole agents until at least `k` edges are covered (30.8–32.0 vs. 28.9 edges at the default budget).
+7. **Metrics.** Infected fraction, cheating-task ratio (workload-weighted), blocked-vs-none, latency overhead `0.5 × traffic share through verifiers`, and mean rounds to extinction.
 
 All strategies receive exactly the same verifier count `k = round(budget_frac × |E|)`. Every trial is paired: the network, initial cheaters and random stream are shared across strategies, so differences are attributable to placement alone.
 
@@ -163,6 +168,19 @@ All strategies receive exactly the same verifier count `k = round(budget_frac ×
 
 Full tables (including all twelve strategies, paired differences, per-round dynamics and all CIs) are generated in [results/report.md](results/report.md).
 
+
+---
+
+## Theory (draft)
+
+A short theory supplement (draft: [`docs/theory_draft.md`](docs/theory_draft.md); exact checks in `scripts/theory_checks.py` → `results/theory_checks.json`, report §14) contains four small results and one conditional lemma. Everything marked *checked* is verified by exhaustive enumeration on small graphs, not Monte Carlo.
+
+- **Proposition 1 (NP-hardness).** The budgeted edge-verifier placement problem is NP-hard even in the deterministic special case `p_e = 1`, `δ = 1` with a known initial cheater: reduce from **Densest k-Subgraph** (sets = vertices of `G`, elements = edges of `G`, each element in exactly two sets; with budget `k` the optimal infected count is `n − k − max induced edges`). Brute force on 12 random small instances × `k = 2, 3` matches the formula 24/24 times.
+- **Proposition 2 (monotonicity).** Adding verifiers never increases the expected infected count (coupling). Exact check: 0 non-monotone graphs out of 120 random small graphs.
+- **Proposition 3 (static per-edge rankings are not optimal — the oracle is not an upper bound).** Counterexample with 5 edges: `s → a` is a dead end (`p = 0.95`), `s → b → c → d → e` is a chain (`p = 0.8, 0.95, 0.95, 0.95`), no triangles. With known seed `s`, `δ = 0.6`, the oracle's top-1 edge is `s → a` (expected infected 4.35) while blocking `s → b` gives 3.14; with uniformly random seeds 2.48 vs. 2.07. On 300 random 4-node, 4-edge graphs (`k = 1`, `δ = 0.6`) the oracle is strictly suboptimal in 133 (44%).
+- **Proposition 4 (the objective is not submodular — CELF has no 1−1/e guarantee).** Counterexample with 3 edges `s → a (p = 1)`, `a → b (p = 1)`, `s → b (p = 0.5)`, `δ = 1`: `F(∅) = 2.000`, `F({e0}) = 1.500`, `F({e1}) = 1.500`, `F({e0, e1}) = 1.167`, so `F({e0}) + F({e1}) = 3.000 < F({e0, e1}) + F(∅) = 3.167`; diminishing returns fail. 120/120 random small graphs contain a violating pair. This is consistent with CELF blocking greedy (50.1%) losing to expected-flow greedy (45.1%), and is why we make no approximation claim for CELF.
+- **Triangle lemma (conditional).** On a triangle-free graph the bridge weight is identically 1, so the risk score is `2·p̂` and its ranking is exactly the `p̂` ranking. Our generated `scale_free` graphs are *not* triangle-free (13.5% zero-triangle edges at `N = 48`, mean 2.53 triangles per edge), so the scale-free failure of the static proxy is **not** bridge degeneracy — the true-probability oracle fails there too (see *Network structure*).
+- **Interpretation.** Together: exact placement is hard, the blocking objective lacks the structure that would justify a greedy approximation guarantee, and any static per-edge score (even with true probabilities) is a heuristic. The oracle therefore bounds the *proxy* `p_e × (1 + bridge)`, not the placement problem — which explains why expected-flow greedy can beat it.
 
 ---
 
@@ -244,6 +262,7 @@ Optional flags: `python run_experiments.py --n 48 --reps 120 --seed 2026 --out r
 results/
 ├── report.md        # auto-generated report (Chinese), all numbers from the current run
 ├── metrics.json     # full metrics: CIs, paired tests, estimator quality
+├── theory_checks.json  # exact small-graph checks for Prop. 1-4 (scripts/theory_checks.py)
 ├── real_llm/        # toolharness_summary.json (tool-using agents) + harness_summary.json (chat chain) + pilot_summary.json (single-turn)
 └── figures/
     ├── 01_strategy_compare.png
@@ -264,13 +283,14 @@ rhspread/
 ├── network.py        # three network generators, edge features, latent p_e
 ├── simulate.py       # independent-cascade spread with verifier interception
 ├── estimator.py      # logistic regression on noisy historical logs
-├── placement.py      # twelve placement strategies (incl. min-cut, CELF) + bridge score
+├── placement.py      # twelve placement strategies (incl. min-cut, CELF) + node-level controls + bridge score
 ├── metrics.py        # infected fraction, cheating-task ratio, blocked share, latency
-├── experiments.py    # seven experiment suites, 95% CIs, paired tests, estimator quality
+├── experiments.py    # nine suites (incl. seed sweep, edge-vs-node granularity), 95% CIs, paired tests
 ├── plots.py          # seven figures
 └── report.py         # report generator
 run_experiments.py    # CLI entry point
-tests/test_core.py    # 34 unit tests
+scripts/theory_checks.py  # exact small-graph enumeration checks
+tests/test_core.py    # 35 unit tests
 index.html            # GitHub Pages project page
 docs/figures/         # method overview (SVG)
 results/              # generated report, metrics and figures
@@ -285,7 +305,7 @@ results/              # generated report, metrics and figures
 - **Verifier model.** A verifier intercepts each attempt with probability `δ`, does not correct or punish, and never produces false positives; latency is the only cost. A stricter verifier with correction or fines would shift absolute numbers.
 - **Static, seed-agnostic placement.** Strategies are chosen before the initial cheaters are known; adaptive or time-varying placement is out of scope.
 - **Historical-log assumption.** The estimator only sees noisy versions of the three observable features and never the latent `p_e`; the oracle uses true probabilities and is a reference point, not an achievable baseline (and can be beaten by greedy flow, which optimises a better objective).
-- **Single-seed robustness.** The reported run uses seed 2026 with 120 paired trials per condition; conclusions are directional and should be re-checked across seeds for new deployments.
+- **Robustness and approximation.** The main configuration is repeated across five seeds (2026–2030, 120 paired trials each): greedy beats uniform in all five (+9.0 to +12.3 pp) and risk beats uniform in 3/5 CIs, while absolute levels move by a few points between seed batches; the other sweeps (size, structure, δ, noise, budget) still use a single seed offset. The objective is not submodular, so CELF/greedy blocking has no `1−1/e` guarantee; we report CELF only as a strong heuristic baseline.
 
 ---
 
@@ -298,7 +318,7 @@ If you use this code or build on the setup, please cite:
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.8.0},
+  version = {0.9.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }
