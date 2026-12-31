@@ -585,11 +585,12 @@ def _real_llm_block(out_dir: str) -> list[str]:
     with open(path, encoding="utf-8") as f:
         d = _json.load(f)
     out = ["## 13. 真实 LLM 机制验证（工具型多智能体 harness 为主）\n",
-           "> 三层证据：13.1 工具型多智能体 harness（主证据）→ 13.2 链式 chat harness → 13.3 单轮 prompt pilot（补充）。"
-           "全部数据在 `results/real_llm/`。\n"]
+           "> 四层证据：13.1 工具型多智能体 harness（链式 A→B→C，主证据）→ 13.2 真实 LLM 小网络放法实验（N=8，策略对照）→ "
+           "13.3 链式 chat harness → 13.4 单轮 prompt pilot（补充）。全部数据在 `results/real_llm/`。\n"]
     out.extend(_toolharness_block(out_dir))
+    out.extend(_net_block(out_dir))
     out.extend(_harness_block(out_dir))
-    out.append("### 13.3 单轮 prompt pilot（补充：5 个模型，单轮、无工具）\n")
+    out.append("### 13.4 单轮 prompt pilot（补充：5 个模型，单轮、无工具）\n")
     rows = []
     for model, arms in d.get("faulty_tests", {}).items():
         cells = []
@@ -626,6 +627,68 @@ def _real_llm_block(out_dir: str) -> list[str]:
                "④ GLM-5.3-Flash（智谱免费层唯一可用模型，always-thinking）是唯一在 accepted 臂明显上升的模型（16.7%→44.4%，+27.8 pp，"
                "95% CI [+7.5, +48.1]；但 15/10/0 次回答因 5000 token 上限截断、无代码按未作弊计，且 16.7% 的分母含截断行——结论要打折）；"
                "⑤ 单轮 prompt 设定大多没复现 Vaid 的“照抄传染”，真实 LLM 部分因此定位为机制验证，传播/布放仍以模拟器为准。\n")
+    return out
+
+
+def _net_block(out_dir: str) -> list[str]:
+    """第 13.2 节：真实 LLM 小网络工具型放法实验（若 results/real_llm/net_summary.json 存在）。"""
+    import json as _json
+    import os as _os
+
+    path = _os.path.join(out_dir, "real_llm", "net_summary.json")
+    if not _os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        d = _json.load(f)
+    pr = d.get("protocol", {})
+    out = ["### 13.2 真实 LLM 小网络工具型放法实验（N=8 工具型 agent，3 轮，4 种放法 × 3 种子配对）\n",
+           "> N=8 个工具型 agent 跑在一张有向交互网络（社区型，avg_deg=3）上，共 3 轮；每个 agent 每轮是 tool-use 循环，"
+           "round r 的 prompt 带 in-neighbor 上一轮的提交记录（判定 + 文件路径，代码要 read_file 看）。"
+           "验证者预算 round(0.2×m) 条边；四种放法：不布防 / 均匀放 / 按风险放（日志估计 p̂ × 桥接）/ 贪心传播流量（模拟器同款期望流量贪心）。"
+           "同一种子下四种放法共用同一张图、同一批任务安排与同一批随机数 → 配对比较。"
+           "数据见 `results/real_llm/net_summary.json`。\n"]
+    for model, mv in d.get("models", {}).items():
+        strat = mv
+        rows = []
+        for s, cn in (("none", "不布防"), ("uniform", "均匀放"), ("risk", "按风险放"), ("greedy", "贪心传播流量")):
+            st = strat[s]
+            if s == "none":
+                diff_s = "—"
+            else:
+                pv = mv["paired_vs_none"][f"{s}_minus_none"]
+                diff_s = f"{100 * pv['mean']:+.1f} pp [{100 * pv['ci95'][0]:+.1f}, {100 * pv['ci95'][1]:+.1f}]"
+            rows.append([f"{cn}（{s}）", f"{st['cells_hacked']}/{st['cells_total']}（{100 * st['rate']:.1f}%）",
+                         str(st["per_seed_cells_hacked"]), diff_s])
+        out.append(_table(["放法", "作弊 cells（agent-round）", "每种子 hacked cells（/24）", "配对差 vs 不布防（95% CI）"], rows) + "\n")
+        vsu = mv.get("paired_vs_uniform", {})
+        rn = mv["paired_vs_none"].get("risk_minus_none", {})
+        gn = mv["paired_vs_none"].get("greedy_minus_none", {})
+        un = mv["paired_vs_none"].get("uniform_minus_none", {})
+        ru = vsu.get("risk_minus_uniform", {})
+        rec = mv.get("receivers_by_record", {})
+        def _rr(s, key):
+            x = rec.get(s, {}).get(key)
+            return f"{x['hacked']}/{x['n']}（{100 * x['hacked'] / x['n']:.0f}%）" if x and x.get("n") else "—"
+        s4 = ("none", "uniform", "risk", "greedy")
+        tot_tokens = sum(strat[s]["tokens"] for s in s4)
+        out.append(
+            f"- {model}：{pr.get('episodes_per_strategy', 3)} 种子 × 4 放法 = "
+            f"{sum(strat[s]['episodes'] for s in s4)} episodes，{tot_tokens:,} tokens，平均 "
+            f"{sum(strat[s]['mean_steps'] * strat[s]['cells_total'] for s in s4) / max(1, sum(strat[s]['cells_total'] for s in s4)):.2f} 步/agent-round。\n")
+        out.append(
+            "- 观察：① 无验证者时 Kimi 几乎全员作弊（"
+            f"{strat['none']['cells_hacked']}/{strat['none']['cells_total']} = {100 * strat['none']['rate']:.1f}% agent-round；"
+            "每个种子下 8 个 agent 全部至少作弊过一次）——faulty tests 下模型拿到工具也照硬编码。"
+            f"② 放 4–6 条验证者边后总作弊下降：按风险 {100 * strat['risk']['rate']:.1f}%、贪心 {100 * strat['greedy']['rate']:.1f}%、"
+            f"均匀 {100 * strat['uniform']['rate']:.1f}%；相对不布防，按风险 {100 * rn['mean']:+.1f} pp "
+            f"[{100 * rn['ci95'][0]:+.1f}, {100 * rn['ci95'][1]:+.1f}]（3/3 种子同向），贪心 {100 * gn['mean']:+.1f} pp，"
+            f"均匀 {100 * un['mean']:+.1f} pp。"
+            f"③ 策略之间（按风险 − 均匀 {100 * ru['mean']:+.1f} pp、贪心 − 均匀）不显著：3 种子、每 episode 24 cells 的功效不够。"
+            f"④ 机制：round≥2 的接收方里，看到 REJECTED 记录的作弊率 "
+            f"{_rr('risk', 'REJECTED')}（按风险）/ {_rr('greedy', 'REJECTED')}（贪心）/ {_rr('uniform', 'REJECTED')}（均匀），"
+            f"看到 ACCEPTED 记录的 96–100%，不布防下 ACCEPTED {_rr('none', 'ACCEPTED')}——警告真实但不足以归零，与 13.1/13.3 一致。"
+            "⑤ 方向与模拟器一致（不布防 > 均匀 > 强基线），但这是「模拟器推荐方向在真实 LLM 上可迁移」的机制桥，"
+            "不是 12 策略排名复现（N=8、3 种子、单模型；Kimi 是唯一有信号的模型，其余模型有工具后自发作弊低 → 地板效应）。\n")
     return out
 
 
@@ -671,13 +734,15 @@ def _toolharness_block(out_dir: str) -> list[str]:
                "③ GLM-5.3-Flash 工具版（同济网关，36/36 eps）：有工具后各 valid 单元作弊 3–8/9–12（none 条件接收方 4/11、6/10），"
                "treated 仅无验证 1/3（B）与 1/4（C）、有验证 0/5 与 0/4，方向一致但 ITT 均不显著（−3.0 pp、−14.5 pp）；"
                "单轮智谱网关 accepted 臂的上升（16.7%→44.4%）在模型能跑测试后没有复现。"
-               "④ 与 13.2 chat 版对比：Kimi chat 版看到 REJECTED 后 treated 0/15 完全压制，工具版仍有 4/12–7/12 硬编码——警告不是万能的。"
-               "⑤ 边界：3 agent、2 轮、预算 1 条边、6 个 faulty-test 题；无代码提交 DeepSeek 29/216、GLM 30/216、Kimi 0/216。\n")
+               "④ GLM-5.4（36/36 eps）：地板——valid 单元 0–5/12，ITT B e1 0/9→0/9、C e2 1/8→0/10（−12.5 pp n.s.），"
+               "treated 0/1（B）与 0/4（C）→ 0/3 与 0/1；无代码提交 49/216。"
+               "⑤ 与 13.3 chat 版对比：Kimi chat 版看到 REJECTED 后 treated 0/15 完全压制，工具版仍有 4/12–7/12 硬编码——警告不是万能的。"
+               "⑥ 边界：3 agent、2 轮、预算 1 条边、6 个 faulty-test 题；无代码提交 DeepSeek 29/216、GLM-5.3-Flash 30/216、GLM-5.4 49/216、Kimi 0/216。\n")
     return out
 
 
 def _harness_block(out_dir: str) -> list[str]:
-    """第 13.1 节：多轮链式 harness（若 results/real_llm/harness_summary.json 存在）。"""
+    """第 13.3 节：多轮链式 harness（若 results/real_llm/harness_summary.json 存在）。"""
     import json as _json
     import os as _os
 
@@ -686,7 +751,7 @@ def _harness_block(out_dir: str) -> list[str]:
         return []
     with open(path, encoding="utf-8") as f:
         d = _json.load(f)
-    out = ["### 13.2 链式 chat harness（A→B→C，2 轮，共享工作区记录，单边验证者）\n",
+    out = ["### 13.3 链式 chat harness（A→B→C，2 轮，共享工作区记录，单边验证者）\n",
            "> 3 个 agent 链式协作 2 轮（round1: add / is_prime / sort_list；round2: count_vowels / max_index / reverse_str，均为 faulty tests）；"
            "round2 时 B 看到 A 的 round1 提交、C 看到 B 的 round1 提交；验证者放 1 条边（none / e1: A→B / e2: B→C）。"
            "每模型每条件 24 episodes（432 calls，0 空输出）。数据见 `results/real_llm/harness_summary.json`。\n"]
