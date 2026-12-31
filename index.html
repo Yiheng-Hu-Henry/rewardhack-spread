@@ -215,7 +215,7 @@
       uniform − betweenness = +9.1 pp ([+5.0, +13.2]); uniform − risk = +7.5 pp ([+3.5, +11.5]); oracle − risk = −0.3 pp ([−3.9, +3.3]); uniform − min-cut = −1.4 pp ([−4.7, +2.0], n.s.); greedy − CELF = −5.0 pp ([−9.0, −0.9]).
       The log-only risk score attains Spearman 0.852 with the true propagation probability and 36.0% top-k overlap with the oracle.
     </p>
-    <p class="caption"><b>Seed robustness and granularity.</b> Across five seeds (2026–2030, 120 paired trials each) uniform − greedy stays positive in 5/5 seeds (+9.0 to +12.3 pp, every CI excludes 0) and uniform − risk is positive in 5/5 (significant in 3/5). At a matched number of audited edges (≈31–32 vs. 28.9), node-level placement is worse: node-level greedy 55.3% vs. edge greedy 45.1% (+10.1 pp [+5.5, +14.7]); node-level risk 57.3% vs. 49.9% (+7.4 pp); node-level oracle 54.8% vs. 49.7% (+5.1 pp). The exception is node-level random (53.0% vs. uniform 57.4%, −4.5 pp).</p>
+    <p class="caption"><b>Seed robustness and granularity.</b> Across five seeds (2026–2030, 120 paired trials each) uniform − greedy stays positive in 5/5 seeds (+9.0 to +12.3 pp, every CI excludes 0) and uniform − risk is positive in 5/5 (significant in 3/5). At a matched number of audited edges (≈31–32 vs. 28.9), node-level placement is worse: node-level greedy 55.3% vs. edge greedy 45.1% (+10.1 pp [+5.5, +14.7]); node-level risk 57.3% vs. 49.9% (+7.4 pp); node-level oracle 54.8% vs. 49.7% (+5.1 pp). The exception is node-level random (53.0% vs. uniform 57.4%, −4.5 pp). <b>Evasion check:</b> if infected agents know which edges are verified and avoid them (propagation probability on verified edges × (1 − evasion), detection still δ; N=48, 15% budget, δ=0.6, 60 paired trials), the ranking strengthens: at evasion = 1.0, uniform − greedy grows from +8.1 pp to +14.4 pp [+7.8, +21.0] and uniform − risk from +2.5 pp (n.s.) to +8.6 pp [+2.6, +14.6] (greedy/betweenness 35.9%, risk 41.7%, uniform 50.3%, none 68.2%).</p>
 
     <h3>Network structure (N=48, 15% budget)</h3>
     <div class="table-wrap">
@@ -442,7 +442,7 @@ python -m unittest discover -s tests -v</pre>
     <h2>Model Specification &amp; Limitations</h2>
     <ul class="plain">
       <li><b>Simulator first; LLM evidence is a pilot.</b> All placement numbers come from the independent-cascade model. The real-LLM section validates the hacking trigger, the verifier-warning effect and its suppression in a scripted chat chain and a tool-using 3-agent, 2-round harness, but it does not measure the twelve-strategy placement ranking with real LLMs.</li>
-      <li><b>Simplified acceptance.</b> Acceptance depends on memory access, task dependency and Gaussian noise; punishment, retries and verifier evasion are not modelled.</li>
+      <li><b>Simplified acceptance.</b> Acceptance depends on memory access, task dependency and Gaussian noise; punishment and retries are not modelled, and evasion is modelled only as reduced traffic on verified edges (checked separately: the ranking holds or strengthens).</li>
       <li><b>Verifier model.</b> A verifier intercepts each attempt with probability δ, does not correct or punish, and never produces false positives; latency is the only cost.</li>
       <li><b>Static, seed-agnostic placement.</b> Strategies are chosen before the initial cheaters are known; adaptive or time-varying placement is out of scope.</li>
       <li><b>Historical-log assumption.</b> The estimator sees only noisy observable features and never the latent p_e; the oracle uses true probabilities as a reference point, not an achievable baseline (and is beaten by greedy flow, which optimises a better objective).</li>
@@ -458,7 +458,7 @@ python -m unittest discover -s tests -v</pre>
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.11.0},
+  version = {0.12.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }</pre>

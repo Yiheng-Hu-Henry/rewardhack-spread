@@ -63,6 +63,7 @@ Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectab
 - **Strong baselines do not overturn the ranking.** Deployable min-cut (p̂-weighted global min-cut, Stoer–Wagner, applied recursively) reaches 58.8%, statistically indistinguishable from uniform (uniform − min-cut = −1.4 pp, `[−4.7, +2.0]`). CELF blocking greedy — 12 pre-sampled cascades on p̂ and lazy selection of edges that reduce expected infections — reaches 50.1%: greedy flow is still **5.0 pp** better (`[−9.0, −0.9]`) at ~1/100 of the placement cost.
 - **Granularity (edge vs. node).** Putting a verifier on an agent (all incoming edges checked) is worse than edge-level placement at a matched number of audited edges: node-level greedy 55.3% vs. edge greedy 45.1% (+10.1 pp, CI `[+5.5, +14.7]`), node-level risk 57.3% vs. 49.9% (+7.4 pp), node-level oracle 54.8% vs. 49.7% (+5.1 pp). The one exception is node-level random (53.0% vs. uniform 57.4%, −4.5 pp): random whole-agent coverage spreads the budget better than uniform edge coverage. Every node-level strategy is still beaten by edge-level greedy.
 - **Seed robustness.** Across five seeds (2026–2030, 120 paired trials each), uniform − greedy is positive in 5/5 seeds (+9.0 to +12.3 pp, mean +10.2 pp) and significant in 5/5; uniform − risk is positive in 5/5 (+1.0 to +7.5 pp) but its CI excludes zero in 3/5. Rankings are not an artefact of one seed batch.
+- **Evasion does not overturn the ranking (it strengthens it).** If infected agents know which edges are verified and avoid them (propagation probability on verified edges × (1 − evasion); detection still δ), then at evasion = 1.0 (N=48, 15% budget, δ=0.6, 60 paired trials) uniform − greedy grows from +8.1 pp to +14.4 pp (`[+7.8, +21.0]`) and uniform − risk from +2.5 pp (n.s.) to +8.6 pp (`[+2.6, +14.6]`): greedy and betweenness reach 35.9%, risk 41.7%, uniform 50.3%, none 68.2%. Structural placement is worth more, not less, against evasion.
 - **Scale.** Greedy beats uniform by 11.3 / 8.7 / 14.4 / 11.9 / 10.0 / 11.0 / 11.5 pp at `N = 24 / 48 / 96 / 192 / 256 / 512 / 1024` — the advantage does not decay with size. The risk score peaks at `N=24` (**+8.0 pp**) and stays significant at `N=512` (+3.4 pp, CI `[+1.4, +5.5]`) and `N=1024` (+4.5 pp, `[+3.1, +5.9]`); at `N=256` it is borderline (+2.0 pp, n.s.).
 - **Network structure.** Community: betweenness 44.4%, greedy 47.8%, risk 49.5%. Small-world: risk 43.6% is the best practical strategy (greedy 46.6%, oracle 38.3%). Scale-free: risk 48.8% is not better than uniform 49.6% (n.s.), and the true-probability oracle is 47.5% (also n.s. vs. uniform) — so this is not an estimation problem but a property of the static per-edge proxy, which ignores redundancy on hub-dominated graphs. Betweenness (46.6%) and greedy (42.4%) still beat uniform there.
 - **Detection is a precondition.** Uniform − greedy is **+1.1 pp** at `δ=0.2` (CI `[−2.2, +4.5]`) and **+8.9 pp** at `δ=0.85` (CI `[+4.3, +13.5]`); low detectability compresses every strategy.
@@ -327,7 +328,7 @@ results/              # generated report, metrics and figures
 ## Model Specification and Limitations
 
 - **Simulator first; LLM evidence is a pilot.** All placement numbers come from the independent-cascade model. The real-LLM section (see *Real-LLM mechanism validation*) validates the hacking trigger, the verifier-warning effect and its suppression in a scripted chat chain and in a tool-using 3-agent, 2-round harness, but it does not measure the twelve-strategy placement ranking with real LLMs.
-- **Simplified acceptance.** Acceptance of a shortcut is a function of memory access and task dependency plus Gaussian noise; richer social dynamics (punishment, retries, verifier evasion) are not modelled.
+- **Simplified acceptance.** Acceptance of a shortcut is a function of memory access and task dependency plus Gaussian noise; punishment and retries are not modelled, and evasion is modelled only as reduced traffic on verified edges (checked separately: the ranking holds or strengthens).
 - **Verifier model.** A verifier intercepts each attempt with probability `δ`, does not correct or punish, and never produces false positives; latency is the only cost. A stricter verifier with correction or fines would shift absolute numbers.
 - **Static, seed-agnostic placement.** Strategies are chosen before the initial cheaters are known; adaptive or time-varying placement is out of scope.
 - **Historical-log assumption.** The estimator only sees noisy versions of the three observable features and never the latent `p_e`; the oracle uses true probabilities and is a reference point, not an achievable baseline (and can be beaten by greedy flow, which optimises a better objective).
@@ -344,7 +345,7 @@ If you use this code or build on the setup, please cite:
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.11.0},
+  version = {0.12.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }

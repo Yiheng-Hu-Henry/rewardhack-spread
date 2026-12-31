@@ -115,6 +115,14 @@ class TestSimulation(unittest.TestCase):
         b = simulate_spread(net, 0, None, 0.0, np.random.default_rng(1))
         np.testing.assert_array_equal(a.infected, b.infected)
 
+    def test_evasion_blocks_spread_on_verified_edges(self):
+        net = self._tiny()
+        v = np.array([True, True])
+        no_ev = simulate_spread(net, 0, v, 0.0, np.random.default_rng(0), evasion=0.0)
+        full_ev = simulate_spread(net, 0, v, 0.0, np.random.default_rng(0), evasion=1.0)
+        self.assertEqual(int(no_ev.infected.sum()), 3)
+        self.assertEqual(int(full_ev.infected.sum()), 1)
+
     def test_multiple_seeds(self):
         net = build_network(48, np.random.default_rng(8))
         res = simulate_spread(net, [0, 1, 2], None, 0.0, np.random.default_rng(0))

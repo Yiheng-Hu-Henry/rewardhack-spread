@@ -555,13 +555,14 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         f"预算越宽裕，布防方式差距总体越大（均匀放 − 贪心从 {100 * float(bud['values'][1]):.0f}% 预算时的 {_pp(p_b_lo['diff'])} 到 "
         f"{100 * float(bud['values'][-2]):.0f}% 时的 {_pp(p_b_mid['diff'])}）。\n"
         "- 边界：主体是**模拟器**结果；第 13 节补了真实 LLM 机制验证（工具型多智能体 harness 为主 + 链式 chat harness + 单轮 pilot），但 12 种放法的排名未在真实 LLM 群体里验证；「接受度由共享记忆/任务依赖驱动」是简化假设；"
-        "传播是独立级联，没有建模验证者被抓后的惩罚、重试与规避；验证者只拦截不纠正，误报率未单独建模；"
+        "传播是独立级联，没有建模验证者被抓后的惩罚与重试（规避在 §15 用 evasion 参数单独扫过，排序稳健）；验证者只拦截不纠正，误报率未单独建模；"
         "布防是静态的（不知道初始作弊者）。\n"
     )
 
     # ------------------------------------------------------------------ 13
     L.extend(_real_llm_block(out_dir))
     L.extend(_theory_block(out_dir))
+    L.extend(_evasion_block(out_dir))
 
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "report.md")
@@ -825,4 +826,56 @@ def _theory_block(out_dir: str) -> list[str]:
            f"注意本仓库的 scale_free 生成图并不无三角（N=48 时零三角边仅 {100 * tri['scale_free_N48']['frac_edges_zero_triangles']:.1f}%，"
            f"平均三角数 {tri['scale_free_N48']['mean_triangles']:.2f}），因此无标度下风险分失效**不能**归因于「桥接项退化」，"
            "而是静态逐边代理不看冗余（见 §7：oracle 同样失效）。\n"]
+    return out
+
+
+def _evasion_block(out_dir: str) -> list[str]:
+    """第 15 节：对抗规避（evasion）下的排名（若 results/evasion_sweep.json 存在）。"""
+    import json as _json
+    import os as _os
+
+    path = _os.path.join(out_dir, "evasion_sweep.json")
+    if not _os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        d = _json.load(f)
+    cfg = d.get("config", {})
+    alphas = list(d.get("by_alpha", {}).keys())
+    order = ["none", "uniform", "random", "degree", "pagerank", "bridge", "traffic", "risk", "betweenness", "greedy", "oracle"]
+    out = ["## 15. 对抗规避（evasion）下排名还成立吗\n",
+           "> 被带偏者知道哪些边有验证者后在这些边上少走该通道：有验证者的边传播概率乘 (1 − evasion)，检测仍按 δ。"
+           f"扫 {', '.join(alphas)}；主配置 N={cfg.get('n')}、预算 {round(100 * cfg.get('budget_frac', 0.15))}%、"
+           f"δ={cfg.get('detect_prob')}、σ={cfg.get('sigma')}、{cfg.get('reps')} 次配对；同一批网每 α 共用随机数。"
+           "数据见 `results/evasion_sweep.json`（脚本 `scripts/evasion_sweep.py`）。\n"]
+    rows = []
+    for s in order:
+        cells = []
+        for a in alphas:
+            e = d["by_alpha"][a].get(s)
+            if not e:
+                cells.append("—")
+            else:
+                mark = " ★" if s == d["by_alpha"][a].get("_best") else ""
+                cells.append(f"{_pct(e['infected_fraction'])}{mark}")
+        rows.append([NAMES.get(s, s), *cells])
+    out.append(_table(["放法", *[f"evasion={a}" for a in alphas]], rows) + "\n")
+    first, last = alphas[0], alphas[-1]
+    e0, e1 = d["by_alpha"][first], d["by_alpha"][last]
+    p0u = e0["_pairs"]["uniform_vs_greedy"]
+    p1u = e1["_pairs"]["uniform_vs_greedy"]
+    p0r = e0["_pairs"]["uniform_vs_risk"]
+    p1r = e1["_pairs"]["uniform_vs_risk"]
+
+    def _pp100(x):
+        return f"{100 * x:+.1f} pp"
+    out.append(
+        f"- 观察：① evasion={first}（复现主结论方向）：贪心 {_pct(e0['greedy']['infected_fraction'])}、按介数 "
+        f"{_pct(e0['betweenness']['infected_fraction'])}、按风险 {_pct(e0['risk']['infected_fraction'])} 都低于均匀 "
+        f"{_pct(e0['uniform']['infected_fraction'])}（均匀 − 贪心 {_pp100(p0u['diff'])}，CI {_pct_ci(p0u)}；均匀 − 按风险 "
+        f"{_pp100(p0r['diff'])}，CI {_pct_ci(p0r)}）。"
+        f"② evasion={last}（被带偏者完全避开有验证者的边）时差距反而拉大：均匀 − 贪心 {_pp100(p1u['diff'])}（CI {_pct_ci(p1u)}），"
+        f"均匀 − 按风险 {_pp100(p1r['diff'])}（CI {_pct_ci(p1r)}）；结构感知的放法（贪心/按介数/按风险）"
+        "在规避下更值钱，均匀放几乎只拿到一半效果。"
+        "③ 结论：主排序对「知道自己被审就绕路」的对抗规避是稳健的（甚至更强）；"
+        "边界：规避只建模为「有验证者的边上少走该通道」，没有建模改换手法、伪造测试或串谋。\n")
     return out
