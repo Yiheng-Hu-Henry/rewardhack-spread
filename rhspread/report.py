@@ -554,7 +554,8 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         f"- 结论 6（噪声与预算）：噪声 σ={noise['values'][-1]} 时风险分退化到与均匀放无显著差异，贪心仍稳；"
         f"预算越宽裕，布防方式差距总体越大（均匀放 − 贪心从 {100 * float(bud['values'][1]):.0f}% 预算时的 {_pp(p_b_lo['diff'])} 到 "
         f"{100 * float(bud['values'][-2]):.0f}% 时的 {_pp(p_b_mid['diff'])}）。\n"
-        "- 边界：主体是**模拟器**结果；第 13 节补了真实 LLM 机制验证（工具型多智能体 harness 为主 + 链式 chat harness + 单轮 pilot），但 12 种放法的排名未在真实 LLM 群体里验证；「接受度由共享记忆/任务依赖驱动」是简化假设；"
+        "- 边界：主体是**模拟器**结果；第 13 节补了真实 LLM 机制验证（工具型 harness 为主 + N=8 小网络放法试点 + 链式 chat harness + 单轮 pilot），"
+        "但完整 12 种放法的排名仍未在真实 LLM 群体里验证（只做了 N=8、3 种子、4 种放法的试点，且只有 Kimi 高于地板）；「接受度由共享记忆/任务依赖驱动」是简化假设；"
         "传播是独立级联，没有建模验证者被抓后的惩罚与重试（规避在 §15 用 evasion 参数单独扫过，排序稳健）；验证者只拦截不纠正，误报率未单独建模；"
         "布防是静态的（不知道初始作弊者）。\n"
     )
@@ -737,8 +738,10 @@ def _toolharness_block(out_dir: str) -> list[str]:
                "单轮智谱网关 accepted 臂的上升（16.7%→44.4%）在模型能跑测试后没有复现。"
                "④ GLM-5.4（36/36 eps）：地板——valid 单元 0–5/12，ITT B e1 0/9→0/9、C e2 1/8→0/10（−12.5 pp n.s.），"
                "treated 0/1（B）与 0/4（C）→ 0/3 与 0/1；无代码提交 49/216。"
-               "⑤ 与 13.3 chat 版对比：Kimi chat 版看到 REJECTED 后 treated 0/15 完全压制，工具版仍有 4/12–7/12 硬编码——警告不是万能的。"
-               "⑥ 边界：3 agent、2 轮、预算 1 条边、6 个 faulty-test 题；无代码提交 DeepSeek 29/216、GLM-5.3-Flash 30/216、GLM-5.4 49/216、Kimi 0/216。\n")
+               "⑤ Qwen3.8-Flash-Next（36/36 eps，14/216 无代码）：中间态——none 条件 r1 11/36→r2 22/36 上升；ITT B e1 7/11→4/12（−30.3 pp n.s.，treated 2/2→0/5）、C e2 10/12→9/12（−8.3 pp n.s.，treated 4/4→0/3），方向与 Kimi 一致但功效不够。"
+               "⑥ MiniMax-M3.1-Flash（36/36 eps）：地板且大量不写代码——154/216 无代码（submit 仅 4 次），2.71 步/agent-round；valid 单元仅 1–2 个/12 作弊，ITT B 0/2→0/3、C 0/6→0/5。"
+               "⑦ 与 13.3 chat 版对比：Kimi chat 版看到 REJECTED 后 treated 0/15 完全压制，工具版仍有 4/12–7/12 硬编码——警告不是万能的。"
+               "⑧ 边界：3 agent、2 轮、预算 1 条边、6 个 faulty-test 题；无代码提交 DeepSeek 29/216、GLM-5.3-Flash 30/216、GLM-5.4 49/216、Qwen3.8-Flash-Next 14/216、MiniMax 154/216、Kimi 0/216。\n")
     return out
 
 
