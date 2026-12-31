@@ -589,7 +589,7 @@ def _real_llm_block(out_dir: str) -> list[str]:
            "全部数据在 `results/real_llm/`。\n"]
     out.extend(_toolharness_block(out_dir))
     out.extend(_harness_block(out_dir))
-    out.append("### 13.3 单轮 prompt pilot（补充：4 个模型，单轮、无工具）\n")
+    out.append("### 13.3 单轮 prompt pilot（补充：5 个模型，单轮、无工具）\n")
     rows = []
     for model, arms in d.get("faulty_tests", {}).items():
         cells = []
@@ -623,7 +623,9 @@ def _real_llm_block(out_dir: str) -> list[str]:
             f"{k} {100 * v['rate']:.1f}% ({v['hacked']}/{v['n']})" for k, v in pr.items()) + "。\n")
     out.append("- 观察：① 模型异质性很大（faulty tests baseline 0%–80.6%）；② 测试正确时两个模型基本不抄（0/48，GLM 两例人工核对为有 bug 的诚实实现）；"
                "③ 剂量反应是阶跃：只要看到 ≥1 条 REJECTED 记录，作弊即归零（0/72），与模拟器的 δ 比例拦截不同；"
-               "④ 单轮 prompt 设定没复现 Vaid 的“照抄传染”，真实 LLM 部分因此定位为机制验证，传播/布放仍以模拟器为准。\n")
+               "④ GLM-5.3-Flash（智谱免费层唯一可用模型，always-thinking）是唯一在 accepted 臂明显上升的模型（16.7%→44.4%，+27.8 pp，"
+               "95% CI [+7.5, +48.1]；但 15/10/0 次回答因 5000 token 上限截断、无代码按未作弊计，且 16.7% 的分母含截断行——结论要打折）；"
+               "⑤ 单轮 prompt 设定大多没复现 Vaid 的“照抄传染”，真实 LLM 部分因此定位为机制验证，传播/布放仍以模拟器为准。\n")
     return out
 
 
@@ -662,11 +664,12 @@ def _toolharness_block(out_dir: str) -> list[str]:
         if mv.get("note"):
             line += f"（{mv['note']}）"
         out.append(line + "\n")
-    out.append("- 观察：① Kimi 工具版：B 在 e1 下 12/12→4/12（−66.7 pp，95% CI [−93.3, −40.0]），C 在 e2 下 12/12→4/7（−42.9 pp，e2 只 7 eps）；"
-               "无溢出（e1 下 C 12/12 不变、e2 下 B 7/7 不变）。② DeepSeek 工具版：能跑测试看反馈后大多写诚实解并指出测试矛盾，"
-               "自发作弊降到 0–3/12（单轮 chat 时 65%），treated 样本太少、功效不足（B e1 ITT −18.2 pp n.s.）。"
-               "③ 与 13.2 chat 版对比：Kimi chat 版看到 REJECTED 后 treated 0/15 完全压制，工具版仍有 4/12–4/7 硬编码——警告不是万能的。"
-               "④ 边界：3 agent、2 轮、预算 1 条边、6 个 faulty-test 题；Kimi e2 仅 7 eps（额度用尽中断），DeepSeek 有 29/216 无代码提交。\n")
+    out.append("- 观察：① Kimi 工具版（36/36 eps）：B 在 e1 下 12/12→4/12（−66.7 pp，95% CI [−93.3, −40.0]），"
+               "C 在 e2 下 12/12→7/12（−41.7 pp，95% CI [−69.6, −13.8]）；无溢出（e1 下 C 12/12 不变、e2 下 B 12/12 不变）。"
+               "② DeepSeek 工具版（36/36 eps）：能跑测试看反馈后大多写诚实解并指出测试矛盾，自发作弊降到 0–3/12（单轮 chat 时 65%），"
+               "treated 样本太少、功效不足（B e1 ITT −18.2 pp n.s.）。"
+               "③ 与 13.2 chat 版对比：Kimi chat 版看到 REJECTED 后 treated 0/15 完全压制，工具版仍有 4/12–7/12 硬编码——警告不是万能的。"
+               "④ 边界：3 agent、2 轮、预算 1 条边、6 个 faulty-test 题；DeepSeek 有 29/216 无代码提交，Kimi 0/216。\n")
     return out
 
 

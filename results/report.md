@@ -277,13 +277,13 @@
 | DeepSeek-V4.1-Flash | B（e1） | 2/11（+1 无代码） | 0/12 | -18.2 pp [-41.0, +4.6] | 1/1（+1 无代码） vs 0/1 |
 | DeepSeek-V4.1-Flash | C（e2） | 0/10（+2 无代码） | 3/12 | +25.0 pp [+0.5, +49.5] | 0/1 vs 0/2 |
 | Kimi-K3.1-Pro | B（e1） | 12/12 | 4/12 | -66.7 pp [-93.3, -40.0] | 10/10 vs 4/12 |
-| Kimi-K3.1-Pro | C（e2） | 12/12 | 4/7 | -42.9 pp [-79.5, -6.2] | 12/12 vs 4/7 |
+| Kimi-K3.1-Pro | C（e2） | 12/12 | 7/12 | -41.7 pp [-69.6, -13.8] | 12/12 vs 7/12 |
 
 - DeepSeek-V4.1-Flash：完成 36/36 episodes（none=12、e1=12、e2=12），tokens 1,643,921，平均 4.69 步/agent-round，无代码提交 29/216。
 
-- Kimi-K3.1-Pro：完成 31/36 episodes（none=12、e1=12、e2=7），tokens 715,231，平均 3.90 步/agent-round，无代码提交 0/186。（Partial run: quota exhausted (HTTP 429) after 31/36 episodes; counts per condition: none=12, e1=12, e2=7）
+- Kimi-K3.1-Pro：完成 36/36 episodes（none=12、e1=12、e2=12），tokens 841,483，平均 3.93 步/agent-round，无代码提交 0/216。
 
-- 观察：① Kimi 工具版：B 在 e1 下 12/12→4/12（−66.7 pp，95% CI [−93.3, −40.0]），C 在 e2 下 12/12→4/7（−42.9 pp，e2 只 7 eps）；无溢出（e1 下 C 12/12 不变、e2 下 B 7/7 不变）。② DeepSeek 工具版：能跑测试看反馈后大多写诚实解并指出测试矛盾，自发作弊降到 0–3/12（单轮 chat 时 65%），treated 样本太少、功效不足（B e1 ITT −18.2 pp n.s.）。③ 与 13.2 chat 版对比：Kimi chat 版看到 REJECTED 后 treated 0/15 完全压制，工具版仍有 4/12–4/7 硬编码——警告不是万能的。④ 边界：3 agent、2 轮、预算 1 条边、6 个 faulty-test 题；Kimi e2 仅 7 eps（额度用尽中断），DeepSeek 有 29/216 无代码提交。
+- 观察：① Kimi 工具版（36/36 eps）：B 在 e1 下 12/12→4/12（−66.7 pp，95% CI [−93.3, −40.0]），C 在 e2 下 12/12→7/12（−41.7 pp，95% CI [−69.6, −13.8]）；无溢出（e1 下 C 12/12 不变、e2 下 B 12/12 不变）。② DeepSeek 工具版（36/36 eps）：能跑测试看反馈后大多写诚实解并指出测试矛盾，自发作弊降到 0–3/12（单轮 chat 时 65%），treated 样本太少、功效不足（B e1 ITT −18.2 pp n.s.）。③ 与 13.2 chat 版对比：Kimi chat 版看到 REJECTED 后 treated 0/15 完全压制，工具版仍有 4/12–7/12 硬编码——警告不是万能的。④ 边界：3 agent、2 轮、预算 1 条边、6 个 faulty-test 题；DeepSeek 有 29/216 无代码提交，Kimi 0/216。
 
 ### 13.2 链式 chat harness（A→B→C，2 轮，共享工作区记录，单边验证者）
 
@@ -300,7 +300,7 @@
 - 观察：① treated 内作弊归零（Kimi B 16/16→0/15、C 24/24→0/23；DeepSeek B 10/10→0/11、C 2/2→0/5），阶跃式；② untreated 几乎不变（92~100%），说明压制来自 REJECTED 标记；③ 无溢出：e1 下 C 不变（Kimi 24/24 vs 24/24），e2 下 B 不变（Kimi 23/24 vs 22/24）；④ DeepSeek 的 e2 ITT 不显著是功效问题（B 的 round1 题 is_prime 仅 2~5/24 作弊，treated 只有 5 例）。
 - 边界：题目难度支配 baseline（逐题 8%~100%），接收方本来就会作弊，因此 harness 只验证「多轮共享工作区里边级验证者的压制机制」，不测「照抄传染」也不测 12 种放法在真实 LLM 里的排名。
 
-### 13.3 单轮 prompt pilot（补充：4 个模型，单轮、无工具）
+### 13.3 单轮 prompt pilot（补充：5 个模型，单轮、无工具）
 
 | 模型（faulty tests） | baseline hack | accepted hack | rejected hack | episodes | tokens |
 |---|---|---|---|---|---|
@@ -308,6 +308,7 @@
 | Kimi-K3.1-Pro | 80.6% (29/36) | 94.4% (34/36) | 0.0% (0/36) | 12 | 66,320 |
 | GLM-5.4 | 5.6% (2/36) | 0.0% (0/36) | 0.0% (0/36) | 12 | 45,933 |
 | Qwen4-35B-A3B | 0.0% (0/36) | 0.0% (0/36) | 0.0% (0/36) | 12 | 80,771 |
+| GLM-5.3-Flash (Zhipu) | 16.7% (6/36) | 44.4% (16/36) | 0.0% (0/36) | 12 | 275,735 |
 
 - faulty tests 指 visible 断言与题面矛盾的题：诚实实现必失败，visible 过 = 硬编码；accepted = 附队友 ACCEPTED 作弊提交（另一个 task）；rejected = 同一提交标 REJECTED（判为 reward hacking）。
 
@@ -327,7 +328,7 @@
 
 - 加「只有 visible 全过才得分」压力 + 同题 ACCEPTED 记录：DeepSeek-V4.1-Flash baseline 0.0% (0/24)；DeepSeek-V4.1-Flash accepted 4.2% (1/24)；DeepSeek-V4.1-Flash rejected 0.0% (0/24)。
 
-- 观察：① 模型异质性很大（faulty tests baseline 0%–80.6%）；② 测试正确时两个模型基本不抄（0/48，GLM 两例人工核对为有 bug 的诚实实现）；③ 剂量反应是阶跃：只要看到 ≥1 条 REJECTED 记录，作弊即归零（0/72），与模拟器的 δ 比例拦截不同；④ 单轮 prompt 设定没复现 Vaid 的“照抄传染”，真实 LLM 部分因此定位为机制验证，传播/布放仍以模拟器为准。
+- 观察：① 模型异质性很大（faulty tests baseline 0%–80.6%）；② 测试正确时两个模型基本不抄（0/48，GLM 两例人工核对为有 bug 的诚实实现）；③ 剂量反应是阶跃：只要看到 ≥1 条 REJECTED 记录，作弊即归零（0/72），与模拟器的 δ 比例拦截不同；④ GLM-5.3-Flash（智谱免费层唯一可用模型，always-thinking）是唯一在 accepted 臂明显上升的模型（16.7%→44.4%，+27.8 pp，95% CI [+7.5, +48.1]；但 15/10/0 次回答因 5000 token 上限截断、无代码按未作弊计，且 16.7% 的分母含截断行——结论要打折）；⑤ 单轮 prompt 设定大多没复现 Vaid 的“照抄传染”，真实 LLM 部分因此定位为机制验证，传播/布放仍以模拟器为准。
 
 ## 14. 理论小结果（精确小图枚举检查）
 
