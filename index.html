@@ -417,8 +417,8 @@ python -m unittest discover -s tests -v</pre>
     </div>
     <p class="caption">All six models completed 36/36 episodes. No spillover: e1 leaves C at 12/12; e2 leaves B at 12/12. On Kimi, tools did not remove hacking (246 <code>write_solution</code>, 240 <code>run_visible_tests</code>, 150 <code>read_file</code>; mean 3.93 steps/agent-round; 841,483 tokens). On DeepSeek, tool feedback removes the hacking ceiling: without tools it hacks faulty tests 65.3%, with tools it writes honest implementations and documents the spec/test conflict (0–3 per 12 per cell; 29/216 agent-rounds submit no code; 4.69 steps; 1,643,921 tokens). On GLM-5.3-Flash, hacking is low in every valid cell (3–8 per 9–12; none-condition receivers 4/11 and 6/10), so treated cells are tiny (1/3 and 1/4 without a verifier vs 0/5 and 0/4 with one); ITT differences are n.s. (mean 3.92 steps; 30/216 no-code rows; 1,139,436 tokens), and the single-turn accepted-arm rise seen via the Zhipu gateway (16.7% → 44.4%) does not replicate once the model can run the tests. On GLM-5.4, valid-cell hacking is 0–5 per 8–11 (low baseline; 24/167 valid agent-rounds; 49/216 no-code rows; mean 4.18 steps; 1,202,744 tokens); ITT B 0/9 → 0/9, C 1/8 → 0/10 (−12.5 pp n.s.). On Qwen3.8-Flash-Next, hacking rises from 11/36 in round 1 to 22/36 in round 2 without a verifier; ITT B 7/11 → 4/12 (−30.3 pp n.s.; treated 2/2 vs 0/5), C 10/12 → 9/12 (−8.3 pp n.s.; treated 4/4 vs 0/3) — same direction as Kimi, underpowered (14/216 no-code; 4.38 steps; 1,451,404 tokens). MiniMax-M3.1-Flash never leaves the floor: 154/216 no-code rows (4 submit calls; 2.71 steps; 1,259,576 tokens), valid cells hack at most once (3/62 valid agent-rounds; 1–6 code submissions per cell), ITT 0/2 → 0/3 and 0/6 → 0/5. Residual: 4/12–7/12 Kimi episodes still hack after the verifier flag — a warning is not absolute.</p>
 
-    <h3>Real-LLM small-network placement experiment (N = 8; Kimi 6 seeds, Qwen 3 seeds)</h3>
-    <p class="caption" style="margin:0 0 10px">Eight tool-using agents on one directed interaction network (community type, avg degree 3), three rounds; round <i>r</i> prompts carry in-neighbours&#39; round <i>r</i>−1 records. Verifier budget round(0.2 <i>m</i>) edges (4–6 on graphs with m = 20–31); strategies: <code>none</code>, <code>uniform</code>, <code>risk</code> (log-estimated p̂ × bridge), <code>greedy</code> (simulator expected-flow greedy). Same network, task schedule and seeds per replicate (paired). Models: Kimi-K3.1-Pro (6 seeds) and Qwen3.8-Flash-Next (3 seeds).</p>
+    <h3>Real-LLM small-network placement experiment (N = 8; Kimi and Qwen, 6 seeds each)</h3>
+    <p class="caption" style="margin:0 0 10px">Eight tool-using agents on one directed interaction network (community type, avg degree 3), three rounds; round <i>r</i> prompts carry in-neighbours&#39; round <i>r</i>−1 records. Verifier budget round(0.2 <i>m</i>) edges (4–6 on graphs with m = 20–31); strategies: <code>none</code>, <code>uniform</code>, <code>risk</code> (log-estimated p̂ × bridge), <code>greedy</code> (simulator expected-flow greedy). Same network, task schedule and seeds per replicate (paired). Models: Kimi-K3.1-Pro (6 seeds) and Qwen3.8-Flash-Next (6 seeds).</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Model</th><th>Strategy</th><th>Hacked cells (agent-round)</th><th>Per-seed hacked cells (/24)</th><th>Paired diff vs none (95% CI)</th></tr></thead>
@@ -427,14 +427,14 @@ python -m unittest discover -s tests -v</pre>
           <tr><td>uniform</td><td>130/144 (90.3%)</td><td>[22, 24, 20, 22, 20, 22]</td><td>−6.2 pp [−11.3, −1.2]</td></tr>
           <tr><td>risk</td><td>130/144 (90.3%)</td><td>[21, 20, 22, 20, 23, 24]</td><td>−6.2 pp [−14.6, +2.1] (n.s.)</td></tr>
           <tr><td>greedy</td><td>130/144 (90.3%)</td><td>[23, 20, 22, 23, 22, 20]</td><td>−6.2 pp [−11.3, −1.2]</td></tr>
-          <tr><td rowspan="4">Qwen3.8-Flash-Next<br>(3 seeds)</td><td>none</td><td>49/72 (68.1%)</td><td>[18, 14, 17]</td><td>—</td></tr>
-          <tr><td>uniform</td><td>33/72 (45.8%)</td><td>[8, 13, 12]</td><td>−22.2 pp [−43.5, −1.0]</td></tr>
-          <tr><td>risk</td><td>32/72 (44.4%)</td><td>[12, 10, 10]</td><td>−23.6 pp [−30.8, −16.4]</td></tr>
-          <tr><td>greedy</td><td>32/72 (44.4%)</td><td>[10, 8, 14]</td><td>−23.6 pp [−35.5, −11.8]</td></tr>
+          <tr><td rowspan="4">Qwen3.8-Flash-Next<br>(6 seeds)</td><td>none</td><td>92/144 (63.9%)</td><td>[18, 14, 17, 15, 12, 16]</td><td>—</td></tr>
+          <tr><td>uniform</td><td>69/144 (47.9%)</td><td>[8, 13, 12, 8, 16, 12]</td><td>−16.0 pp [−32.2, +0.3] (n.s.)</td></tr>
+          <tr><td>risk</td><td>72/144 (50.0%)</td><td>[12, 10, 10, 14, 14, 12]</td><td>−13.9 pp [−25.0, −2.8]</td></tr>
+          <tr><td>greedy</td><td>68/144 (47.2%)</td><td>[10, 8, 14, 12, 12, 12]</td><td>−16.7 pp [−25.9, −7.5]</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="caption">36 episodes, 5.4M tokens, mean ~4.4 steps per agent-round. Guarding helps in both models: on Kimi, greedy and uniform beat none by −6.2 pp with CIs excluding zero (at a 96.5% saturated baseline); on Qwen, whose baseline leaves room, all three guarded strategies beat none by −22 to −24 pp, each significant. Strategy-vs-strategy differences are n.s. in either model (greedy − uniform −1.4 pp on Qwen, +0.0 on Kimi): with 24 cells per episode the design detects the none-vs-guarded effect, not the ranking. Receivers who see a <code>REJECTED</code> record hack 0–12% (Qwen) / 74–80% (Kimi) vs 70–100% for <code>ACCEPTED</code>. Direction matches the simulator, but this is a transfer bridge, not a replication of the twelve-strategy ranking (N = 8, 3–6 seeds per model).</p>
+    <p class="caption">48 episodes, 7.7M tokens, mean ~4.4 steps per agent-round. Guarding helps in both models: on Kimi, greedy and uniform beat none by −6.2 pp with CIs excluding zero (at a 96.5% saturated baseline); on Qwen, greedy (−16.7 pp) and risk (−13.9 pp) beat none with CIs excluding zero, while uniform (−16.0 pp) is borderline. Strategy-vs-strategy differences are n.s. in either model (greedy − uniform −0.7 pp on Qwen, +0.0 on Kimi): with 24 cells per episode the design detects the none-vs-guarded effect, not the ranking. Receivers who see a <code>REJECTED</code> record hack 0–10% (Qwen) / 74–80% (Kimi) vs 80–100% for <code>ACCEPTED</code>. Direction matches the simulator, but this is a transfer bridge, not a replication of the twelve-strategy ranking (N = 8, 6 seeds per model).</p>
 
 <h3>Scripted chat chain harness (earlier; records only, no tools)</h3>
     <div class="table-wrap">
@@ -489,7 +489,7 @@ python -m unittest discover -s tests -v</pre>
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.17.0},
+  version = {0.17.1},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }</pre>

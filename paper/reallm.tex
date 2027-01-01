@@ -40,12 +40,13 @@ simulator's $\hat p \times (1+\mathrm{bridge})$ from noisy logs) or \texttt{gree
 schedule and seeds per replicate (Table~\ref{tab:net8}). Guarding helps in both models:
 on Kimi (6 seeds, 144 agent-rounds per strategy) greedy and uniform beat none by
 $-6.2$\,pp ($[-11.3,-1.2]$) at a 96.5\% saturated baseline; on Qwen3.8-Flash-Next
-(3 seeds), whose baseline leaves room, all three guarded strategies beat none by $-22$
-to $-24$\,pp, each significant. Strategy-vs-strategy differences are not significant in
-either model (greedy $-$ uniform $-1.4$\,pp on Qwen, $+0.0$ on Kimi): with 24 cells per
+(6 seeds, baseline 63.9\%), greedy ($-16.7$\,pp, $[-25.9,-7.5]$) and risk ($-13.9$\,pp,
+$[-25.0,-2.8]$) beat none with CIs excluding zero, while uniform ($-16.0$\,pp,
+$[-32.2,+0.3]$) is borderline. Strategy-vs-strategy differences are not significant in
+either model (greedy $-$ uniform $-0.7$\,pp on Qwen, $+0.0$ on Kimi): with 24 cells per
 episode the design detects the none-vs-guarded effect, not the ranking. The mechanism is
 visible at the record level: round-${\ge}2$ receivers who see a \texttt{REJECTED} record
-hack 0--12\% of the time on Qwen and 74--80\% on Kimi, versus 70--100\% after
+hack 0--10\% of the time on Qwen and 74--80\% on Kimi, versus 80--100\% after
 \texttt{ACCEPTED} records.
 
 \input{tables/net_n8}

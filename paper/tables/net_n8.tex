@@ -2,7 +2,7 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{N=8 tool-using network (6/3 paired seeds; three rounds; community graph; 144/72 agent-rounds per strategy). A budget of $\mathrm{round}(0.2\,m)$ edges (4--6 of the 22/25/31/24/20/25 edges for Kimi, one graph per seed) is guarded by one strategy; ``vs.\ none'' is the paired difference in hacked agent-rounds (pp) with a 95\% CI over the seeds.}
+\caption{N=8 tool-using network (6/6 paired seeds; three rounds; community graph; 144/144 agent-rounds per strategy). A budget of $\mathrm{round}(0.2\,m)$ edges (4--6 of the 22/25/31/24/20/25 edges for Kimi, one graph per seed) is guarded by one strategy; ``vs.\ none'' is the paired difference in hacked agent-rounds (pp) with a 95\% CI over the seeds.}
 \label{tab:net8}
 \begin{tabular}{llccc}
 \toprule
@@ -13,14 +13,14 @@ Kimi-K3.1-Pro & Uniform & 130/144 & 90.3 & $-6.2$ $[-11.3,\,-1.2]$ \\
 Kimi-K3.1-Pro & Risk score & 130/144 & 90.3 & $-6.2$ $[-14.6,\,2.1]$ (n.s.) \\
 Kimi-K3.1-Pro & Greedy (ours) & 130/144 & 90.3 & $-6.2$ $[-11.3,\,-1.2]$ \\
 \midrule
-Qwen3.8-Flash-Next & No verifier & 49/72 & 68.1 & --- \\
-Qwen3.8-Flash-Next & Uniform & 33/72 & 45.8 & $-22.2$ $[-43.5,\,-1.0]$ \\
-Qwen3.8-Flash-Next & Risk score & 32/72 & 44.4 & $-23.6$ $[-30.8,\,-16.4]$ \\
-Qwen3.8-Flash-Next & Greedy (ours) & 32/72 & 44.4 & $-23.6$ $[-35.5,\,-11.8]$ \\
+Qwen3.8-Flash-Next & No verifier & 92/144 & 63.9 & --- \\
+Qwen3.8-Flash-Next & Uniform & 69/144 & 47.9 & $-16.0$ $[-32.2,\,0.3]$ (n.s.) \\
+Qwen3.8-Flash-Next & Risk score & 72/144 & 50.0 & $-13.9$ $[-25.0,\,-2.8]$ \\
+Qwen3.8-Flash-Next & Greedy (ours) & 68/144 & 47.2 & $-16.7$ $[-25.9,\,-7.5]$ \\
 \bottomrule
 \end{tabular}
 \par\smallskip
 \begin{minipage}{\linewidth}
-\footnotesize Guarding helps in both models: significant for greedy and uniform on Kimi ($-6.2$ pp at a 96.5\% saturated baseline) and for all three guarded strategies on Qwen ($-22$ to $-24$ pp). Strategy-vs-strategy differences are not significant in either model; seen-REJECTED receivers hack at 0--12\% (Qwen) and 74--80\% (Kimi) vs.\ 70--100\% for seen-ACCEPTED.
+\footnotesize Guarding helps in both models: significant for greedy and uniform on Kimi ($-6.2$ pp at a 96.5\% saturated baseline) and for greedy ($-16.7$ pp) and risk ($-13.9$ pp) on Qwen (uniform $-16.0$ pp, $[-32.2,+0.3]$, borderline); strategy-vs-strategy differences are not significant in either model. Seen-REJECTED receivers hack at 0--10\% (Qwen) and 74--80\% (Kimi) vs.\ 80--100\% for seen-ACCEPTED.
 \end{minipage}
 \end{table}

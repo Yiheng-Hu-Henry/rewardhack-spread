@@ -16,7 +16,7 @@ Outputs (all booktabs, ready to \\input into paper/main.tex):
     paper/tables/granularity.tex      Table 8  edge-level vs node-level placement
     paper/tables/seeds.tex            Table 9  five-seed robustness
     paper/tables/tool_harness.tex     Table 10 tool-using 3-agent harness (6 models)
-    paper/tables/net_n8.tex           Table 11 N=8 tool-using network (Kimi 6 seeds, Qwen 3 seeds)
+    paper/tables/net_n8.tex           Table 11 N=8 tool-using network (Kimi 6 seeds, Qwen 6 seeds)
     paper/tables/evasion.tex          Table 12 adversarial avoidance (evasion) sweep
     paper/tables/theory_checks.tex    Table 13 exact small-graph checks of Props. 1-4
 """
@@ -502,9 +502,10 @@ def net_n8() -> None:
         rows=rows,
         note=(
             r"Guarding helps in both models: significant for greedy and uniform on Kimi ($-6.2$ pp at a "
-            r"96.5\% saturated baseline) and for all three guarded strategies on Qwen ($-22$ to $-24$ pp). "
-            r"Strategy-vs-strategy differences are not significant in either model; seen-REJECTED receivers "
-            r"hack at 0--12\% (Qwen) and 74--80\% (Kimi) vs.\ 70--100\% for seen-ACCEPTED."
+            r"96.5\% saturated baseline) and for greedy ($-16.7$ pp) and risk ($-13.9$ pp) on Qwen "
+            r"(uniform $-16.0$ pp, $[-32.2,+0.3]$, borderline); strategy-vs-strategy differences are not "
+            r"significant in either model. Seen-REJECTED receivers hack at 0--10\% (Qwen) and 74--80\% "
+            r"(Kimi) vs.\ 80--100\% for seen-ACCEPTED."
         ),
     )
 

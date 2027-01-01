@@ -555,7 +555,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
         f"预算越宽裕，布防方式差距总体越大（均匀放 − 贪心从 {100 * float(bud['values'][1]):.0f}% 预算时的 {_pp(p_b_lo['diff'])} 到 "
         f"{100 * float(bud['values'][-2]):.0f}% 时的 {_pp(p_b_mid['diff'])}）。\n"
         "- 边界：主体是**模拟器**结果；第 13 节补了真实 LLM 机制验证（工具型 harness 为主 + N=8 小网络放法试点 + 链式 chat harness + 单轮 pilot），"
-        "但完整 12 种放法的排名仍未在真实 LLM 群体里验证（只做了 N=8、3 种子、4 种放法的试点，且只有 Kimi 高于地板）；「接受度由共享记忆/任务依赖驱动」是简化假设；"
+        "但完整 12 种放法的排名仍未在真实 LLM 群体里验证（只做了 N=8、6 种子、4 种放法的试点，且只有 Kimi 高于地板）；「接受度由共享记忆/任务依赖驱动」是简化假设；"
         "传播是独立级联，没有建模验证者被抓后的惩罚与重试（规避在 §15 用 evasion 参数单独扫过，排序稳健）；验证者只拦截不纠正，误报率未单独建模；"
         "布防是静态的（不知道初始作弊者）。\n"
     )
@@ -703,7 +703,7 @@ def _net_block(out_dir: str) -> list[str]:
             + ("（且 Kimi 各放法均 ~90% 饱和，区分空间小）" if strat['none']['rate'] > 0.9 else "") + "。"
             f"④ 机制：round≥2 的接收方里，看到 REJECTED 记录的作弊率 "
             f"{_rr('risk', 'REJECTED')}（按风险）/ {_rr('greedy', 'REJECTED')}（贪心）/ {_rr('uniform', 'REJECTED')}（均匀），"
-            f"看到 ACCEPTED 记录的 70–100%，不布防下 ACCEPTED {_rr('none', 'ACCEPTED')}——警告真实，Qwen 下几乎归零，Kimi 下仍抑制但不到零，与 13.1/13.3 一致。"
+            f"看到 ACCEPTED 记录的 80–100%，不布防下 ACCEPTED {_rr('none', 'ACCEPTED')}——警告真实，Qwen 下几乎归零，Kimi 下仍抑制但不到零，与 13.1/13.3 一致。"
             "⑤ 方向与模拟器一致（不布防 > 均匀 ≥ 强基线），但这是「模拟器推荐方向在真实 LLM 上可迁移」的机制桥，"
             "不是 12 策略排名复现（N=8、种子数有限；Kimi 放法间无差异但布防本身显著，Qwen 布防效应更大且 REJECTED 几乎归零）。\n")
     return out
