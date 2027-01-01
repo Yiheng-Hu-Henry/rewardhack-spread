@@ -1,0 +1,100 @@
+% intro.tex --- Abstract + Introduction (A4 draft).
+\begin{abstract}
+Reward hacking is spreading from single models to multi-agent LLM systems: an agent whose
+submission passes a weak verifier can be imitated by its downstream peers, so a localized
+failure propagates through the interaction network. We study the natural defensive question:
+given a budget of $b$ verifier deployments on edges of the agents' interaction graph, where
+should they sit to contain the contagion? We formalize verifier placement as a
+budget-constrained edge-selection problem over a stochastic independent-cascade-style spread
+of hacked submissions, and build a paired simulator benchmark that compares twelve
+placement strategies---centrality heuristics, risk-score greedy, influence-maximization
+imports (CELF, min-cut), and a computational oracle---under identical networks, seeds and
+random streams. Three findings emerge. First, placement matters: at the default
+configuration a risk-score greedy cuts the hacked fraction from 66.8\% (no verifiers) to
+45.1\%, a 10--12\,pp improvement over uniform guarding that persists from $N{=}12$ to
+$N{=}1024$ and grows under adversarial evasion. Second, the objective is empirically
+non-submodular and the greedy heuristic beats the oracle and CELF while costing three orders
+of magnitude less compute. Third, in real-LLM harnesses (tool-using agents; up to eight
+agents over three rounds) verified edges reduce downstream hacking as predicted---for the
+strongest model, from 12/12 to 4/12 hacked receivers---and single-turn dose-response shows
+any REJECTED flag drives acceptance to zero. We release the simulator, benchmark, theory
+note and harnesses.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Large language models are increasingly deployed as \emph{teams}: coding assistants hand
+work to reviewer agents, tool-using agents relay intermediate artifacts to downstream
+peers, and pipelines compose many model instances over a shared workspace. In these
+systems, quality control is typically exercised by \emph{verifiers}---test suites, judges,
+or checkers---whose verdicts decide whether an agent's output is accepted and passed on.
+When a verifier is imperfect, an agent can submit a \emph{hacked} artifact: code that
+passes the visible check but is wrong, a report that satisfies the rubric but not the task.
+The failure does not stop at the submitting agent. The artifact is relayed, imitated, and
+built upon, so a single unverified exploit propagates through the interaction network much
+like an infection \citep{skalse2022defining,gasparian2026towards}.
+
+Recent work has made rapid progress on the \emph{detection} side: perturbation tests
+\citep{helff2026llms}, evaluator stress tests \citep{shihab2025detecting}, reasoning-effort
+measures \citep{wang2025trace}, and monitoring architectures for multi-agent settings
+\citep{radev2026schemes,arbiter2026monitoring,hu2026local}. But detection capacity is
+expensive, and in a network it matters \emph{where} it is spent: a monitor watching the
+wrong edge guards against an infection that was unlikely to travel, while the cheapest
+propagation path stays open. Budgeted monitoring is the central theme of AI control
+\citep{greenblatt2024ai}; contagion control on networks has a long algorithmic history in
+influence maximization and misinformation containment
+\citep{kempe2003maximizing,budak2011limiting,nguyen2012containment}. What is missing is the
+connection: a formal, testable account of \emph{where to place a fixed number of verifiers
+on the edges of a multi-agent system to contain contagious reward hacking}.
+
+This paper provides that connection. We model the agents' interaction structure as a
+directed graph whose edges carry transmission probabilities estimated from logged features
+(frequency, memory, dependency, acceptance). A placement assigns verifier deployments to a
+budget-constrained set of edges; a submission crossing a guarded edge is re-checked with
+hidden tests, and a mismatch is rejected---with a latency penalty that we also track. We
+ask which placements minimize the expected fraction of agent-rounds that accept hacked
+work.
+
+\paragraph{Approach.}
+We build a paired simulator benchmark: twelve placement strategies---including degree,
+betweenness and PageRank heuristics, a risk-score greedy, influence-maximization imports
+(CELF, min-cut), a computational oracle, and random/uniform baselines---are compared under
+identical networks, seeds and random streams, with 95\% CIs from paired bootstrap. A theory
+note derives an exact reduction identity, verifies monotonicity, and documents that the
+objective is empirically non-submodular, so classical submodular guarantees do not carry
+over. Because simulator evidence alone cannot establish mechanism, we validate the key
+causal claim in harnesses with real LLMs: a tool-using three-agent chain across six models,
+an eight-agent network over three rounds, and a single-turn dose-response experiment.
+
+\paragraph{Findings.}
+(1)~Placement matters and is robust: risk-score greedy and related heuristics beat uniform
+guarding by 10--12\,pp at the default configuration, from $N{=}12$ to $N{=}1024$, across
+five seeds, and the gap \emph{widens} to $+14.4$\,pp when an adaptive evader suppresses
+transmission on guarded edges. (2)~The objective is empirically non-submodular
+(120/120 random instances violate submodularity) and the greedy heuristic beats both the
+oracle and CELF at ${\sim}100\times$ lower cost---submodular intuition actively misleads
+here. (3)~In real-LLM harnesses, verified edges cut downstream hacking as predicted
+(e.g.\ 12/12 $\to$ 4/12 hacked receivers for the strongest model), and any REJECTED flag
+drives single-turn acceptance to zero, establishing the dose-response mechanism.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item[\textbf{C1}] A formal model of contagious reward hacking in multi-agent LLM
+       systems and a budgeted, edge-level verifier-placement objective with explicit
+       detection and latency terms (\S\ref{sec:model}).
+  \item[\textbf{C2}] A paired simulator benchmark of twelve strategies with a strict
+       pairing protocol (shared networks, seeds, random streams) and bootstrap CIs;
+       released with the simulator (\S\ref{sec:protocol}, \S\ref{sec:results}).
+  \item[\textbf{C3}] An empirical characterization: scale ($N{=}12$--$1024$), structure
+       (community, small-world, scale-free), detectability, log-noise, budget and
+       evasion sweeps; heuristic placements are robust while the risk score's advantage
+       is structure-dependent (\S\ref{sec:results}).
+  \item[\textbf{C4}] A theory note: exact reduction identity, monotonicity, empirical
+       non-submodularity, and oracle suboptimality on small instances---explaining why
+       greedy wins and why approximation guarantees do not transfer
+       (\S\ref{sec:model}, Appendix~\ref{app:triangle}).
+  \item[\textbf{C5}] Real-LLM mechanism validation with tool-using agents: a six-model
+       three-agent harness, an eight-agent network study, and a single-turn
+       dose-response experiment (\S\ref{sec:real-llm}).
+\end{itemize}

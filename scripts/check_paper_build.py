@@ -51,11 +51,19 @@ def compile_one(engine: str, exe: str, tex: str, passes: int = 2) -> tuple[bool,
             "-output-directory", OUT, tex,
         ]
     try:
-        for _ in range(passes):
+        for i in range(passes):
             p = subprocess.run(cmd, cwd=PAPER, env=env, capture_output=True,
                                timeout=900, text=True, errors="ignore")
             if p.returncode != 0:
                 break
+            # after the first pass, run bibtex if the aux file requests it
+            aux = os.path.join(OUT, os.path.splitext(os.path.basename(tex))[0] + ".aux")
+            bibtex = shutil.which("bibtex") or os.path.join(os.path.dirname(exe), "bibtex.exe")
+            if i == 0 and os.path.exists(bibtex) and os.path.exists(aux) and \
+                    "\\bibdata" in open(aux, encoding="utf-8", errors="ignore").read():
+                benv = {**env, "BIBINPUTS": PAPER + os.pathsep, "BSTINPUTS": PAPER + os.pathsep}
+                subprocess.run([bibtex, aux], cwd=PAPER, env=benv, capture_output=True,
+                               timeout=300, text=True, errors="ignore")
     except FileNotFoundError as e:
         return False, f"not found: {e}"
     out = (p.stdout or "") + (p.stderr or "")

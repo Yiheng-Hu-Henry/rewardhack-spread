@@ -1,0 +1,44 @@
+% related.tex --- Related work (A3+A4). Sources: paper/related_work_notes.md, paper/refs.bib.
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Reward hacking and specification gaming.}
+Reward hacking---exploiting an imperfect evaluation signal instead of solving the intended
+task---has been formalized and characterized in RL \citep{skalse2022defining}, measured as
+reward-model overoptimization \citep{gao2023scaling}, catalogued as specification gaming
+\citep{krakovna2020specification}, and observed directly in coding RL
+\citep{baker2025monitoring}. For LLM agents, recent work measures how prone frontier models
+are to specification gaming \citep{gasparian2026towards}, shows that RLVR-trained verifiers
+can be gamed and proposes isomorphic perturbation testing to detect it
+\citep{helff2026llms}, detects implicit hacking via reasoning effort \citep{wang2025trace},
+detects proxy gaming via evaluator stress tests \citep{shihab2025detecting}, and catalogues
+tool-use exploits \citep{rhbench2026reward}. Test-time self-correction of specifications is
+complementary \citep{gallego2025specification}. These works ask \emph{whether} and
+\emph{how} models hack, or \emph{how to detect} a hacked output; none treats the detector
+itself as a scarce resource whose \emph{position in the interaction network} determines
+containment.
+
+\paragraph{Spread control on networks.}
+Selecting seeds to maximize influence under independent-cascade dynamics is the classical
+influence-maximization problem, solved with submodular greedy and its CELF acceleration
+\citep{kempe2003maximizing,leskovec2007cost} and near-linear RIS methods
+\citep{borgs2014reinventing,tang2015influence}. The defensive dual---containing
+misinformation---selects good-campaign seeds \citep{budak2011limiting}, node protectors
+\citep{nguyen2012containment}, or studies multi-cascade containment and its inapproximability
+\citep{tsai2017misinformation}. Our objective differs in two structural ways: the
+intervention sits on \emph{edges} (a verifier re-checks submissions crossing it) rather
+than deleting nodes or edges, and the rejected submission imposes a latency cost, which
+makes the objective empirically non-submodular (\S\ref{sec:model}); submodular intuition
+therefore does not transfer, which our experiments confirm.
+
+\paragraph{Monitoring multi-agent LLM systems.}
+AI control studies budget-constrained oversight of untrusted models at the protocol level
+\citep{greenblatt2024ai}. For multi-agent systems specifically, recent benchmarks measure
+coordinated sabotage and its detection by trusted monitors \citep{radev2026schemes},
+continual conversation monitoring \citep{arbiter2026monitoring}, dedicated security layers
+\citep{gosmar2025sentinel}, the observability boundary of purely local monitors
+\citep{hu2026local}, and unified misuse-monitoring metrics \citep{pramod2026unified};
+node-level governance via swarming is studied in \citep{chiazor2026restorative}. These
+works design better monitors or measure detection rates; the placement question---given a
+fixed monitor budget on an interaction graph, which edges to guard---is, to our knowledge,
+not addressed. That question is the subject of this paper.
