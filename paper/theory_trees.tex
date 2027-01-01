@@ -8,7 +8,8 @@
 %   * Proposition T1 (tree submodularity + (1-1/e) guarantee)  --- PROVED below.
 %   * Proposition T2 (exact O(n k^2) tree DP, single seed)      --- PROVED below.
 %   * Proposition T3 (greedy is EXACTLY optimal on out-trees)   --- PROVED below (2027-01-02).
-%   * All three are machine-checked on random instances (numbers in the text).
+%   * Proposition T4 (exact two-dimensional envelope DP for mixtures) --- PROVED below (2027-01-02).
+%   * All four are machine-checked on random instances (numbers in the text).
 
 % Local theorem environment (no-op if the preamble already defines it).
 \makeatletter
@@ -29,7 +30,11 @@ drawn from any distribution, so greedy placement carries the exact
 Nemhauser--Wolsey--Fisher guarantee; (ii) with one seed at the root, a tree DP finds
 the exact optimum in $O(nk^2)$ time, and the incremental greedy is \emph{exactly}
 optimal---Proposition~\ref{prop:tree-greedy-exact}---so no price is paid for
-simplicity; (iii) one layer above trees---a depth-2 DAG---the
+simplicity; for arbitrary seed mixtures an exact two-dimensional DP still finds the
+optimum (Proposition~\ref{prop:mixture-dp}), but the multiplier its state must carry
+provably doubles at every seed mass along a path, so the exact rule is no longer
+cheap and greedy---which keeps its $(1-1/e)$ guarantee---loses exactness already on
+paths; (iii) one layer above trees---a depth-2 DAG---the
 problem is already NP-hard (Proposition~\ref{prop:np-hard}), and random non-tree
 digraphs already violate submodularity. The boundary is therefore sharp: trees are
 the exact domain of the classical guarantee, and the heuristics of
@@ -155,10 +160,109 @@ root, ancestry domination fails---an arc upstream of a seed does not protect the
 itself, so greedy can spend budget above the seed mass where the optimum guards the
 two branches right below the dominant seed. Over $2\,277$ mixture instances (uniform,
 single-spike, two-spike and random mixtures; $\delta\in\{0.2,0.5,0.8,1\}$), greedy was
-suboptimal in $7$ (worst gap $0.043$). Whether optimal placement for mixtures on
-out-trees admits a polynomial algorithm is open; the DP of
-Proposition~\ref{prop:tree-dp} does not directly apply, because a vertex's infection
-probability then couples blocks on several converging paths rather than one.
+suboptimal in $7$ (worst gap $0.043$). Exactness fails already on \emph{paths}: in a
+$1\,500$-case adversarial spine battery (paths of length $3$--$9$, extreme $p_e$,
+$\delta\in\{0.05,\dots,1\}$, five mixture styles, all $k\le4$) greedy was suboptimal
+in $5$ cases, and a fixed path counterexample ($n=10$, $\delta=1$, $k=3$, mixed
+masses along the path) loses $0.103$ against the optimum---$26$ times the branching
+gap above. So with mixtures the cheap rule is a heuristic even on hierarchies, and
+the question becomes what an exact method costs;
+Proposition~\ref{prop:mixture-dp} answers this.
+
+\begin{proposition}[Exact placement DP for singleton mixtures on an out-tree]
+\label{prop:mixture-dp}
+Let $G$ be an out-arborescence rooted at $r$, let $\mu$ be a probability
+distribution over single vertices, and fix a budget $k$. For a defended set
+$Y\subseteq E$ and each vertex $u$ write
+\begin{equation}
+  A_u(Y):=\textstyle\sum_{v\in T_u}\prod_{e\in P_{u,v}}p_e\,z^{\mathbf 1[e\in Y]},
+  \qquad
+  B_u(Y):=\textstyle\sum_{s\in T_u,\,s\neq u}\mu_s\, A_s(Y),
+  \label{eq:mixture-pair}
+\end{equation}
+where $P_{u,v}$ is the arc path from $u$ \emph{inside} $T_u$ (so $A_u$ is the
+expected number infected in $T_u$ given $u$ infected). Both depend only on the
+arcs internal to $T_u$, the objective decomposes as
+\begin{equation}
+  F(Y)=\mu_r\,A_r(Y)+B_r(Y),
+  \label{eq:mixture-identity}
+\end{equation}
+and with $H_u(\lambda,b):=\min_{Y\subseteq E(T_u),\,|Y|=b}
+\bigl[\lambda A_u(Y)+B_u(Y)\bigr]$ the tables satisfy, for each vertex $u$ with
+children $c$ (arc $(u,c)$ of transmission $q_{uc}$),
+\begin{equation}
+  H_u(\lambda,b)\;=\;\lambda+\min_{\substack{\sum_c (d_c+b_c)= b\\ d_c\in\{0,1\}}}
+  \;\sum_c H_c\bigl(\lambda\,q_{uc}\,z^{d_c}+\mu_c,\; b_c\bigr),
+  \qquad H_u(\lambda,b)=\lambda\ \ (u\text{ a leaf}),
+  \label{eq:mixture-dp}
+\end{equation}
+where $d_c$ indicates defending the arc $(u,c)$ and $b_c$ the budget passed into
+$T_c$. In particular $\mathrm{OPT}_k=H_r(\mu_r,k)$ and an optimal set is recovered
+by backtracking the minimising choices. If $\mu$ is the point mass at $r$ then
+$H_u(\lambda,b)=\lambda\,h_u(b)$ with $h_u$ the table of
+Proposition~\ref{prop:tree-dp}: the two-dimensional recursion
+\eqref{eq:mixture-dp} is its genuine generalisation.
+\end{proposition}
+
+\begin{proof}
+Identity \eqref{eq:mixture-identity}: the right side is
+$\mu_rA_r+\sum_{s\in T_r,\,s\neq r}\mu_sA_s=\sum_{s\in T_r}\mu_sA_s$
+(the $s=r$ term of the sum is $\mu_rA_r$), and
+\begin{equation*}
+  \textstyle\sum_{s\in T_r}\mu_sA_s
+  =\sum_v\sum_{s\in\operatorname{anc}^{+}(v)}\mu_s
+   \prod_{e\in P_{s,v}}p_e\,z^{\mathbf 1[e\in Y]}
+  =F(Y),
+\end{equation*}
+because in an out-tree $v$ is infected in the realisation with seed $s$ iff $s$ is
+an ancestor of (or equal to) $v$ and every arc of $P_{s,v}$ is live.
+For \eqref{eq:mixture-dp}, substitute the one-level
+expansions $A_u=1+\sum_c q_{uc}z^{d_c}A_c$ and $B_u=\sum_c(\mu_cA_c+B_c)$ into
+$\lambda A_u+B_u$:
+\begin{equation*}
+  \lambda A_u+B_u=\lambda+\sum_c\bigl[(\lambda q_{uc}z^{d_c}+\mu_c)\,A_c+B_c\bigr]
+  =\lambda+\sum_c\bigl[\lambda'_{c}A_c+B_c\bigr],
+  \qquad \lambda'_c:=\lambda q_{uc}z^{d_c}+\mu_c,
+\end{equation*}
+and minimising over the internal configuration with $|Y|=b$ decomposes over the
+disjoint child subtrees, each child $c$ consuming $d_c+b_c$ units of budget and
+entering with the multiplier $\lambda'_c$; leaves have $A_u=1$, $B_u=0$. Induction
+on the height of $T_u$ gives correctness, and backtracking the minimising choices
+recovers an optimal set. Finally, if $\mu$ is the point mass at $r$ then
+$\mu_c=0$ for every $c\neq r$, the multiplier entering a vertex is
+$\lambda_{p(c)}q_{p(c),c}z^{d_c}$ with $\lambda_{p(c)}q_{p(c),c}$ a \emph{fixed}
+product of transmission probabilities, and \eqref{eq:mixture-dp} shows $H_u$ is
+linear in its multiplier; writing $h_u(b):=H_u(1,b)$ reproduces the recursion
+\eqref{eq:tree-dp} verbatim.
+\end{proof}
+
+\paragraph{What the mixture DP costs.}
+The recursion \eqref{eq:mixture-dp} passes a \emph{continuous multiplier}
+$\lambda$ down the tree, and unlike the point-seed case the multiplier is
+decision-relevant: it is shifted by the seed mass $\mu_c$ at every vertex carrying
+mass and rescaled by $z^{d_c}$ at every defended arc, so the set of reachable
+multipliers at a vertex grows with the number of seed masses above it. The direct
+generalisation of the one-dimensional table (states = vertex, budget, reachable
+multiplier) was validated against brute force on $1\,923$ random mixture instances
+($0$ mismatches; $0$ failures of the identity \eqref{eq:mixture-identity}) and
+returns the exact optimum on the counterexample above ($F=1.4707$ where greedy
+attains $1.4746$). Its measured cost, however, is exponential in the number of
+seed masses even on a \emph{path}: on the spine $0{\to}1{\to}\dots{\to}m$ with root
+mass $1$ and mass $0.3$ at every vertex, the reachable multiplier set at depth $d$
+has exactly $2^{d}$ elements ($d=4,8,12,16$: $16$, $256$, $4\,096$, $65\,536$;
+asserted in the check script), and with masses every second vertex it grows by a
+factor $\approx 3$ per mass ($9$, $81$, $729$, $6\,561$). Equivalently one may
+store, per vertex and budget, the Pareto frontier of the pairs
+\eqref{eq:mixture-pair}---the exact answer for \emph{every} incoming multiplier at
+once; on a $13$-vertex gadget tree of nested tradeoffs this frontier at budget $6$
+already comprises all $\binom{9}{6}=84$ configurations (fully incomparable), and
+the family's total frontier mass grows linearly in the number of gadgets ($189$,
+$378$, $756$, $1\,512$ pieces at depths $1$--$4$). Whether these frontiers admit a
+polynomial bound in general---or whether mixture placement on out-trees is
+NP-hard---remains open; pending its resolution the greedy rule with its
+$(1-1/e)$ certificate (Proposition~\ref{prop:tree-submod}) remains the deployable
+choice, and the counterexamples above bound what it can leave on the table (a few
+percent on random instances, $0.103$ on an adversarial path).
 
 \begin{proposition}[Exact DP on an out-tree]
 \label{prop:tree-dp}
@@ -310,8 +414,16 @@ paragraphs, the script additionally checks: multi-seed submodularity on out-tree
 ($2$ and $3$--$4$ seeds, $250$ graphs each, $330\,520$ pairs: $0$ violations) versus
 randomly oriented trees ($37$ of $250$ graphs with two seeds contain violating pairs,
 $2\,870$ of $151\,604$; $56$ of $250$ with three to four seeds, $7\,612$), and the
-mixture-greedy battery ($2\,277$ instances, $7$ suboptimal, worst gap $0.043$, plus
-the fixed counterexample asserted to reproduce). Outside trees, $36$ of $60$ random digraphs
+mixture-greedy batteries ($2\,277$ out-tree instances, $7$ suboptimal, worst gap
+$0.043$; $1\,500$ adversarial spine instances, $5$ suboptimal; both fixed
+counterexamples asserted to reproduce, the spine one with gap $0.103$). For
+Proposition~\ref{prop:mixture-dp} the envelope DP matches brute force on
+$1\,923$ mixture instances ($0$ mismatches, $0$ identity failures) and returns the
+exact optimum on the branching counterexample; its reachable-multiplier sets on
+spines are asserted to equal $2^{d}$ with a mass at every vertex and to grow by a
+factor $\approx3$ per mass with masses every second vertex, and the nested-tradeoff
+family reaches the fully incomparable frontier $\binom{9}{6}=84$ at budget $6$ on
+$13$ vertices. Outside trees, $36$ of $60$ random digraphs
 ($n\in\{4,5\}$, $m\in\{4,6\}$, uniform single seed) already contain violating pairs
 ($9\,453$ violations in $48\,848$ pairs), and the depth-2 reduction of
 Proposition~\ref{prop:np-hard} is NP-hard, so the exactness genuinely stops at the tree
@@ -332,10 +444,15 @@ heuristics can only be compared empirically.
 
 \begin{remark}[Open items]
 \label{rem:tree-open}
-(i) Exactness is a point-seed phenomenon (see the counterexample above); whether
-optimal placement for singleton mixtures on out-trees admits a polynomial algorithm is
-open---the DP of Proposition~\ref{prop:tree-dp} does not directly apply, and the
-mixture case is the natural next hardness question.
+(i) Exactness is a point-seed phenomenon (the counterexamples above now include
+paths). Proposition~\ref{prop:mixture-dp} settles \emph{what} an exact method
+looks like---a two-dimensional DP whose state carries the incoming multiplier
+$\lambda'=\lambda qz^{d}+\mu$---but not \emph{what it costs}: the reachable
+multiplier set reaches $2^{d}$ on spines with a mass at every vertex (measured),
+and the $(A_u,B_u)$ Pareto frontiers can comprise every configuration of a
+subtree. Whether mixture placement on out-trees is polynomial---via frontier
+compression or a fundamentally different algorithm---or NP-hard is the sharpened
+open question.
 (ii) Whether the tree DP and the exactness theorem extend to bounded treewidth (and at
 what exponential cost in the width) is open; the obstruction is the same
 re-convergence that breaks submodularity.

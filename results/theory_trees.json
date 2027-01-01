@@ -62,12 +62,149 @@
   },
   "battery_cases": 2277,
   "greedy_suboptimal": 7,
-  "worst_gap": 0.043495
+  "worst_gap": 0.043495,
+  "spine_battery_cases": 1500,
+  "spine_greedy_suboptimal": 5,
+  "spine_fixed_counterexample": {
+   "greedy_F": 1.412621,
+   "opt_F": 1.309498,
+   "gap": 0.103123
+  }
+ },
+ "mixture_dp": {
+  "dp_vs_bruteforce_instances": 1923,
+  "mismatches": 0,
+  "worst_abs_error": 0.0,
+  "identity_failures": 0
+ },
+ "mixture_dp_counterexample": {
+  "dp_F": 1.470716,
+  "bruteforce_F": 1.470716,
+  "match": true
+ },
+ "lambda_spine": {
+  "mass_every_1": {
+   "4": {
+    "dp_states": 151,
+    "max_lam_at_vertex": 16
+   },
+   "8": {
+    "dp_states": 2551,
+    "max_lam_at_vertex": 256
+   },
+   "12": {
+    "dp_states": 40951,
+    "max_lam_at_vertex": 4096
+   },
+   "16": {
+    "dp_states": 655351,
+    "max_lam_at_vertex": 65536
+   }
+  },
+  "mass_every_2": {
+   "4": {
+    "dp_states": 101,
+    "max_lam_at_vertex": 9
+   },
+   "8": {
+    "dp_states": 1001,
+    "max_lam_at_vertex": 81
+   },
+   "12": {
+    "dp_states": 9101,
+    "max_lam_at_vertex": 729
+   },
+   "16": {
+    "dp_states": 82001,
+    "max_lam_at_vertex": 6561
+   }
+  },
+  "mass_every_3": {
+   "4": {
+    "dp_states": 86,
+    "max_lam_at_vertex": 8
+   },
+   "8": {
+    "dp_states": 626,
+    "max_lam_at_vertex": 48
+   },
+   "12": {
+    "dp_states": 3826,
+    "max_lam_at_vertex": 256
+   },
+   "16": {
+    "dp_states": 25586,
+    "max_lam_at_vertex": 2048
+   }
+  }
+ },
+ "frontier_growth": {
+  "trials": 120,
+  "max_frontier_seen": {
+   "size": 10,
+   "vertex": 0,
+   "budget": 4,
+   "total_pieces": 48
+  },
+  "frontier_size_histogram": {
+   "1": 13,
+   "2": 11,
+   "3": 19,
+   "4": 29,
+   "5": 18,
+   "6": 10,
+   "7": 10,
+   "8": 3,
+   "9": 4,
+   "10": 3
+  }
+ },
+ "frontier_family": {
+  "depth_1": {
+   "n": 13,
+   "k": 6,
+   "max_frontier": 84,
+   "vertex": 0,
+   "budget": 6,
+   "total_pieces": 189,
+   "dp_states": 99,
+   "max_distinct_lam_one_vertex": 2
+  },
+  "depth_2": {
+   "n": 27,
+   "k": 6,
+   "max_frontier": 84,
+   "vertex": 1,
+   "budget": 6,
+   "total_pieces": 378,
+   "dp_states": 211,
+   "max_distinct_lam_one_vertex": 2
+  },
+  "depth_3": {
+   "n": 55,
+   "k": 6,
+   "max_frontier": 84,
+   "vertex": 3,
+   "budget": 6,
+   "total_pieces": 756,
+   "dp_states": 435,
+   "max_distinct_lam_one_vertex": 2
+  },
+  "depth_4": {
+   "n": 111,
+   "k": 6,
+   "max_frontier": 84,
+   "vertex": 5,
+   "budget": 6,
+   "total_pieces": 1512,
+   "dp_states": 883,
+   "max_distinct_lam_one_vertex": 2
+  }
  },
  "outside": {
   "graphs": 60,
-  "graphs_with_violation": 39,
-  "pairs_tested": 41624,
-  "submod_violations": 7192
+  "graphs_with_violation": 35,
+  "pairs_tested": 36688,
+  "submod_violations": 5427
  }
 }

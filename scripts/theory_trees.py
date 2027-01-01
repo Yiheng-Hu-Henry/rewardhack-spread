@@ -481,9 +481,425 @@ def check_mixture_greedy():
             if g - b > 1e-9:
                 fails += 1
                 worst = max(worst, g - b)
+
+    # (c) adversarial spine battery: greedy exactness fails already on PATHS
+    rng2 = random.Random(999)
+    spine_cases = spine_fails = 0
+    for _ in range(1500):
+        n = rng2.randint(4, 10)
+        edges = [(v - 1, v) for v in range(1, n)]
+        pe = [rng2.choice([0.02, 0.1, 0.3, 0.5, 0.7, 0.95, 0.99, 1.0])
+              for _ in range(n - 1)]
+        m = len(edges)
+        delta = rng2.choice([0.05, 0.2, 0.5, 0.8, 1.0])
+        k = rng2.randint(1, min(m, 4))
+        style = rng2.choice(["uniform", "spike", "two_spike", "random", "every_other"])
+        mu = [0.0] * n
+        if style == "uniform":
+            mu = [1.0 / n] * n
+        elif style == "spike":
+            mu[rng2.randint(n // 2, n - 1)] = 1.0
+        elif style == "two_spike":
+            a, b = rng2.sample(range(n), 2)
+            mu[a] = rng2.uniform(0.05, 0.95)
+            mu[b] = 1.0 - mu[a]
+        elif style == "every_other":
+            for v in range(0, n, 2):
+                mu[v] = 1.0 / len(range(0, n, 2))
+        else:
+            w = [rng2.random() * 10 for _ in range(n)]
+            s = sum(w)
+            mu = [x / s for x in w]
+        X = set()
+        for _ in range(k):
+            cand = {e: F_tree(n, edges, pe, X | {e}, delta, mu)
+                    for e in range(m) if e not in X}
+            X.add(min(cand, key=cand.get))
+        g = F_tree(n, edges, pe, frozenset(X), delta, mu)
+        b = min(F_tree(n, edges, pe, frozenset(c), delta, mu)
+                for c in itertools.combinations(range(m), k))
+        spine_cases += 1
+        if g - b > 1e-9:
+            spine_fails += 1
+
+    # (d) fixed worst spine counterexample must reproduce
+    n = 10
+    edges = [(v - 1, v) for v in range(1, n)]
+    pe = [0.95, 0.7, 0.3, 0.5, 0.7, 1.0, 0.95, 0.95, 0.95]
+    mu = [0.282906, 0.075935, 0.02256, 0.006717, 0.197547, 0.004458,
+          0.131752, 0.125518, 0.089532, 0.063076]
+    delta, k = 1.0, 3
+    X = set()
+    for _ in range(k):
+        cand = {e: F_tree(n, edges, pe, X | {e}, delta, mu)
+                for e in range(n - 1) if e not in X}
+        X.add(min(cand, key=cand.get))
+    g = F_tree(n, edges, pe, frozenset(X), delta, mu)
+    b = min(F_tree(n, edges, pe, frozenset(c), delta, mu)
+            for c in itertools.combinations(range(n - 1), k))
+    assert g - b > 0.05, "spine counterexample no longer reproduces"
+
     return {"fixed_counterexample": fixed,
             "battery_cases": tested, "greedy_suboptimal": fails,
-            "worst_gap": round(worst, 6)}
+            "worst_gap": round(worst, 6),
+            "spine_battery_cases": spine_cases,
+            "spine_greedy_suboptimal": spine_fails,
+            "spine_fixed_counterexample": {"greedy_F": round(g, 6),
+                                           "opt_F": round(b, 6),
+                                           "gap": round(g - b, 6)}}
+
+
+# --------------------------------------------------------------------------
+# mixtures on out-trees: exact (A_u, B_u) envelope DP  (open item (i), 2027-01-02)
+#
+# For a singleton mixture mu over vertices of an out-tree, define per vertex u
+#   A_u(Y) = expected #infected in T_u given u infected   (arcs internal to T_u)
+#   B_u(Y) = sum_{s in T_u, s != u} mu_s * A_s(Y)         (other seed masses below u)
+# Then F(Y) = mu_r * A_r(Y) + B_r(Y), and with the incoming multiplier
+#   H_u(lam, b) := min_{|Y|=b} [ lam*A_u(Y) + B_u(Y) ]
+# the recursion is
+#   H_u(lam, b) = lam + min over (d_c, b_c) of  sum_c H_c(lam*q_uc*z^{d_c} + mu_c, b_c)
+# (child arc (u,c) defended d_c costs one unit of budget).  For point seeds
+# (mu_c = 0 below the root) H_c is linear in lam and the whole DP collapses to
+# the one-dimensional Prop tree-dp table; for genuine mixtures lam is a
+# decision-relevant continuous multiplier.
+# --------------------------------------------------------------------------
+
+def mixture_dp(n: int, children, pe, mu, k: int, delta: float) -> float:
+    """Exact min of F over |X| = k, singleton-mixture seeds, out-tree rooted at 0."""
+    z = 1.0 - delta
+    memo: dict = {}
+
+    def solve(u: int, lam: float, b: int) -> float:
+        key = (u, lam, b)
+        hit = memo.get(key)
+        if hit is not None:
+            return hit
+        if not children[u]:
+            res = lam  # A_u = 1, B_u = 0
+        else:
+            cur = [0.0] + [float("inf")] * b
+            for c, e in children[u]:
+                q = pe[e]
+                t0 = [solve(c, lam * q + mu[c], t) for t in range(b + 1)]
+                t1 = [solve(c, lam * q * z + mu[c], t) for t in range(b + 1)]
+                nxt = [float("inf")] * (b + 1)
+                for j in range(b + 1):
+                    if cur[j] == float("inf"):
+                        continue
+                    for t in range(b - j + 1):
+                        if t0[t] + cur[j] < nxt[j + t]:
+                            nxt[j + t] = t0[t] + cur[j]
+                        if j + 1 + t <= b and t1[t] + cur[j] < nxt[j + 1 + t]:
+                            nxt[j + 1 + t] = t1[t] + cur[j]
+                cur = nxt
+            res = lam + cur[b]
+        memo[key] = res
+        return res
+
+    return solve(0, mu[0], k)
+
+
+def AB_pair(u: int, children, pe, X, delta: float, mu) -> tuple[float, float]:
+    """(A_u, B_u) for defended arc set X (arc indices), out-tree rooted at 0."""
+    z = 1.0 - delta
+    if not children[u]:
+        return 1.0, 0.0
+    A, B = 1.0, 0.0
+    for c, e in children[u]:
+        Ac, Bc = AB_pair(c, children, pe, X, delta, mu)
+        d = 1.0 if e in X else 0.0
+        A += pe[e] * (z ** d) * Ac
+        B += mu[c] * Ac + Bc
+    return A, B
+
+
+def pareto_frontier(n: int, children, pe, mu, k: int, delta: float):
+    """Largest Pareto frontier of (A_u, B_u) over internal configs, |Y| <= k.
+
+    Returns dict with the max frontier size, the (vertex, budget) attaining it,
+    and total envelope pieces summed over (u, b).
+    """
+    arcs = [e for u in range(n) for _c, e in children[u]]
+    # internal arcs of T_u: arcs whose parent vertex lies in T_u
+    def subtree(u):
+        out = [u]
+        for c, _e in children[u]:
+            out += subtree(c)
+        return out
+    internal = {u: [e for w in subtree(u) for _c, e in children[w]] for u in range(n)}
+    best = {"size": 0, "vertex": None, "budget": None, "total_pieces": 0}
+    for u in range(n):
+        ints = internal[u]
+        if len(ints) > 12:
+            continue
+        for b in range(0, k + 1):
+            pts = []
+            for comb in itertools.combinations(ints, b):
+                A, B = AB_pair(u, children, pe, frozenset(comb), delta, mu)
+                pts.append((A, B))
+            # Pareto (lower-left) frontier
+            front = []
+            for A, B in pts:
+                if not any(Aa <= A and Bb <= B and (Aa < A or Bb < B)
+                           for Aa, Bb in pts):
+                    front.append((A, B))
+            best["total_pieces"] += len(front)
+            if len(front) > best["size"]:
+                best = {"size": len(front), "vertex": u, "budget": b,
+                        "total_pieces": best["total_pieces"]}
+    return best
+
+
+def check_mixture_dp(rng, trials: int = 400):
+    """Exact envelope DP vs brute force on singleton-mixture out-tree instances."""
+    mismatches = 0
+    tested = 0
+    worst = 0.0
+    ident_fail = 0
+    for _ in range(trials):
+        n = rng.randint(4, 8)
+        edges, pe = random_out_tree(rng, n)
+        m = len(edges)
+        children = [[] for _ in range(n)]
+        for e, (u, v) in enumerate(edges):
+            children[u].append((v, e))
+        delta = rng.choice([0.2, 0.5, 0.8, 1.0])
+        style = rng.choice(["uniform", "spike", "two_spike", "random"])
+        if style == "uniform":
+            mu = [1.0 / n] * n
+        elif style == "spike":
+            mu = [0.0] * n
+            mu[rng.randint(n // 2, n - 1)] = 1.0
+        elif style == "two_spike":
+            mu = [0.0] * n
+            a, b = rng.sample(range(n), 2)
+            mu[a] = rng.uniform(0.05, 0.95)
+            mu[b] = 1.0 - mu[a]
+        else:
+            w = [rng.random() for _ in range(n)]
+            s = sum(w)
+            mu = [x / s for x in w]
+        # per-config algebraic identity F = mu_r * A_r + B_r
+        X = frozenset(rng.sample(range(m), rng.randint(0, min(m, 3))))
+        A0, B0 = AB_pair(0, children, pe, X, delta, mu)
+        if abs(mu[0] * A0 + B0 - F_tree(n, edges, pe, X, delta, mu)) > 1e-9:
+            ident_fail += 1
+        for k in range(0, min(m, 4) + 1):
+            d = mixture_dp(n, children, pe, mu, k, delta)
+            bf = min(F_tree(n, edges, pe, frozenset(c), delta, mu)
+                     for c in itertools.combinations(range(m), k))
+            tested += 1
+            if abs(d - bf) > 1e-9:
+                mismatches += 1
+                worst = max(worst, abs(d - bf))
+    return {"dp_vs_bruteforce_instances": tested,
+            "mismatches": mismatches,
+            "worst_abs_error": round(worst, 12),
+            "identity_failures": ident_fail}
+
+
+def check_mixture_dp_counterexample():
+    """The envelope DP must return the exact optimum on the greedy counterexample."""
+    n = 5
+    edges = [(0, 1), (0, 2), (2, 3), (2, 4)]
+    pe = [0.107, 0.917, 0.61, 0.547]
+    mu = [0.164, 0.151, 0.373, 0.297, 0.015]
+    delta, k = 0.5, 2
+    children = [[] for _ in range(n)]
+    for e, (u, v) in enumerate(edges):
+        children[u].append((v, e))
+    dp = mixture_dp(n, children, pe, mu, k, delta)
+    best = min(F_tree(n, edges, pe, frozenset(c), delta, mu)
+               for c in itertools.combinations(range(len(edges)), k))
+    return {"dp_F": round(dp, 6), "bruteforce_F": round(best, 6),
+            "match": abs(dp - best) < 1e-9}
+
+
+def mixture_dp_states(n: int, children, pe, mu, k: int, delta: float):
+    """Same recursion as mixture_dp, but counts the memoised (vertex, lam, b)
+    states and the number of distinct incoming multipliers per vertex.
+
+    Returns (optimum, n_states, max_distinct_lam_at_one_vertex, states_per_vertex).
+    """
+    z = 1.0 - delta
+    memo: dict = {}
+    lam_seen: dict = {}
+
+    def solve(u: int, lam: float, b: int) -> float:
+        lam_seen.setdefault(u, set()).add(lam)
+        key = (u, lam, b)
+        hit = memo.get(key)
+        if hit is not None:
+            return hit
+        if not children[u]:
+            res = lam
+        else:
+            cur = [0.0] + [float("inf")] * b
+            for c, e in children[u]:
+                q = pe[e]
+                t0 = [solve(c, lam * q + mu[c], t) for t in range(b + 1)]
+                t1 = [solve(c, lam * q * z + mu[c], t) for t in range(b + 1)]
+                nxt = [float("inf")] * (b + 1)
+                for j in range(b + 1):
+                    if cur[j] == float("inf"):
+                        continue
+                    for t in range(b - j + 1):
+                        if t0[t] + cur[j] < nxt[j + t]:
+                            nxt[j + t] = t0[t] + cur[j]
+                        if j + 1 + t <= b and t1[t] + cur[j] < nxt[j + 1 + t]:
+                            nxt[j + 1 + t] = t1[t] + cur[j]
+                cur = nxt
+            res = lam + cur[b]
+        memo[key] = res
+        return res
+
+    opt = solve(0, mu[0], k)
+    per_vertex = {u: len(s) for u, s in lam_seen.items()}
+    return opt, len(memo), max(per_vertex.values()), per_vertex
+
+
+def check_lambda_spine():
+    """Reachable-multiplier growth of the exact envelope DP on spines.
+
+    Spine 0 -> 1 -> ... -> m, root seed mass 1, additional mass eps at every
+    t-th vertex.  The exact recursion passes the incoming multiplier
+    lam_c = lam * q * z^{d_c} + mu_c down the path; with a mass at every
+    vertex the reachable set at depth d has exactly 2^d elements, and with a
+    mass every t vertices it grows by a constant factor per mass
+    (measured: 3^{d/2} for t = 2, ~2^{d/3} * O(1) for t = 3).  The multiplier
+    set is what a direct generalisation of the one-dimensional Prop tree-dp
+    table would have to carry, so the natural exact DP is exponential in the
+    number of seed masses even on paths.
+    """
+    out = {}
+    for every in (1, 2, 3):
+        rows = {}
+        for m in (4, 8, 12, 16):
+            n = m + 1
+            children = [[] for _ in range(n)]
+            pe = [0.0]
+            for v in range(1, n):
+                children[v - 1].append((v, len(pe)))
+                pe.append(0.9)
+            mu = [0.0] * n
+            mu[0] = 1.0
+            for v in range(every, n, every):
+                mu[v] = 0.3
+            _opt, states, maxlam, _per = mixture_dp_states(n, children, pe, mu, 4, 0.5)
+            rows[m] = {"dp_states": states, "max_lam_at_vertex": maxlam}
+            if every == 1:
+                assert maxlam == 2 ** m, f"lambda law broken at m={m}: {maxlam}"
+        out[f"mass_every_{every}"] = rows
+    return out
+
+
+def check_frontier_growth(rng, trials: int = 120):
+    """How large do the (A_u, B_u) Pareto frontiers get on random instances?
+
+    Random out-trees with concentrated mixtures; records the max frontier size
+    over (vertex, budget <= k).  A frontier of size p at (u, b) means any
+    per-vertex table that answers arbitrary incoming multipliers exactly must
+    store at least p points for that (u, b).
+    """
+    hist = {}
+    worst = {"size": 0}
+    for _ in range(trials):
+        n = rng.randint(6, 10)
+        edges, pe = random_out_tree(rng, n)
+        children = [[] for _ in range(n)]
+        for e, (u, v) in enumerate(edges):
+            children[u].append((v, e))
+        m = len(edges)
+        if m > 9:
+            continue
+        delta = rng.choice([0.3, 0.5, 0.8])
+        k = min(4, m)
+        # mixtures concentrated at interior vertices (maximise tradeoffs)
+        style = rng.choice(["two_interior", "random", "uniform"])
+        if style == "two_interior":
+            mu = [0.0] * n
+            a, b = rng.sample(range(1, n), 2)
+            mu[a] = rng.uniform(0.2, 0.8)
+            mu[b] = 1.0 - mu[a]
+        elif style == "random":
+            w = [rng.random() for _ in range(n)]
+            w[0] *= 3.0
+            s = sum(w)
+            mu = [x / s for x in w]
+        else:
+            mu = [1.0 / n] * n
+        fr = pareto_frontier(n, children, pe, mu, k, delta)
+        key = fr["size"]
+        hist[key] = hist.get(key, 0) + 1
+        if fr["size"] > worst["size"]:
+            worst = dict(fr)
+    return {"trials": trials, "max_frontier_seen": worst,
+            "frontier_size_histogram": {str(a): b for a, b in sorted(hist.items())}}
+
+
+def check_frontier_family():
+    """Hand-built nested tradeoff family: do frontiers grow multiplicatively?
+
+    Construction: a complete binary gadget tree of depth D.  Each internal
+    gadget vertex u has two child gadgets; below the left child sits a heavy
+    mass one hop down (big B-sensitivity), the right child is a longer bare
+    chain (big A-sensitivity).  Crossing tradeoffs at every level should
+    convolve the frontiers.
+    """
+    def build(depth: int):
+        """Returns (n, children, pe, mu) for the gadget tree rooted at 0."""
+        rng = random.Random(20270103)
+        n = [1]
+        children = [[]]
+        pe = [0.0]
+        mu = [0.0]
+
+        def leaf_mass_chain(parent, mass):
+            # parent -> x (mass) -> y  : mass vertex has one descendant
+            x = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
+            y = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
+            children[parent].append((x, len(pe) - 1)); pe.append(round(rng.uniform(0.4, 1.0), 4))
+            children[x].append((y, len(pe) - 1)); pe.append(round(rng.uniform(0.4, 1.0), 4))
+            mu[x] = mass
+            return x
+
+        def bare_chain(parent, length):
+            prev = parent
+            for _i in range(length):
+                x = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
+                children[prev].append((x, len(pe) - 1))
+                pe.append(round(rng.uniform(0.4, 1.0), 4))
+                prev = x
+            return prev
+
+        def rec(parent, d):
+            if d == 0:
+                leaf_mass_chain(parent, 0.5)
+                bare_chain(parent, 3)
+                return
+            left = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
+            right = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
+            children[parent].append((left, len(pe) - 1)); pe.append(0.9)
+            children[parent].append((right, len(pe) - 1)); pe.append(0.9)
+            rec(left, d - 1)
+            rec(right, d - 1)
+
+        rec(0, depth)
+        return n[0], children, pe, mu
+
+    out = {}
+    for depth in (1, 2, 3, 4):
+        n, children, pe, mu = build(depth)
+        delta, k = 0.5, min(6, n - 1)
+        fr = pareto_frontier(n, children, pe, mu, k, delta)
+        opt, states, max_lam, per_vertex = mixture_dp_states(n, children, pe, mu, k, delta)
+        out[f"depth_{depth}"] = {"n": n, "k": k, "max_frontier": fr["size"],
+                                 "vertex": fr["vertex"], "budget": fr["budget"],
+                                 "total_pieces": fr["total_pieces"],
+                                 "dp_states": states,
+                                 "max_distinct_lam_one_vertex": max_lam}
+    return out
 
 
 def F_general_single(n: int, edges, pe, X, delta: float) -> float:
@@ -531,6 +947,11 @@ def main():
         "greedy_forest": check_greedy_forest(rng),
         "multiseed": check_multiseed(),
         "mixture_greedy": check_mixture_greedy(),
+        "mixture_dp": check_mixture_dp(rng),
+        "mixture_dp_counterexample": check_mixture_dp_counterexample(),
+        "lambda_spine": check_lambda_spine(),
+        "frontier_growth": check_frontier_growth(rng),
+        "frontier_family": check_frontier_family(),
         "outside": check_outside(rng),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
