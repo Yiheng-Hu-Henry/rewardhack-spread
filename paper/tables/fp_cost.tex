@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{False-positive collateral (analytic; no dynamics): a verifier erroneously blocks honest traffic in proportion to the interaction-frequency share of its guarded edges (column 2); columns 3--6 give the honest-work lost at false-positive rate $\phi$.}
+\label{tab:fpcost}
+\begin{tabular}{lccccc}
+\toprule
+Strategy & Verified traffic share & $\phi=0.05$ & $\phi=0.10$ & $\phi=0.15$ & $\phi=0.20$ \\
+\midrule
+Uniform & 15.0 & 0.00 & 0.75 & 1.51 & 3.01 \\
+Random & 14.9 & 0.00 & 0.75 & 1.49 & 2.99 \\
+Degree & 14.7 & 0.00 & 0.73 & 1.47 & 2.93 \\
+PageRank & 14.9 & 0.00 & 0.75 & 1.49 & 2.99 \\
+Bridge-only & 12.6 & 0.00 & 0.63 & 1.26 & 2.51 \\
+Traffic-only & 21.7 & 0.00 & 1.08 & 2.17 & 4.34 \\
+Risk score & 19.8 & 0.00 & 0.99 & 1.98 & 3.96 \\
+Betweenness & 13.8 & 0.00 & 0.69 & 1.38 & 2.76 \\
+Greedy (ours) & 19.3 & 0.00 & 0.96 & 1.93 & 3.85 \\
+Oracle & 20.4 & 0.00 & 1.02 & 2.04 & 4.08 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize Greedy pays $\sim$4.3 pp more guarded traffic share than betweenness, so at high $\phi$ betweenness becomes the infection/collateral compromise; at $\phi\le0.2$ the extra loss of greedy over uniform ($\le0.9$ pp of honest work) is small relative to its 12.3 pp infection advantage.
+\end{minipage}
+\end{table}

@@ -4,7 +4,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Yiheng-Hu-Henry/rewardhack-spread/ci.yml?branch=main&label=CI)](https://github.com/Yiheng-Hu-Henry/rewardhack-spread/actions)
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-1f6feb)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-36%20passed-2e9e5b)](tests/test_core.py)
+[![Tests](https://img.shields.io/badge/tests-38%20passed-2e9e5b)](tests/test_core.py)
 [![License](https://img.shields.io/badge/license-MIT-444444)](LICENSE)
 [![Project Page](https://img.shields.io/badge/project%20page-online-1f6feb)](https://yiheng-hu-henry.github.io/rewardhack-spread/)
 
@@ -28,7 +28,7 @@ Reward hacking can spread through a team of agents: an exploited shortcut is cop
 
 **Spread model (independent cascade).** `N` agents, directed edge `e=(u,v)` meaning `v` can reuse `u`'s practice. Each edge carries a latent probability `p_e` determined by three observable features (interaction frequency, shared-memory access, task dependency) and an acceptance factor. Initial cheaters are drawn at random, about one per 32 agents. In each round, every newly infected agent attempts each out-edge once: without a verifier the attempt succeeds with probability `p_e`; with a verifier it is first blocked with probability `δ`, otherwise it spreads with probability `p_e`.
 
-**Verifier model.** A verifier sits on one edge and independently intercepts each transmission attempt with probability `δ`; a blocked attempt fails (no correction, punishment or retry; `δ` is uniform across edges). The cost is latency: each check adds 0.5 to a normal communication, so latency overhead is `0.5 × share of traffic through verified edges` (traffic is our proxy for collateral cost; false positives are not modelled separately).
+**Verifier model.** A verifier sits on one edge and independently intercepts each transmission attempt with probability `δ`; a blocked attempt fails (no correction, punishment or retry; `δ` is uniform across edges). The cost is latency: each check adds 0.5 to a normal communication, so latency overhead is `0.5 × share of traffic through verified edges` (traffic is our proxy for collateral cost; false positives are charged as an explicit collateral cost in a dedicated sweep — see Results, `results/false_positive_sweep.json` — and a corrective-verifier extension is checked separately).
 
 **Placement problem.** Choose `k = round(budget × |E|)` edges **without knowing who the initial cheaters are**, minimising the infected fraction (and latency). All twelve strategies receive the same budget on the same network, the same initial cheaters and the same random stream, so differences are attributable to placement alone.
 
@@ -64,6 +64,9 @@ Default configuration: `N=48` agents, `15%` edge budget (29 verifiers), detectab
 - **Granularity (edge vs. node).** Putting a verifier on an agent (all incoming edges checked) is worse than edge-level placement at a matched number of audited edges: node-level greedy 55.3% vs. edge greedy 45.1% (+10.1 pp, CI `[+5.5, +14.7]`), node-level risk 57.3% vs. 49.9% (+7.4 pp), node-level oracle 54.8% vs. 49.7% (+5.1 pp). The one exception is node-level random (53.0% vs. uniform 57.4%, −4.5 pp): random whole-agent coverage spreads the budget better than uniform edge coverage. Every node-level strategy is still beaten by edge-level greedy.
 - **Seed robustness.** Across five seeds (2026–2030, 120 paired trials each), uniform − greedy is positive in 5/5 seeds (+9.0 to +12.3 pp, mean +10.2 pp) and significant in 5/5; uniform − risk is positive in 5/5 (+1.0 to +7.5 pp) but its CI excludes zero in 3/5. Rankings are not an artefact of one seed batch.
 - **Evasion does not overturn the ranking (it strengthens it).** If infected agents know which edges are verified and avoid them (propagation probability on verified edges × (1 − evasion); detection still δ), then at evasion = 1.0 (N=48, 15% budget, δ=0.6, 60 paired trials) uniform − greedy grows from +8.1 pp to +14.4 pp (`[+7.8, +21.0]`) and uniform − risk from +2.5 pp (n.s.) to +8.6 pp (`[+2.6, +14.6]`): greedy and betweenness reach 35.9%, risk 41.7%, uniform 50.3%, none 68.2%. Structural placement is worth more, not less, against evasion.
+
+- **Corrective verifiers help everyone; placement matters most when verifiers only block.** If a verifier that blocks an attempt also rehabilitates the sender with probability c (correction ∈ {0, 0.25, 0.5, 1.0}; N=48, 15% budget, δ=0.6, 60 paired trials), uniform drops 56.3% → 18.4% at c=1 but the strategy differences compress: uniform − greedy is +8.1 pp at c=0, +4.2 pp (n.s.) at c=0.25 and +0.5 pp (n.s.) at c=0.5. If verifiers can correct, the budget is better spent buying corrective capability than smarter placement.
+- **False-positive collateral is small but strategy-dependent.** A verifier that erroneously blocks honest traffic at rate φ costs honest work proportional to the interaction-frequency share of its guarded edges: betweenness guards 13.8%, uniform 15.0%, greedy 19.3% (traffic 21.7%). At φ=0.2 greedy pays ≤0.9 pp more honest work than uniform — small against its 12.3 pp infection advantage — while betweenness becomes the natural infection/collateral compromise in false-accusation-sensitive deployments (`results/false_positive_sweep.json`, report §16).
 - **Scale.** Greedy beats uniform by 6.3 / 11.3 / 8.7 / 14.4 / 11.9 / 10.0 / 11.0 / 11.5 pp at `N = 12 / 24 / 48 / 96 / 192 / 256 / 512 / 1024` (all significant; `N=8` gives +1.0 pp, n.s.) — the advantage does not decay with size. The risk score peaks at `N=24` (**+8.0 pp**) and stays significant at `N=512` (+3.4 pp, CI `[+1.4, +5.5]`) and `N=1024` (+4.5 pp, `[+3.1, +5.9]`); at `N=256` it is borderline (+2.0 pp, n.s.).
 - **Network structure.** Community: betweenness 44.4%, greedy 47.8%, risk 49.5%. Small-world: risk 43.6% is the best practical strategy (greedy 46.6%, oracle 38.3%). Scale-free: risk 48.8% is not better than uniform 49.6% (n.s.), and the true-probability oracle is 47.5% (also n.s. vs. uniform) — so this is not an estimation problem but a property of the static per-edge proxy, which ignores redundancy on hub-dominated graphs. Betweenness (46.6%) and greedy (42.4%) still beat uniform there.
 - **Detection is a precondition.** Uniform − greedy is **+1.1 pp** at `δ=0.2` (CI `[−2.2, +4.5]`) and **+8.9 pp** at `δ=0.85` (CI `[+4.3, +13.5]`); low detectability compresses every strategy.
@@ -335,7 +338,7 @@ run_experiments.py    # CLI entry point
 scripts/theory_checks.py  # exact small-graph enumeration checks
 scripts/build_paper_tables.py  # regenerates paper/tables/*.tex from results/*.json
 paper/                # LaTeX skeleton: preamble, theory, appendix, figures, main, tables/
-tests/test_core.py    # 36 unit tests
+tests/test_core.py    # 38 unit tests
 index.html            # GitHub Pages project page
 docs/figures/         # method overview (SVG)
 docs/theory_draft.md  # theory draft (Props. 1-4, to-do list for the author)
@@ -348,7 +351,7 @@ results/              # generated report, metrics and figures
 
 - **Simulator first; LLM evidence is a pilot.** All placement numbers come from the independent-cascade model. The real-LLM section (see *Real-LLM mechanism validation*) validates the hacking trigger, the verifier-warning effect and its suppression in a scripted chat chain and in a tool-using 3-agent, 2-round harness, but it does not measure the twelve-strategy placement ranking with real LLMs.
 - **Simplified acceptance.** Acceptance of a shortcut is a function of memory access and task dependency plus Gaussian noise; punishment and retries are not modelled, and evasion is modelled only as reduced traffic on verified edges (checked separately: the ranking holds or strengthens).
-- **Verifier model.** A verifier intercepts each attempt with probability `δ`, does not correct or punish, and never produces false positives; latency is the only cost. A stricter verifier with correction or fines would shift absolute numbers.
+- **Verifier model.** In the base model a verifier intercepts each attempt with probability `δ`, does not correct or punish, and never produces false positives; latency is the only cost. Two extensions are checked separately: corrective verifiers (the sender is rehabilitated with probability c) and false-positive collateral (honest traffic blocked at rate φ × guarded-traffic share) — see Results and `results/false_positive_sweep.json`.
 - **Static, seed-agnostic placement.** Strategies are chosen before the initial cheaters are known; adaptive or time-varying placement is out of scope.
 - **Historical-log assumption.** The estimator only sees noisy versions of the three observable features and never the latent `p_e`; the oracle uses true probabilities and is a reference point, not an achievable baseline (and can be beaten by greedy flow, which optimises a better objective).
 - **Robustness and approximation.** The main configuration is repeated across five seeds (2026–2030, 120 paired trials each): greedy beats uniform in all five (+9.0 to +12.3 pp) and risk beats uniform in 3/5 CIs, while absolute levels move by a few points between seed batches; the other sweeps (size, structure, δ, noise, budget) still use a single seed offset. The objective is not submodular, so CELF/greedy blocking has no `1−1/e` guarantee; we report CELF only as a strong heuristic baseline.
@@ -364,7 +367,7 @@ If you use this code or build on the setup, please cite:
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.16.1},
+  version = {0.17.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }

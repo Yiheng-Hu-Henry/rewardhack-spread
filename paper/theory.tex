@@ -123,7 +123,10 @@ Every edge of $T=T_0\cup T_1\cup T_2$ has both endpoints in $S$: edges in $T_0$ 
 $A$, edges in $T_1$ between $A$ and $B$, and edges in $T_2$ inside $B$. Thus $e(S)\ge|T|$.
 Since $|\Inf(X)|=1+|R|+|E_H|-|T|=1+(|V_H|-a)+|E_H|-|T|$ while
 $|\Inf(X_S)|=1+(|V_H|-k)+|E_H|-e(S)$, we obtain $|\Inf(X_S)|\le|\Inf(X)|$.
-\hn{verify this counting argument yourself before submission.}
+The counting argument is additionally machine-checked: on the reduction instances of
+Table~\ref{tab:theorychecks}, every admissible $X$ admits an $S$ with
+$|\Inf(X_S)|\le|\Inf(X)|$ ($3467/3467$; no counterexample).
+\hn{author pass of this counting argument before submission.}
 \end{proof}
 
 By Lemma~\ref{lem:domination} an optimum can be taken to be of the form $X_S$. Together
@@ -238,11 +241,25 @@ The $(1-1/e)$ guarantee that Nemhauser, Wolsey and Fisher (1978) establish for g
 maximisation of monotone submodular functions --- and on which the lazy CELF evaluation of
 Leskovec et al.\ (2007) rests --- does not transfer to placing verifiers on $F$
 as in~\eqref{eq:bevp}.
-\hn{reconcile with Budak, Agrawal and El Abbadi (2011) and Nguyen, Yan, Thai and Eidenbenz
-(2012): their influence-blocking objective and blocking operation may differ from
-$q_e=p_e(1-\delta\mathbf 1[e\in X])$; check what exactly they prove before citing them as
-submodular.}
 \end{corollary}
+
+\begin{remark}[Relation to submodularity results in the containment literature]
+\label{rem:budak}
+The submodularity proved in the containment literature concerns different set functions.
+Budak, Agrawal and El Abbadi \citep{budak2011limiting} select the \emph{seed set of the
+limiting campaign} in a competing-cascade model and prove the resulting objective submodular
+for several variants, obtaining greedy guarantees; Nguyen, Yan, Thai and Eidenbenz
+\citep{nguyen2012containment} protect \emph{nodes}
+(the $\beta_T^I$-Node Protector family, with inapproximability results), and Tong, Wu and
+Du \citep{tong2018misinformation} show that under multiple cascades even monotonicity of the
+seed-selection objective can fail. None of these covers our blocking operation --- an edge hosting a
+verifier intercepts each transmission attempt independently with probability $\delta$
+(equation~\eqref{eq:q}), with one verifier per edge and a latency cost --- so their
+submodularity statements do not apply to $F$ in~\eqref{eq:F}, and Proposition~\ref{prop:submod}
+shows that $F$ indeed violates it. We therefore make no approximation claim and, conversely,
+do not contradict the guarantees of Budak et al.: their claim is about campaign-seed
+selection, ours about budgeted edge interdiction.
+\end{remark}
 
 \begin{remark}[Computational checks and reading]
 All four propositions are mirrored by exact enumeration on small graphs

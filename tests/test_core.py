@@ -123,6 +123,24 @@ class TestSimulation(unittest.TestCase):
         self.assertEqual(int(no_ev.infected.sum()), 3)
         self.assertEqual(int(full_ev.infected.sum()), 1)
 
+    def test_correction_rehabilitates_sender(self):
+        net = self._tiny()
+        v = np.array([True, True])
+        plain = simulate_spread(net, 0, v, 1.0, np.random.default_rng(0))
+        corr = simulate_spread(net, 0, v, 1.0, np.random.default_rng(0), correction=1.0)
+        # δ=1 时第一次尝试必被拦下；c=1 时发送者被纠正（含种子），感染归零
+        self.assertEqual(int(plain.infected.sum()), 1)
+        self.assertEqual(int(corr.infected.sum()), 0)
+        self.assertEqual(corr.corrected, 1)
+        self.assertLessEqual(int(corr.infected.sum()), int(plain.infected.sum()))
+
+    def test_correction_never_increases_spread(self):
+        net = build_network(48, np.random.default_rng(13))
+        v = np.random.default_rng(3).random(net.m) < 0.15
+        base = simulate_spread(net, 0, v, 0.6, np.random.default_rng(0))
+        corr = simulate_spread(net, 0, v, 0.6, np.random.default_rng(0), correction=0.5)
+        self.assertLessEqual(int(corr.infected.sum()), int(base.infected.sum()))
+
     def test_multiple_seeds(self):
         net = build_network(48, np.random.default_rng(8))
         res = simulate_spread(net, [0, 1, 2], None, 0.0, np.random.default_rng(0))

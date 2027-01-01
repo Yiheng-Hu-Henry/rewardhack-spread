@@ -240,6 +240,57 @@ def main() -> None:
                             "formula_n_minus_k_minus_induced": formula, "match": ok})
     out["checks"]["densest_k_subgraph_reduction"] = {"tested": dks_tested, "match": dks_ok, "details": details[:6]}
 
+    # ---------------------------------------------------------------- 3b) Domination lemma check
+    # Lemma (theory.tex): for every X, |X|=k, there is S, |S|=k, with |Inf(X_S)| <= |Inf(X)|.
+    # Brute force on the same reduction instances: enumerate all X and all S.
+    dom_tested = 0
+    dom_ok = 0
+    worst_slack = None
+    for trial in range(12):
+        pv = int(rng.integers(4, 6))
+        pairs = list(itertools.combinations(range(pv), 2))
+        q = int(rng.integers(2, min(5, len(pairs)) + 1))
+        sel = rng.choice(len(pairs), size=q, replace=False)
+        G_edges = [pairs[i] for i in sel]
+        n = 1 + pv + q
+        edges = [(0, 1 + i) for i in range(pv)]
+        j = 0
+        for (a, b) in G_edges:
+            elem = 1 + pv + j
+            edges.append((1 + a, elem))
+            edges.append((1 + b, elem))
+            j += 1
+        m = len(edges)
+        set_edge_idx = list(range(pv))
+        r = reach_counts(n, edges, seed_mode="fixed", fixed_seed=0)
+        full = (1 << m) - 1
+        for k in (2, 3):
+            if k > pv:
+                continue
+            for X in itertools.combinations(range(m), k):
+                mask = 0
+                for e in X:
+                    mask |= 1 << e
+                inf_X = float(r[full ^ mask])
+                best_S = float("inf")
+                for S in itertools.combinations(set_edge_idx, k):
+                    s_mask = 0
+                    for e in S:
+                        s_mask |= 1 << e
+                    best_S = min(best_S, float(r[full ^ s_mask]))
+                slack = best_S - inf_X
+                if worst_slack is None or slack < worst_slack[0]:
+                    worst_slack = (slack, G_edges, k, X, best_S, inf_X)
+                if best_S <= inf_X + 1e-9:
+                    dom_ok += 1
+                dom_tested += 1
+    out["checks"]["domination_lemma"] = {
+        "tested": dom_tested,
+        "holds": dom_ok,
+        "violations": dom_tested - dom_ok,
+        "worst_slack": worst_slack,
+    }
+
     # ---------------------------------------------------------------- 4) triangle statistics on repo networks
     from rhspread.network import build_network
     from rhspread.placement import bridge_score

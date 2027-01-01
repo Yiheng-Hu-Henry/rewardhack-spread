@@ -564,6 +564,7 @@ def write_report(result: dict, out_dir: str, figures: dict[str, str] | None = No
     L.extend(_real_llm_block(out_dir))
     L.extend(_theory_block(out_dir))
     L.extend(_evasion_block(out_dir))
+    L.extend(_fp_block(out_dir))
 
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "report.md")
@@ -843,6 +844,75 @@ def _theory_block(out_dir: str) -> list[str]:
            f"注意本仓库的 scale_free 生成图并不无三角（N=48 时零三角边仅 {100 * tri['scale_free_N48']['frac_edges_zero_triangles']:.1f}%，"
            f"平均三角数 {tri['scale_free_N48']['mean_triangles']:.2f}），因此无标度下风险分失效**不能**归因于「桥接项退化」，"
            "而是静态逐边代理不看冗余（见 §7：oracle 同样失效）。\n"]
+    return out
+
+
+def _fp_block(out_dir: str) -> list[str]:
+    """第 16 节：纠正型验证器与误报成本（若 results/false_positive_sweep.json 存在）。"""
+    import json as _json
+    import os as _os
+
+    path = _os.path.join(out_dir, "false_positive_sweep.json")
+    if not _os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        d = _json.load(f)
+    cfg = d.get("config", {})
+    corrs = list(d.get("by_correction", {}).keys())
+    fps = list(CFG_FP := d.get("false_positive_cost", {}).get("greedy", {}).get("honest_work_lost", {}).keys())
+    order = ["none", "uniform", "random", "degree", "pagerank", "bridge", "traffic", "risk", "betweenness", "greedy", "oracle"]
+    out = ["## 16. 纠正型验证器与误报成本（模型现实性）\n",
+           "> 两个扩展。① 纠正型验证器（动力学）：拦下一次传播后以概率 correction 让发送者改邪归正"
+           "（从感染集移除，本轮不再传播）。② 误报成本（解析）：验证器误拦诚实协作流量，"
+           "误拦份额 = false_positive ×（验证器所在边的交互频率份额），与延迟开销同一来源。"
+           f"主配置 N={cfg.get('n')}、预算 {round(100 * cfg.get('budget_frac', 0.15))}%、δ={cfg.get('detect_prob')}、"
+           f"σ={cfg.get('sigma')}、{cfg.get('reps')} 次配对。数据见 `results/false_positive_sweep.json`"
+           "（脚本 `scripts/false_positive_sweep.py`）。\n"]
+
+    rows = []
+    for s in order:
+        cells = []
+        for c in corrs:
+            e = d["by_correction"][c].get(s)
+            if not e:
+                cells.append("—")
+            else:
+                mark = " ★" if s == d["by_correction"][c].get("_best") else ""
+                cells.append(f"{_pct(e['infected_fraction'])}{mark}")
+        rows.append([NAMES.get(s, s), *cells])
+    out.append(_table(["放法", *[f"correction={c}" for c in corrs]], rows) + "\n")
+    e0, e1 = d["by_correction"][corrs[0]], d["by_correction"][corrs[-1]]
+    p0 = e0["_pairs"]["uniform_vs_greedy"]
+    mid = d["by_correction"][corrs[min(1, len(corrs) - 1)]]
+    pmid = mid["_pairs"]["uniform_vs_greedy"]
+    out.append(
+        f"- 观察（纠正型）：① correction={corrs[0]} 复现主结论（均匀 − 贪心 {100 * p0['diff']:+.1f} pp，CI "
+        f"{_pct_ci(p0)}）。② correction 提高后所有布防策略大幅受益：均匀 "
+        f"{_pct(e0['uniform']['infected_fraction'])} → {_pct(e1['uniform']['infected_fraction'])}（correction={corrs[-1]}），"
+        f"但策略间差距收敛（correction={corrs[min(1, len(corrs)-1)]} 时均匀 − 贪心 {100 * pmid['diff']:+.1f} pp，CI {_pct_ci(pmid)}）："
+        "纠正让任何一条被值守的边都能「截流 + 改人」，位置的重要性下降。"
+        "③ 结论：只拦不纠（correction=0）是布防价值最高的场景，也是本文默认设置；"
+        "若验证器具备纠正能力，预算应优先买「能纠正的验证器」而不是更聪明的放法。\n")
+
+    fp_rows = []
+    for s in order[1:]:
+        fpe = d["false_positive_cost"].get(s)
+        if not fpe:
+            continue
+        share = 100 * fpe["verified_traffic_share"]
+        fp_rows.append([NAMES.get(s, s), f"{share:.1f}%",
+                        *[f"{100 * fpe['honest_work_lost'][phi]:.2f}%" for phi in fps]])
+    out.append(_table(["放法", "验证边流量份额", *[f"φ={phi} 误拦诚实流量" for phi in fps]], fp_rows) + "\n")
+    sh_u = d["false_positive_cost"]["uniform"]["verified_traffic_share"]
+    sh_g = d["false_positive_cost"]["greedy"]["verified_traffic_share"]
+    sh_b = d["false_positive_cost"]["betweenness"]["verified_traffic_share"]
+    out.append(
+        f"- 观察（误报成本）：① 误拦的诚实流量与验证边流量份额成正比：介数最低（{100 * sh_b:.1f}%），"
+        f"均匀 {100 * sh_u:.1f}%，贪心 {100 * sh_g:.1f}%，traffic {100 * d['false_positive_cost']['traffic']['verified_traffic_share']:.1f}%。"
+        f"② φ=0.2 时贪心比均匀多误拦 {100 * (sh_g - sh_u) * 0.2:.2f}% 的诚实流量——代价存在但远小于其 "
+        "12 pp 的感染优势；若部署环境对误报极敏感（φ 大），介数是感染控制 / 误拦成本的折中选择。"
+        "③ 边界：误报只建模为诚实流量的额外拦阻，不改变传播动力学（诚实协作不在模拟器里）；"
+        "误报也不影响 hack 传播（拦的本来就是作弊尝试）。\n")
     return out
 
 

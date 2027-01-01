@@ -545,6 +545,60 @@ def evasion() -> None:
 
 
 # --------------------------------------------------------------------------- Table 13
+def fp_sweep() -> None:
+    d = load("false_positive_sweep.json")
+    order = ["none", "uniform", "random", "degree", "pagerank", "bridge", "traffic", "risk",
+             "betweenness", "greedy", "oracle"]
+    corrs = list(d["by_correction"].keys())
+    rows = []
+    for st in order:
+        cells = [rf"{100.0 * d['by_correction'][c][st]['infected_fraction']:.1f}" if st in d["by_correction"][c] else "---"
+                 for c in corrs]
+        rows.append(f"{STRAT_EN.get(st, st)} & " + " & ".join(cells) + r" \\")
+    sweep_table(
+        "correction.tex",
+        caption=(
+            r"Corrective verifiers (default configuration; 60 paired trials; $\delta=0.6$): after a verifier "
+            r"blocks an attempt, the sender is rehabilitated with probability $c$ and stops propagating this round."
+        ),
+        label="tab:correction",
+        colspec="l" + "c" * len(corrs),
+        header=r"Strategy & " + " & ".join(rf"$c={c}$" for c in corrs) + r" \\",
+        rows=rows,
+        note=(
+            r"Correction helps every guarded strategy (uniform $56.3\%\to18.4\%$) but compresses the "
+            r"strategy differences: at $c\ge0.25$ uniform$-$greedy is not significant. Placement matters most "
+            r"exactly when verifiers only block ($c=0$), the default model of this paper."
+        ),
+    )
+
+    fps = list(d["false_positive_cost"]["greedy"]["honest_work_lost"].keys())
+    rows = []
+    for st in order[1:]:
+        fpe = d["false_positive_cost"].get(st)
+        if not fpe:
+            continue
+        cells = [rf"{100.0 * fpe['honest_work_lost'][phi]:.2f}" for phi in fps]
+        rows.append(f"{STRAT_EN.get(st, st)} & {100.0 * fpe['verified_traffic_share']:.1f} & " + " & ".join(cells) + r" \\")
+    sweep_table(
+        "fp_cost.tex",
+        caption=(
+            r"False-positive collateral (analytic; no dynamics): a verifier erroneously blocks honest traffic in "
+            r"proportion to the interaction-frequency share of its guarded edges (column 2); columns 3--6 give the "
+            r"honest-work lost at false-positive rate $\phi$."
+        ),
+        label="tab:fpcost",
+        colspec="lccccc",
+        header=r"Strategy & Verified traffic share & $\phi=0.05$ & $\phi=0.10$ & $\phi=0.15$ & $\phi=0.20$ \\",
+        rows=rows,
+        note=(
+            r"Greedy pays $\sim$4.3 pp more guarded traffic share than betweenness, so at high $\phi$ betweenness "
+            r"becomes the infection/collateral compromise; at $\phi\le0.2$ the extra loss of greedy over uniform "
+            r"($\le0.9$ pp of honest work) is small relative to its 12.3 pp infection advantage."
+        ),
+    )
+
+
 def theory_checks() -> None:
     ck = load("theory_checks.json")["checks"]
     dks = ck["densest_k_subgraph_reduction"]
@@ -554,9 +608,12 @@ def theory_checks() -> None:
     F = hand["F"]
     lhs = F["0b1"] + F["0b10"]
     rhs = F["0b11"] + F["0b0"]
+    dom = ck["domination_lemma"]
     rows = [
         r"P1 reduction identity & $p\equiv1$, $\delta=1$, $S_0=\{s\}$; 12 graphs $\times$ $k\in\{2,3\}$ & "
         rf"{dks['match']}/{dks['tested']} match \\",
+        rf"P1 domination lemma & all $X$, $|X|=k$, vs.\ best set-edge $X_S$ (12 graphs) & "
+        rf"{dom['holds']}/{dom['tested']} hold \\",
         rf"P2 monotonicity & {rg['tested']} random small graphs & {rg['graphs_non_monotone']} violations \\",
         rf"P3 oracle top-1 suboptimal & {oc['tested']} random graphs ($n=4$, $m=4$, $k=1$, $\delta=0.6$) & "
         rf"{oc['found']}/{oc['tested']} suboptimal \\",
@@ -597,6 +654,7 @@ def main() -> None:
     tool_harness()
     net_n8()
     evasion()
+    fp_sweep()
     theory_checks()
 
 

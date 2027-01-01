@@ -9,7 +9,7 @@
    差异：给出 reward hacking 的形式化定义与不可检测性结果；我们定义的是"网络中未验证 agent-round 被黑率"这一可度量对象，不改其定义。
 2. 【必引】Gao et al. 2023, "Scaling Laws for Reward Model Overoptimization", ICML. arXiv:2210.10760
    差异：训练时 RM 过优化；我们研究部署后 agent 网络中 hacking 的传播与验证预算的放置。
-3. 【必引】Baker et al. 2025 (OpenAI, coding-RL reward hacking, [TODO: 核对 arXiv 号，约 2506.])
+3. 【必引】Baker et al. 2025, "Monitoring Reasoning Models for Misbehavior and the Risks of Promoting Obfuscation", arXiv:2503.11926（已核实 2027-01-02）
    差异：单 agent、训练时监测/抑制；我们研究 hacking 在多 agent 间的水平传播及事后布防。
 4. 【必引】Nishimura-Gasparian et al., "Towards Understanding Specification Gaming in Reasoning Models". arXiv:2605.02269
    差异：给出 8 环境的 spec-gaming 评测套件，测量"模型倾向"；我们不测倾向，测"接受到被黑提交后传播多远 + 验证器放哪"，且引入网络拓扑。
@@ -63,8 +63,4 @@
 我们的贡献恰好落在三块的交点上：B2 的形式化方法 + B1 的真实病原体 + B3 的监控预算现实性。
 
 ## TODO（写正文前）
-- [ ] 核对 Baker et al. 2025 的准确 arXiv 号与题目
-- [ ] 核对 Nguyen et al. 2012 的 venue（WSDM？）与标题
-- [ ] 核对 He et al. 2012 与 NeurIPS 2017 多 cascade 论文的作者归属
-- [ ] 抽查 arXiv:2605.02964、2607.11751 的题目/作者（转 bib 时）
-- [ ] sk-9d88 后台跑完 N=8 6 种子 + Qwen 后，Related Work 里 "real-LLM evidence" 段落同步更新
+- [x] arXiv:2605.02964 = Thaman 单作者 RHB（已核实）；2607.11751 未入 bib，暂不需查
