@@ -1,0 +1,170 @@
+% theory_trees.tex --- DRAFT section (2027-01-02): positive results on trees / hierarchies.
+%
+% Standalone compile: theory_trees_standalone.tex (cross-references show ?? there;
+% they resolve once this file is \input by main.tex after theory.tex).
+% Machine checks: scripts/theory_trees.py -> results/theory_trees.json.
+%
+% Status: draft for the 2027-01-19 meeting.
+%   * Proposition T1 (tree submodularity + (1-1/e) guarantee)  --- PROVED below.
+%   * Proposition T2 (exact O(n k^2) tree DP, single seed)      --- PROVED below.
+%   * Conjecture T3 (greedy is exactly optimal on out-trees)    --- OPEN; evidence 200/200.
+%   * All three are machine-checked on random instances (numbers in the text).
+
+% Local theorem environment (no-op if the preamble already defines it).
+\makeatletter
+\@ifundefined{conjecture}{\theoremstyle{plain}\newtheorem{conjecture}{Conjecture}}{}
+\makeatother
+
+\section{Hierarchies: where the classical guarantee returns}
+\label{sec:trees}
+
+Proposition~\ref{prop:submod} and Corollary~\ref{cor:celf} show that on general
+interaction graphs the objective loses submodularity, so the classical greedy guarantee
+does not apply, and Proposition~\ref{prop:np-hard} shows the placement problem is
+NP-hard. This section asks where the classical picture survives. The answer is: on a
+\emph{hierarchy}, i.e.\ when the interaction network has no re-converging routes
+(its underlying undirected graph is a tree). There (i) the gain function
+$H(X):=F(\emptyset)-F(X)$ is monotone and submodular whenever the seed is a singleton
+drawn from any distribution, so greedy placement carries the exact
+Nemhauser--Wolsey--Fisher guarantee; (ii) with one seed at the root, a tree DP finds
+the exact optimum in $O(nk^2)$ time; (iii) one layer above trees---a depth-2 DAG---the
+problem is already NP-hard (Proposition~\ref{prop:np-hard}), and random non-tree
+digraphs already violate submodularity. The boundary is therefore sharp: trees are
+the exact domain of the classical guarantee, and the heuristics of
+Section~\ref{sec:results} live strictly outside it.
+
+\paragraph{Tree setting.}
+Call $G$ a \emph{directed tree} if replacing every arc by an undirected edge yields a
+tree. Call $\mu$ a \emph{singleton mixture} if it is a probability distribution over
+single vertices: $\mu(\{s\})=\mu_s$, $\sum_s \mu_s=1$ (this includes a single seed at
+the root, and the uniform single seed used in the simulator).
+
+\begin{proposition}[Submodularity and greedy guarantee on directed trees]
+\label{prop:tree-submod}
+Let $G$ be a directed tree and let $\mu$ be a singleton mixture. Then
+$H(X):=F(\emptyset)-F(X)$ is monotone and submodular on $2^E$. Consequently the greedy
+rule that repeatedly adds the edge with largest marginal decrease of $F$ returns a set
+$X_{\mathrm g}$ with $|X_{\mathrm g}|=k$ such that
+\begin{equation}
+  H(X_{\mathrm g}) \;\ge\; \bigl(1-\tfrac1e\bigr)\max_{|X|\le k} H(X),
+  \qquad\text{equivalently}\qquad
+  F(X_{\mathrm g}) \;\le\; \tfrac1e F(\emptyset) + \bigl(1-\tfrac1e\bigr)\,\mathrm{OPT}_k .
+  \label{eq:tree-guarantee}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Fix a seed $s$. Because the underlying undirected graph is a tree, every pair
+$s,v$ has a unique undirected path $P_{s,v}$. Let $R_s$ be the set of vertices $v$
+such that $P_{s,v}$ is consistently directed from $s$ to $v$. In the independent
+cascade from $s$, a vertex $v$ is infected iff $v\in R_s$ and every arc of $P_{s,v}$
+is live; hence, with $w_{s,v}:=\prod_{e\in P_{s,v}} p_e$ and $z:=1-\delta$,
+\begin{equation}
+  \Pr[v\text{ infected}\mid s]
+  = \mathbf 1[v\in R_s]\prod_{e\in P_{s,v}} p_e\, z^{\mathbf 1[e\in X]}
+  = \mathbf 1[v\in R_s]\, w_{s,v}\, z^{|X\cap P_{s,v}|}.
+\end{equation}
+Averaging over the singleton mixture,
+\begin{equation}
+  F(X)=\sum_{s}\mu_s\sum_{v\in R_s} w_{s,v}\, z^{|X\cap P_{s,v}|},
+  \qquad
+  H(X)=\sum_{s}\mu_s\sum_{v\in R_s} w_{s,v}\, h_{P_{s,v}}(X),
+  \quad h_P(X):=1-z^{|X\cap P|}.
+  \label{eq:tree-decomp}
+\end{equation}
+We claim each $h_P$ is monotone and submodular. Monotonicity is clear since $z\in(0,1)$.
+For $A,B\subseteq E$ put $a=|A\cap P|$, $b=|B\cap P|$, $i=|A\cap B\cap P|$; then
+$|(A\cup B)\cap P|=a+b-i$ and
+\begin{align*}
+  h_P(A)+h_P(B)-h_P(A\cup B)-h_P(A\cap B)
+  &= z^{i}+z^{a+b-i}-z^{a}-z^{b}.
+\end{align*}
+Assume without loss of generality $a\le b$. Then $i\le a\le(a+b)/2$, and the
+function $t\mapsto z^{t}+z^{a+b-t}$ is convex and non-increasing on
+$[0,(a+b)/2]$, so
+$z^{i}+z^{a+b-i}\ge z^{a}+z^{a+b-a}=z^{a}+z^{b}$, which proves submodularity.
+By~\eqref{eq:tree-decomp}, $H$ is a non-negative linear combination of submodular
+monotone functions and is therefore monotone submodular. The greedy guarantee for
+monotone submodular maximisation under a cardinality constraint is the theorem of
+Nemhauser, Wolsey and Fisher (1978); the equivalent statement for $F=F(\emptyset)-H$
+follows by substituting $H\ge(1-1/e)(F(\emptyset)-\mathrm{OPT}_k)$.
+\end{proof}
+
+\begin{proposition}[Exact DP on an out-tree]
+\label{prop:tree-dp}
+Let $G$ be an out-arborescence rooted at $r$ and let $\mu$ be the point mass at $r$.
+Let $T_v$ be the subtree of $v$ (itself included) and $E_v$ the set of arcs inside
+$T_v$. For $b\in\{0,\dots,k\}$ let $h_v(b)$ be the minimum, over $Y\subseteq E_v$
+with $|Y|=b$, of the expected number of infected vertices in $T_v$ conditional on
+$v$ being infected. Then $h_v$ satisfies
+\begin{equation}
+  h_v(b)=\min_{\substack{\sum_c (t_c+d_c)\le b\\ t_c\ge 0,\ d_c\in\{0,1\}}}
+  \Bigl[\,1+\sum_{c\,\text{child of }v} q_{vc}\,(1-\delta d_c)\,h_c(t_c)\Bigr],
+  \qquad
+  h_v(b)=1\ \ (v \text{ a leaf}),\ b\ge 0,
+  \label{eq:tree-dp}
+\end{equation}
+with $q_{vc}=p_{vc}$ and $d_c$ the indicator that arc $(v,c)$ receives the verifier.
+In particular $\mathrm{OPT}_k=h_r(k)$, an optimal verifier set is recovered by
+backtracking the minimising choices, and the placement is computed in $O(nk^2)$ time
+and $O(nk)$ memory.
+\end{proposition}
+
+\begin{proof}
+Condition on $v$ being infected. The subtrees $T_c$ of different children $c$ are
+connected to the rest of the graph only through the arcs $(v,c)$, so the infection
+events below different children are conditionally independent given which arcs
+$(v,c)$ are blocked. Vertex $c$ is infected with probability $q_{vc}(1-\delta d_c)$, and
+$h_c(t_c)$ is the minimum expected count below $c$ given that $c$ is infected, so
+linearity of expectation gives~\eqref{eq:tree-dp}. Induct on the height of $T_v$;
+each node merges child tables by a knapsack convolution over $b$, and the total work
+is $O(nk^2)$.
+\end{proof}
+
+\begin{conjecture}[Greedy is exactly optimal on out-trees]
+\label{conj:tree-greedy}
+For an out-arborescence with the seed at its root, the greedy rule of
+Proposition~\ref{prop:tree-submod} returns an optimal set for every $k$:
+$H(X_{\mathrm g})=\max_{|X|\le k}H(X)$.
+\end{conjecture}
+
+\paragraph{Numerical evidence.}
+We check all three statements by exhaustive enumeration (the check script
+\texttt{theory\_trees.py} writes \texttt{results/theory\_trees.json}; the numbers below
+are its output).
+On $120$ random directed trees ($n\in\{4,\dots,7\}$, random edge orientation, random
+$p_e$, $\delta\in\{0.3,0.6,1\}$, uniform single seed) we test $90\,040$ subset pairs:
+$0$ submodularity violations and $0$ monotonicity violations of $H$
+(Proposition~\ref{prop:tree-submod}). On $737$ out-tree instances with $k\in\{0,\dots,4\}$
+the DP of Proposition~\ref{prop:tree-dp} matches brute-force enumeration in every case.
+Greedy equals the DP optimum on $200/200$ random out-tree instances
+(worst ratio $F_{\mathrm g}/F^{\star}=1.0$), consistent with
+Conjecture~\ref{conj:tree-greedy}. Outside trees, $36$ of $60$ random digraphs
+($n\in\{4,5\}$, $m\in\{4,6\}$, uniform single seed) already contain violating pairs
+($9\,453$ violations in $48\,848$ pairs), and the depth-2 reduction of
+Proposition~\ref{prop:np-hard} is NP-hard, so the guarantee genuinely stops at the tree
+boundary.
+
+\begin{remark}[What the tree results change, and what they do not]
+\label{rem:tree-reading}
+For hierarchical deployments---an orchestrator with sub-agents, a manager--worker tree,
+a broadcast pipeline with no merging routes---placement is no longer a heuristic
+lottery: Proposition~\ref{prop:tree-dp} gives an exact optimal budget allocation in
+$O(nk^2)$, and Proposition~\ref{prop:tree-submod} certifies the incremental greedy at
+$(1-1/e)$ (and Conjecture~\ref{conj:tree-greedy} suggests exactness). The results do
+not apply to the general multi-agent networks of Section~\ref{sec:results} (cycles,
+re-converging routes); there, Proposition~\ref{prop:submod} explains why the
+heuristics can only be compared empirically.
+\end{remark}
+
+\begin{remark}[Open items]
+\label{rem:tree-open}
+(i) Conjecture~\ref{conj:tree-greedy}: we do not have a proof; the missing step is an
+exchange lemma for nested subtrees (some optimum contains the maximum-weight subtree
+edge).
+(ii) Preliminary checks with several simultaneous seeds on a tree show no
+violation ($9\,228$ pairs); the proof above assumes singleton mixtures because with
+several seeds the dependence between overlapping paths no longer factors as a single
+path product. (iii) Whether the tree DP extends to bounded treewidth (and at what
+exponential cost in the width) is open.
+\end{remark}

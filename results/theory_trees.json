@@ -1,0 +1,24 @@
+{
+ "generated": "2027-01-02",
+ "submod": {
+  "pairs_tested": 90040,
+  "submod_violations": 0,
+  "monotonicity_violations": 0
+ },
+ "dp": {
+  "instances": 737,
+  "dp_vs_bruteforce_mismatches": 0
+ },
+ "greedy": {
+  "instances": 200,
+  "greedy_equals_dp": 200,
+  "worst_greedy_over_opt": 1.0,
+  "mean_gap_when_suboptimal": 0.0
+ },
+ "outside": {
+  "graphs": 60,
+  "graphs_with_violation": 36,
+  "pairs_tested": 48848,
+  "submod_violations": 9453
+ }
+}
