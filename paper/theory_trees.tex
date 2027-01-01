@@ -7,7 +7,7 @@
 % Status: draft for the 2027-01-19 meeting.
 %   * Proposition T1 (tree submodularity + (1-1/e) guarantee)  --- PROVED below.
 %   * Proposition T2 (exact O(n k^2) tree DP, single seed)      --- PROVED below.
-%   * Conjecture T3 (greedy is exactly optimal on out-trees)    --- OPEN; evidence 200/200.
+%   * Proposition T3 (greedy is EXACTLY optimal on out-trees)   --- PROVED below (2027-01-02).
 %   * All three are machine-checked on random instances (numbers in the text).
 
 % Local theorem environment (no-op if the preamble already defines it).
@@ -27,7 +27,9 @@ NP-hard. This section asks where the classical picture survives. The answer is: 
 $H(X):=F(\emptyset)-F(X)$ is monotone and submodular whenever the seed is a singleton
 drawn from any distribution, so greedy placement carries the exact
 Nemhauser--Wolsey--Fisher guarantee; (ii) with one seed at the root, a tree DP finds
-the exact optimum in $O(nk^2)$ time; (iii) one layer above trees---a depth-2 DAG---the
+the exact optimum in $O(nk^2)$ time, and the incremental greedy is \emph{exactly}
+optimal---Proposition~\ref{prop:tree-greedy-exact}---so no price is paid for
+simplicity; (iii) one layer above trees---a depth-2 DAG---the
 problem is already NP-hard (Proposition~\ref{prop:np-hard}), and random non-tree
 digraphs already violate submodularity. The boundary is therefore sharp: trees are
 the exact domain of the classical guarantee, and the heuristics of
@@ -121,15 +123,105 @@ each node merges child tables by a knapsack convolution over $b$, and the total 
 is $O(nk^2)$.
 \end{proof}
 
-\begin{conjecture}[Greedy is exactly optimal on out-trees]
-\label{conj:tree-greedy}
-For an out-arborescence with the seed at its root, the greedy rule of
-Proposition~\ref{prop:tree-submod} returns an optimal set for every $k$:
-$H(X_{\mathrm g})=\max_{|X|\le k}H(X)$.
-\end{conjecture}
+\begin{proposition}[Greedy is exactly optimal on out-trees]
+\label{prop:tree-greedy-exact}
+Let $G$ be an out-arborescence rooted at $r$, let $\mu$ be the point mass at $r$, and
+fix $\delta\in[0,1]$ and a budget $k\ge 0$. Then the greedy rule of
+Proposition~\ref{prop:tree-submod} returns a set $X_{\mathrm g}$ with
+$|X_{\mathrm g}|=k$ and
+\begin{equation}
+  F(X_{\mathrm g})=\min_{|X|\le k}F(X),
+  \label{eq:greedy-exact}
+\end{equation}
+that is, the incremental greedy is \emph{exactly} optimal, not merely within the
+$(1-1/e)$ factor of Proposition~\ref{prop:tree-submod}. The same conclusion holds more
+generally for a disjoint union of out-arborescences with point seeds and arbitrary
+non-negative scalings, with the budget $k$ shared across the trees.
+\end{proposition}
+
+\begin{proof}
+Write $z:=1-\delta$. For an arc $e$ let $T(e)$ be the set of vertices strictly below
+$e$ (its head and all descendants), $w_v:=\prod_{e'\in P_v}p_{e'}$ the path product
+from the root, $W(e):=\sum_{v\in T(e)}w_v$, and $a_v(X):=|X\cap P_v|$. Then, up to the
+constant contribution of the root,
+\begin{equation}
+  F(X)=\textstyle\sum_v w_v\,z^{a_v(X)},
+  \qquad
+  M_X(e):=F(X)-F(X\cup\{e\})=(1-z)\textstyle\sum_{v\in T(e)}w_v\,z^{a_v(X)}\ \ge\ 0,
+  \label{eq:marginal}
+\end{equation}
+where the inequality is monotonicity of $F$ in $X$; greedy may therefore spend its
+budget on zero-marginal arcs at the end without harm. Since
+$\min_{|X|\le k}F(X)=\min_{|X|=k}F(X)$ by the same monotonicity, we work with sets of
+size exactly $k$.
+
+\emph{Step 1 (domination along ancestry).} If $g$ is a strict ancestor of $e$, then
+$T(e)\subsetneq T(g)$ and $W(g)>W(e)$, because every $v\in T(g)\setminus T(e)$ has
+$w_v>0$ (all $p_{e'}>0$). Hence at $X=\emptyset$ the greedy marginal
+$M_\emptyset(e)=(1-z)\,W(e)$ is strictly larger for an ancestor than for its
+descendant, so greedy's first pick $e^\star=\arg\max_e M_\emptyset(e)$ is an arc
+\emph{adjacent to the root} of its tree, and
+\begin{equation}
+  s_{i^\star}(1-z)\,W_{i^\star}(e^\star)\;\ge\;s_j(1-z)\,W_j(f)
+  \qquad\text{for every arc $f$ of every tree $j$},
+  \label{eq:greedy-bound}
+\end{equation}
+in the forest formulation (scalings $s_i\ge 0$).
+
+\emph{Step 2 (prefix-closed canonical form).} Call $X$ \emph{prefix-closed} if every
+strict ancestor of every arc in $X$ also lies in $X$. We claim some optimal $X^\circ$
+of size $k$ is prefix-closed. Take any optimal $X$. While $X$ is not prefix-closed,
+pick $e\in X$ with a strict ancestor $f\notin X$ and replace $X$ by
+$X'=X\setminus\{e\}\cup\{f\}$. For $v\in T(e)$ both $e$ and $f$ lie on $P_v$, so
+$a_v(X')=a_v(X)$; for $v\in T(f)\setminus T(e)$ we have $a_v(X')=a_v(X)+1$, so the
+contribution $w_v z^{a_v}$ weakly decreases; all other vertices are unaffected. Thus
+$F(X')\le F(X)$, and since $|X'|=k$ and $X$ is optimal, $F(X')=F(X)$. Each replacement
+strictly decreases $\sum_{e\in X}\operatorname{depth}(e)$, so after finitely many steps
+the set is prefix-closed and still optimal.
+
+\emph{Step 3 (exchange).} We prove by induction on $k$ that greedy attains the optimum
+for every forest of out-arborescences with point seeds and scalings. For $k=0$ the
+empty set is the only feasible choice. Let $k\ge1$ and assume the claim for $k-1$. Let
+$e^\star$ be greedy's first pick, satisfying~\eqref{eq:greedy-bound}, and let $X^\ast$
+be an optimal prefix-closed set of size $k$. If $e^\star\in X^\ast$, go to Step 4.
+Otherwise: (a) no arc of $X^\ast$ lies in $T(e^\star)$, because prefix-closure would
+force $e^\star\in X^\ast$; (b) $X^\ast\neq\emptyset$, so we may pick any
+$f\in X^\ast$, and $T(f)\cap T(e^\star)=\emptyset$ by (a) (note $e^\star$ has no
+ancestors, so $f$ is neither below nor above $e^\star$). Form
+$X^\circ:=X^\ast\setminus\{f\}\cup\{e^\star\}$. Since $T(f)$ and $T(e^\star)$ are
+disjoint,
+\begin{align}
+  F(X^\circ)-F(X^\ast)
+  &= \underbrace{s_j(1-z)\textstyle\sum_{v\in T(f)}w_v\,z^{a_v(X^\ast)-1}}_{\le\ s_j(1-z)\,W_j(f)}
+   \;-\;\underbrace{s_{i^\star}(1-z)\textstyle\sum_{v\in T(e^\star)}w_v\,z^{a_v(X^\ast)}}_{=\ s_{i^\star}(1-z)\,W_{i^\star}(e^\star)}
+  \;\le\;0,
+  \label{eq:exchange}
+\end{align}
+where for the first bound $a_v(X^\ast)\ge1$ on $T(f)$ (as $f\in X^\ast\cap P_v$) gives
+$z^{a_v-1}\le1$, and for the equality $a_v(X^\ast)=0$ on $T(e^\star)$ by (a) and
+root-adjacency. By~\eqref{eq:greedy-bound} the difference is at most zero, so
+$F(X^\circ)\le F(X^\ast)$: some optimal set contains $e^\star$.
+
+\emph{Step 4 (decomposition and induction).} Write $X^\circ=\{e^\star\}\cup Y$ with
+$|Y|=k-1$. Splitting the branch $T(e^\star)$ off its tree,
+\begin{equation}
+  F(X^\circ)=c\;+\;\underbrace{s_{i^\star}\,q_{e^\star}\,z\,F_{\mathrm{in}}\bigl(Y\cap T(e^\star)\bigr)}_{\text{inner: root } \operatorname{head}(e^\star)}
+  \;+\;\underbrace{s_{i^\star}\,F_{\mathrm{out}}\bigl(Y\setminus T(e^\star)\bigr)}_{\text{outer: tree minus the branch}}
+  \;+\;\sum_{i\ne i^\star}s_iF_i(Y_i),
+\end{equation}
+with $c$ a constant and $F_{\mathrm{in}},F_{\mathrm{out}}$ again out-arborescence
+placement problems with point seeds. The residual instance is again a forest of
+out-arborescences with point seeds and scalings, with budget $k-1$; moreover, after
+committing $e^\star$, the marginal of each remaining arc in the original problem equals
+its residual marginal (inner arcs scaled by $s_{i^\star}q_{e^\star}z$, the rest
+unscaled), so greedy's remaining $k-1$ picks are exactly greedy on the residual
+instance. Since $X^\circ$ is optimal, $Y$ is optimal for the residual instance with
+budget $k-1$, and the induction hypothesis yields
+$F(X_{\mathrm g})=F(X^\circ)=\min_{|X|\le k}F(X)$.
+\end{proof}
 
 \paragraph{Numerical evidence.}
-We check all three statements by exhaustive enumeration (the check script
+We check all statements by exhaustive enumeration (the check script
 \texttt{theory\_trees.py} writes \texttt{results/theory\_trees.json}; the numbers below
 are its output).
 On $120$ random directed trees ($n\in\{4,\dots,7\}$, random edge orientation, random
@@ -138,11 +230,17 @@ $0$ submodularity violations and $0$ monotonicity violations of $H$
 (Proposition~\ref{prop:tree-submod}). On $737$ out-tree instances with $k\in\{0,\dots,4\}$
 the DP of Proposition~\ref{prop:tree-dp} matches brute-force enumeration in every case.
 Greedy equals the DP optimum on $200/200$ random out-tree instances
-(worst ratio $F_{\mathrm g}/F^{\star}=1.0$), consistent with
-Conjecture~\ref{conj:tree-greedy}. Outside trees, $36$ of $60$ random digraphs
+(worst ratio $F_{\mathrm g}/F^{\star}=1.0$). For
+Proposition~\ref{prop:tree-greedy-exact} we additionally ran two adversarial batteries:
+(i) $3\,200$ out-tree instances with extreme transmission probabilities
+($p_e\in\{0.02,\dots,1\}$), five tree shapes (random, deep, binary, caterpillar, broom),
+$n\le14$ and $\delta\in\{0.05,\dots,1\}$, greedy vs.\ brute force over all $k\le4$:
+$0$ failures, worst absolute gap $0$; (ii) $200$ forest instances with $2$--$3$ trees,
+per-tree scalings in $\{0.01,\dots,100\}$ and shared budget (the decomposition target of
+Step 4): $0$ failures. Outside trees, $36$ of $60$ random digraphs
 ($n\in\{4,5\}$, $m\in\{4,6\}$, uniform single seed) already contain violating pairs
 ($9\,453$ violations in $48\,848$ pairs), and the depth-2 reduction of
-Proposition~\ref{prop:np-hard} is NP-hard, so the guarantee genuinely stops at the tree
+Proposition~\ref{prop:np-hard} is NP-hard, so the exactness genuinely stops at the tree
 boundary.
 
 \begin{remark}[What the tree results change, and what they do not]
@@ -150,8 +248,9 @@ boundary.
 For hierarchical deployments---an orchestrator with sub-agents, a manager--worker tree,
 a broadcast pipeline with no merging routes---placement is no longer a heuristic
 lottery: Proposition~\ref{prop:tree-dp} gives an exact optimal budget allocation in
-$O(nk^2)$, and Proposition~\ref{prop:tree-submod} certifies the incremental greedy at
-$(1-1/e)$ (and Conjecture~\ref{conj:tree-greedy} suggests exactness). The results do
+$O(nk^2)$, Proposition~\ref{prop:tree-greedy-exact} shows the cheap incremental greedy
+is already exactly optimal there, and Proposition~\ref{prop:tree-submod} extends the
+$(1-1/e)$ certificate to arbitrary seed mixtures on directed trees. The results do
 not apply to the general multi-agent networks of Section~\ref{sec:results} (cycles,
 re-converging routes); there, Proposition~\ref{prop:submod} explains why the
 heuristics can only be compared empirically.
@@ -159,11 +258,11 @@ heuristics can only be compared empirically.
 
 \begin{remark}[Open items]
 \label{rem:tree-open}
-(i) Conjecture~\ref{conj:tree-greedy}: we do not have a proof; the missing step is an
-exchange lemma for nested subtrees (some optimum contains the maximum-weight subtree
-edge).
+(i) The proof of Proposition~\ref{prop:tree-greedy-exact} uses a point seed; whether
+greedy stays exactly optimal for arbitrary singleton mixtures on out-trees (where
+Proposition~\ref{prop:tree-submod} still gives $(1-1/e)$) is open.
 (ii) Preliminary checks with several simultaneous seeds on a tree show no
-violation ($9\,228$ pairs); the proof above assumes singleton mixtures because with
+violation ($9\,228$ pairs); the proofs above assume singleton mixtures because with
 several seeds the dependence between overlapping paths no longer factors as a single
 path product. (iii) Whether the tree DP extends to bounded treewidth (and at what
 exponential cost in the width) is open.

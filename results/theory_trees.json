@@ -15,10 +15,19 @@
   "worst_greedy_over_opt": 1.0,
   "mean_gap_when_suboptimal": 0.0
  },
+ "greedy_adversarial": {
+  "cases": 3200,
+  "greedy_suboptimal": 0,
+  "worst_absolute_gap": 0.0
+ },
+ "greedy_forest": {
+  "cases": 200,
+  "greedy_suboptimal": 0
+ },
  "outside": {
   "graphs": 60,
-  "graphs_with_violation": 36,
-  "pairs_tested": 48848,
-  "submod_violations": 9453
+  "graphs_with_violation": 39,
+  "pairs_tested": 41624,
+  "submod_violations": 7192
  }
 }

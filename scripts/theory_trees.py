@@ -240,6 +240,145 @@ def check_greedy(rng, trials: int = 200):
             "mean_gap_when_suboptimal": round(sum_gap / max(1, tested - exact), 12)}
 
 
+def check_greedy_adversarial(rng, trials: int = 800):
+    """Out-trees, extreme q values, five shapes, full delta grid: greedy vs brute force."""
+    from collections import deque as _dq
+
+    def F_point(n, children, pe, X, delta):
+        inf = [0.0] * n
+        inf[0] = 1.0
+        dq = _dq([0])
+        while dq:
+            u = dq.popleft()
+            for c, e in children[u]:
+                inf[c] = inf[u] * pe[e] * (1.0 - delta if e in X else 1.0)
+                dq.append(c)
+        return sum(inf)
+
+    def greedy(n, children, pe, k, delta):
+        X = set()
+        for _ in range(k):
+            best, bi = None, None
+            for e in range(len(pe) - 1):
+                if e in X:
+                    continue
+                v = F_point(n, children, pe, X | {e}, delta)
+                if best is None or v < best - 1e-15:
+                    best, bi = v, e
+            X.add(bi)
+        return F_point(n, children, pe, X, delta)
+
+    shapes = ("rand", "deep", "binary", "caterpillar", "broom")
+
+    def make(n, mode):
+        children = [[] for _ in range(n)]
+        pe = [0.0]
+        for v in range(1, n):
+            if mode == "rand":
+                u = rng.randrange(v)
+            elif mode == "deep":
+                u = v - 1
+            elif mode == "binary":
+                u = (v - 1) // 2
+            elif mode == "caterpillar":
+                u = rng.choice([v - 1, v - 2]) if v >= 2 else 0
+            else:
+                u = rng.choice([0, 0, 0, v - 1])
+            e = len(pe)
+            pe.append(rng.choice([0.02, 0.1, 0.3, 0.5, 0.7, 0.95, 0.99, 1.0]))
+            children[u].append((v, e))
+        return children, pe
+
+    tested, fails = 0, 0
+    worst = 0.0
+    for _ in range(trials):
+        mode = rng.choice(shapes)
+        n = rng.randint(5, 14)
+        children, pe = make(n, mode)
+        m = len(pe) - 1
+        delta = rng.choice([0.05, 0.2, 0.5, 0.8, 0.95, 1.0])
+        for k in range(1, min(m, 4) + 1):
+            g = greedy(n, children, pe, k, delta)
+            b = min(F_point(n, children, pe, set(c), delta)
+                    for c in itertools.combinations(range(m), k))
+            tested += 1
+            worst = max(worst, g - b)
+            if g - b > 1e-9:
+                fails += 1
+    return {"cases": tested, "greedy_suboptimal": fails, "worst_absolute_gap": round(worst, 12)}
+
+
+def check_greedy_forest(rng, trials: int = 200):
+    """Forests of out-trees with per-tree scalings: greedy vs brute force.
+
+    This is the reduction target of the exactness theorem: committing the first
+    greedy pick decomposes the out-tree problem into scaled inner subtree + outer
+    tree, so a forest counterexample would lift to a tree counterexample.
+    """
+    from collections import deque as _dq
+
+    def F_pt(n, children, pe, X, delta):
+        inf = [0.0] * n
+        inf[0] = 1.0
+        dq = _dq([0])
+        while dq:
+            u = dq.popleft()
+            for c, e in children[u]:
+                inf[c] = inf[u] * pe[e] * (1.0 - delta if e in X else 1.0)
+                dq.append(c)
+        return sum(inf)
+
+    def greedy_forest(trees, scales, k, delta):
+        X = set()
+        for _ in range(k):
+            best, bi = None, None
+            for ti, (n, children, pe) in enumerate(trees):
+                for ei in range(len(pe) - 1):
+                    if (ti, ei) in X:
+                        continue
+                    v = scales[ti] * F_pt(n, children, pe, X | {(ti, ei)}, delta)
+                    if best is None or v < best - 1e-15:
+                        best, bi = v, (ti, ei)
+            X.add(bi)
+        return sum(scales[ti] * F_pt(n, children, pe, {e for e in X if e[0] == ti}, delta)
+                   for ti, (n, children, pe) in enumerate(trees))
+
+    def brute_forest(trees, scales, k, delta):
+        alle = [(ti, ei) for ti, (n, children, pe) in enumerate(trees)
+                for ei in range(len(pe) - 1)]
+        best = float("inf")
+        for comb in itertools.combinations(alle, k):
+            best = min(best, sum(
+                scales[ti] * F_pt(n, children, pe, {e for e in comb if e[0] == ti}, delta)
+                for ti, (n, children, pe) in enumerate(trees)))
+        return best
+
+    tested, fails = 0, 0
+    for _ in range(trials):
+        nt = rng.randint(2, 3)
+        trees, scales = [], []
+        for _i in range(nt):
+            n = rng.randint(3, 6)
+            children = [[] for _ in range(n)]
+            pe = [0.0]
+            for v in range(1, n):
+                u = rng.randrange(v)
+                e = len(pe)
+                pe.append(rng.choice([0.05, 0.2, 0.5, 0.8, 0.95, 1.0]))
+                children[u].append((v, e))
+            trees.append((n, children, pe))
+            scales.append(rng.choice([0.01, 0.1, 1.0, 10.0, 100.0]))
+        m_tot = sum(len(p) - 1 for _, _, p in trees)
+        k = rng.randint(1, min(m_tot, 4))
+        delta = rng.choice([0.05, 0.3, 0.5, 0.9, 1.0])
+        g = greedy_forest(trees, scales, k, delta)
+        b = brute_forest(trees, scales, k, delta)
+        tested += 1
+        if g - b > 1e-9 * max(1.0, abs(b)):
+            fails += 1
+    return {"cases": tested, "greedy_suboptimal": fails}
+
+
 def F_general_single(n: int, edges, pe, X, delta: float) -> float:
     """Expected infected count, uniform over single-vertex seeds, exact enumeration."""
     return sum(F_general(n, edges, pe, X, delta, s) for s in range(n)) / n
@@ -281,6 +420,8 @@ def main():
         "submod": check_submod(rng),
         "dp": check_dp(rng),
         "greedy": check_greedy(rng),
+        "greedy_adversarial": check_greedy_adversarial(rng),
+        "greedy_forest": check_greedy_forest(rng),
         "outside": check_outside(rng),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
