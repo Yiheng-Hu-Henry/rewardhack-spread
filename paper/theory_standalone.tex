@@ -1,0 +1,12 @@
+% theory_standalone.tex --- compile theory.tex on its own (e.g. on Overleaf):
+%   pdflatex theory_standalone.tex      (run twice so \ref resolves)
+% The two table files at the end exist only so that Table~\ref{tab:main} and
+% Table~\ref{tab:theorychecks}, cited in theory.tex, resolve.
+\documentclass[11pt]{article}
+\input{preamble}
+\begin{document}
+\input{theory}
+\clearpage
+\input{tables/main_results}
+\input{tables/theory_checks}
+\end{document}

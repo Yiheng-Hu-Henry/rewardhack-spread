@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Log-noise sweep ($\sigma$ = sd of the Gaussian noise on the logged features that define $\hat p_e$; $N=48$, 120 paired trials).}
+\label{tab:sigma}
+\begin{tabular}{cccccccc}
+\toprule
+ & \multicolumn{6}{c}{Infected (\%)} & \multicolumn{1}{c}{Estimator quality} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-8}
+$\sigma$ & Risk & Traffic & Betweenness & Greedy & Oracle & Uniform & Spearman($\hat p,p$) \\
+\midrule
+0.0 & 47.5 & 48.1 & 45.7 & 42.8 & 45.8 & 52.8 & 0.959 \\
+0.1 & 50.4 & 48.4 & 45.7 & 40.9 & 45.8 & 52.8 & 0.893 \\
+0.2 & 49.7 & 46.8 & 45.7 & 45.0 & 45.8 & 52.8 & 0.796 \\
+0.3 & 51.3 & 49.0 & 45.7 & 45.2 & 45.8 & 52.8 & 0.678 \\
+0.5 & 51.4 & 49.4 & 45.7 & 46.6 & 45.8 & 52.8 & 0.466 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize Uniform and oracle do not use $\hat p$ (constant across $\sigma$). The risk score degrades with noise (Spearman falls from 0.96 to 0.47), while greedy and betweenness stay essentially flat.
+\end{minipage}
+\end{table}

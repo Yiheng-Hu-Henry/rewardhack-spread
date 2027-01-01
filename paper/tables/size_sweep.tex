@@ -1,0 +1,28 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Network-size sweep (community structure; 15\% edge budget, $\delta=0.6$, $\sigma=0.15$, 120 paired trials per size; each size uses its own seed batch).}
+\label{tab:size}
+\begin{tabular}{rccccc}
+\toprule
+ & \multicolumn{4}{c}{Infected (\%)} & \multicolumn{2}{c}{Paired difference [95\% CI]} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}
+$N$ & Uniform & Risk & Betweenness & Greedy & Uniform$-$risk (pp) & Uniform$-$greedy (pp) \\
+\midrule
+8 & 66.4 & 66.5 & 63.9 & 65.3 & $-0.1$ $[-3.1,\,2.8]$ & $+1.0$ $[-2.4,\,4.5]$ \\
+12 & 60.0 & 58.1 & 53.5 & 53.8 & $+1.9$ $[-2.8,\,6.5]$ & $+6.3$ $[1.7,\,10.8]$ \\
+24 & 51.7 & 43.8 & 37.5 & 40.4 & $+8.0$ $[3.4,\,12.5]$ & $+11.3$ $[6.1,\,16.5]$ \\
+48 & 53.5 & 45.7 & 45.6 & 44.7 & $+7.8$ $[3.4,\,12.1]$ & $+8.7$ $[4.0,\,13.4]$ \\
+96 & 54.3 & 50.4 & 46.6 & 39.9 & $+4.0$ $[0.1,\,7.9]$ & $+14.4$ $[10.1,\,18.7]$ \\
+192 & 53.8 & 50.6 & 50.2 & 41.9 & $+3.2$ $[-0.1,\,6.5]$ & $+11.9$ $[8.8,\,15.0]$ \\
+256 & 52.9 & 50.9 & 48.7 & 42.9 & $+2.0$ $[-1.0,\,4.9]$ & $+10.0$ $[7.2,\,12.7]$ \\
+512 & 56.1 & 52.6 & 48.9 & 45.1 & $+3.4$ $[1.4,\,5.5]$ & $+11.0$ $[8.8,\,13.2]$ \\
+1024 & 55.9 & 51.4 & 50.7 & 44.4 & $+4.5$ $[3.1,\,5.9]$ & $+11.5$ $[10.2,\,12.8]$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize Greedy beats uniform at every size with $N\ge 12$ (8/8); at $N=8$ the difference is $+1.0$ pp (n.s.).
+\end{minipage}
+\end{table}

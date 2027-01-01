@@ -1,0 +1,28 @@
+% preamble.tex --- shared LaTeX preamble for the paper skeleton.
+% Loaded right after \documentclass by main.tex and theory_standalone.tex.
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+% Figures live in results/figures/ (written by rhspread/plots.py via run_experiments.py).
+\graphicspath{{../results/figures/}}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% Red author notes: every \hn{...} must be resolved (or deleted) before submission.
+\newcommand{\hn}[1]{\textcolor{red}{[\textbf{HN:} #1]}}
+
+\newcommand{\Inf}{\mathrm{Inf}}
+\newcommand{\tri}{\mathrm{tri}}
+\newcommand{\E}{\mathbb{E}}

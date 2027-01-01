@@ -322,6 +322,8 @@ rhspread/
 └── report.py         # report generator
 run_experiments.py    # CLI entry point
 scripts/theory_checks.py  # exact small-graph enumeration checks
+scripts/build_paper_tables.py  # regenerates paper/tables/*.tex from results/*.json
+paper/                # LaTeX skeleton: preamble, theory, appendix, figures, main, tables/
 tests/test_core.py    # 36 unit tests
 index.html            # GitHub Pages project page
 docs/figures/         # method overview (SVG)
@@ -351,7 +353,7 @@ If you use this code or build on the setup, please cite:
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.13.2},
+  version = {0.14.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }

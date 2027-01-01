@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Matched-edge paired differences for the edge-vs-node comparison (first placement minus second, pp; positive = first is worse).}
+\label{tab:granularity-diff}
+\begin{tabular}{lccc}
+\toprule
+Comparison & Diff (pp) & 95\% CI & Win rate (\%) \\
+\midrule
+Node-level greedy $-$ Greedy (ours) & $+10.1$ & $[5.5,\,14.7]$ & 28 \\
+Node-level risk $-$ Risk score & $+7.4$ & $[3.0,\,11.8]$ & 32 \\
+Node-level oracle $-$ Oracle & $+5.1$ & $[0.8,\,9.4]$ & 38 \\
+Node-level uniform $-$ Uniform & $-4.5$ & $[-8.2,\,-0.8]$ & 50 \\
+Node-level greedy $-$ Node-level risk & $-2.1$ & $[-5.7,\,1.5]$ & 47 \\
+Node-level greedy $-$ Node-level uniform & $+2.3$ & $[-2.0,\,6.6]$ & 39 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize Node-level greedy, risk and oracle are 5.1--10.1 pp worse than their edge-level counterparts; only node-level uniform is better ($-4.5$ pp) than edge-level uniform.
+\end{minipage}
+\end{table}

@@ -1,0 +1,67 @@
+% figures.tex --- figure floats with captions (fragment; \input by main.tex).
+% Files are produced by rhspread/plots.py (make_all_figures) and live in
+% results/figures/ (resolved through \graphicspath in preamble.tex).
+% Figure 0 (method overview) is a vector drawing, docs/figures/method-overview.svg;
+% convert it to PDF (inkscape / rsvg-convert) or load it with the svg package before
+% including it as a float.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{01_strategy_compare.png}
+  \caption{Main comparison at the default configuration ($N=48$, 15\% edge budget,
+  $\delta=0.6$, $\sigma=0.15$, 120 paired trials). (a) Infected fraction per strategy with
+  95\% CI. (b) Effect versus latency cost (lower-left is better). (c) Paired differences on
+  the same trials (forest plot).}
+  \label{fig:main}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{02_size_sweep.png}
+  \caption{Network-size sweep, $N\in[8,1024]$. (a) Infected fraction across network sizes.
+  (b) Greedy's advantage over uniform with 95\% CI; every size with $N\ge 12$ excludes 0.}
+  \label{fig:size}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{03_network_kind.png}
+  \caption{Network-structure sweep (community, small-world, scale-free). (a) Infected
+  fraction by structure. (b) Advantage over uniform with 95\% CI. On scale-free networks the
+  risk score and the oracle lose their edge over uniform, while betweenness and greedy
+  keep theirs.}
+  \label{fig:structure}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{04_hidden_vs_visible.png}
+  \caption{Detectability sweep. (a) Infected fraction as a function of $\delta$; all
+  strategies converge as $\delta\to 0.2$. (b) Advantage over uniform with 95\% CI.}
+  \label{fig:delta}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{05_noise.png}
+  \caption{Log-noise sweep. (a) Infected fraction versus noise $\sigma$ on the logged
+  features. (b) Quality of the estimated probabilities (Spearman correlation with the true
+  $p$): the risk score degrades with noise while greedy and betweenness stay flat.}
+  \label{fig:noise}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{06_budget.png}
+  \caption{Budget sweep. (a) Infected fraction versus the share of edges guarded. (b)
+  Verification cost on normal tasks (latency overhead).}
+  \label{fig:budget}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{07_dynamics.png}
+  \caption{Propagation dynamics over rounds. (a) Cumulative infections. (b) New infections
+  per round.}
+  \label{fig:dynamics}
+\end{figure}

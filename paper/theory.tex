@@ -1,0 +1,254 @@
+% theory.tex --- model, Propositions 1-4 and proofs (fragment; \input by main.tex,
+% or compile theory_standalone.tex on its own).
+%
+% Status: draft v2.1 (2027-01-01).
+%   * Propositions 1-4 are settled. The identity behind Prop. 1, monotonicity, the oracle
+%     counterexample and the non-submodularity example are checked by exhaustive enumeration
+%     on small graphs: scripts/theory_checks.py -> results/theory_checks.json
+%     (Table~\ref{tab:theorychecks}).
+%   * Red \hn{...} notes still need the author; delete them before submission.
+%   * Numbers quoted in the text come from results/metrics.json (Table~\ref{tab:main}).
+
+\section{Problem formulation}
+\label{sec:model}
+
+\paragraph{Network and propagation.}
+Let $G=(V,E)$ be a directed graph with $n=|V|$ agents and $m=|E|$ edges and no self-loops.
+Each edge $e=(u,v)$ carries a latent transmission probability $p_e\in(0,1]$: when $u$ is
+infected, it attempts to infect $v$ once and succeeds with probability $p_e$. This is the
+independent-cascade model of Kempe, Kleinberg and Tardos (2003): starting from an initial set
+$S_0\subseteq V$, $S_0\neq\emptyset$, drawn from a known distribution $\mu$, the infection
+spreads along these independent attempts until no new agent is infected. We write
+$\Inf(S_0;q)\subseteq V$ for the final infected set when edge $e$ transmits with probability
+$q_e$, and use the standard live-edge coupling: independently for every $e$, draw
+$U_e\sim\mathrm{Unif}[0,1]$ and declare $e$ live if $U_e\le q_e$; then $\Inf(S_0;q)$ is the
+set of vertices reachable from $S_0$ in the live-edge graph.
+
+\paragraph{Verifiers.}
+A verifier placed on edge $e$ detects a transmission attempt on that edge independently with
+probability $\delta\in(0,1]$ (the \emph{detectability}) and stops it. With a verifier set
+$X\subseteq E$ the effective transmission probability is
+\begin{equation}
+  q_e(X) = p_e\bigl(1-\delta\,\mathbf 1[e\in X]\bigr), \qquad e\in E .
+  \label{eq:q}
+\end{equation}
+Verifiers are static (chosen before the initial cheater is known) and never produce false
+positives. The deployable defender sees only noisy versions of the features that generate
+$p_e$ and therefore ranks edges with an estimate $\hat p_e$; the propositions below are
+statements about the true $p$ unless stated otherwise.
+
+\paragraph{Objective.}
+For a budget $k\in\{0,\dots,m\}$ define the expected number of infected agents
+\begin{equation}
+  F(X) = \E_{S_0\sim\mu}\bigl[\,|\Inf(S_0; q(X))|\,\bigr], \qquad X\subseteq E,\ |X|=k,
+  \label{eq:F}
+\end{equation}
+and write $\mathrm{OPT}_k=\min_{|X|=k}F(X)$; the infected fraction is $F(X)/n$. The
+\emph{budgeted edge-level verifier placement} problem (BEVP) is
+\begin{equation}
+  \text{given } (G,p,\delta,\mu,k)\text{, find } X^\star\in\arg\min_{|X|=k}F(X).
+  \label{eq:bevp}
+\end{equation}
+Its decision version asks whether some $X$ with $|X|=k$ achieves $F(X)\le B$.
+
+\paragraph{Static proxy (oracle).}
+Let $\tri_e$ be the number of triangles of the underlying undirected graph that contain the
+endpoints of $e$, and define the static score
+\begin{equation}
+  s_e = p_e\Bigl(1+\frac{1}{1+\tri_e}\Bigr).
+  \label{eq:oracle}
+\end{equation}
+The \emph{oracle} places verifiers on the $k$ edges with the largest $s_e$, using the
+\emph{true} $p_e$ and the full topology. It is a reference point, not an achievable
+defender: it knows $p$ but still ranks edges by a per-edge proxy.
+
+\section{Theoretical properties}
+\label{sec:theory}
+
+\begin{proposition}[NP-hardness]
+\label{prop:np-hard}
+The decision version of BEVP is NP-hard, even in the deterministic special case
+$p_e\equiv 1$, $\delta=1$ and a point-mass seed distribution $\mu(\{s\})=1$. Under these
+restrictions the problem is to choose $X$, $|X|=k$, minimising the number of vertices
+reachable from $s$ after the edges in $X$ are deleted.
+\end{proposition}
+
+\begin{proof}
+We reduce from \textsc{Densest $k$-Subgraph} (DkS): given an undirected graph $H=(V_H,E_H)$
+and integers $k,T$, decide whether some $S\subseteq V_H$ with $|S|=k$ spans at least $T$
+edges ($e(S)\ge T$). DkS is NP-hard: with $T=\binom{k}{2}$ it asks for a $k$-clique. If
+$k>|V_H|$ the instance is a trivial no-instance, so we assume $k\le|V_H|$.
+
+\emph{Construction.} Build a directed graph $G$ with vertex set
+$\{s\}\cup\{x_i: i\in V_H\}\cup\{y_{ij}: \{i,j\}\in E_H\}$, so $n=1+|V_H|+|E_H|$, and arc set
+\begin{equation}
+  \{\,s\to x_i : i\in V_H\,\} \;\cup\; \{\,x_i\to y_{ij},\ x_j\to y_{ij} : \{i,j\}\in E_H\,\}.
+  \label{eq:reduction}
+\end{equation}
+Set $p_e\equiv1$, $\delta=1$, $S_0=\{s\}$ and budget $k\le |V_H|$. Because $p\equiv1$ and
+$\delta=1$, a verifier deletes its edge and $F(X)=|\Inf(s;q(X))|$ is the number of vertices
+reachable from $s$ in $G-X$.
+
+\emph{Set edges suffice.} For $S\subseteq V_H$ with $|S|=k$ let $X_S=\{s\to x_i: i\in S\}$.
+Then $x_i$ is reachable iff $i\notin S$, and $y_{ij}$ is reachable iff $\{i,j\}\not\subseteq S$,
+so
+\begin{equation}
+  |\Inf(X_S)| = 1 + (|V_H|-k) + \bigl(|E_H| - e(S)\bigr).
+  \label{eq:identity}
+\end{equation}
+
+\begin{lemma}[Domination]
+\label{lem:domination}
+For every $X\subseteq E$ with $|X|=k\le|V_H|$ there is $S\subseteq V_H$, $|S|=k$, with
+$|\Inf(X_S)|\le|\Inf(X)|$.
+\end{lemma}
+
+\begin{proof}
+Let $A=\{i\in V_H: s\to x_i\in X\}$ be the blocked set edges, $a=|A|$, and let
+$C=X\setminus\{s\to x_i: i\in A\}$ be the remaining cross edges, so $|C|=k-a$. Put
+$R=V_H\setminus A$; these are the set vertices reachable from $s$. Let $T$ be the set of
+element vertices not reachable under $X$. For $e=\{i,j\}$:
+\begin{itemize}
+  \item if $i,j\in A$, then $y_e\in T$ uses no cross edge ($e\in T_0$);
+  \item if exactly one endpoint lies in $A$ and the other, $b$, lies in $R$, then
+        $y_e\in T$ requires $x_b\to y_e\in C$ ($e\in T_1$);
+  \item if $i,j\in R$, then $y_e\in T$ requires both $x_i\to y_e\in C$ and
+        $x_j\to y_e\in C$ ($e\in T_2$).
+\end{itemize}
+Hence $|C|\ge |T_1|+2|T_2|$. Every vertex $b\in R$ that appears in an edge of $T_1\cup T_2$
+consumes at least one distinct edge of $C$ (the arc $x_b\to y_e$ determines $b$); let $B$ be
+the set of these vertices, so $|B|\le|T_1|+2|T_2|\le k-a$. Choose any $S\subseteq V_H$ with
+$A\cup B\subseteq S$ and $|S|=k$; this is possible because $|A\cup B|\le a+(k-a)=k\le|V_H|$.
+Every edge of $T=T_0\cup T_1\cup T_2$ has both endpoints in $S$: edges in $T_0$ lie inside
+$A$, edges in $T_1$ between $A$ and $B$, and edges in $T_2$ inside $B$. Thus $e(S)\ge|T|$.
+Since $|\Inf(X)|=1+|R|+|E_H|-|T|=1+(|V_H|-a)+|E_H|-|T|$ while
+$|\Inf(X_S)|=1+(|V_H|-k)+|E_H|-e(S)$, we obtain $|\Inf(X_S)|\le|\Inf(X)|$.
+\hn{verify this counting argument yourself before submission.}
+\end{proof}
+
+By Lemma~\ref{lem:domination} an optimum can be taken to be of the form $X_S$. Together
+with~\eqref{eq:identity}, the constructed instance has a solution with
+$|\Inf|\le 1+|V_H|-k+|E_H|-T$ if and only if DkS has a $k$-subset $S$ with $e(S)\ge T$. The
+construction is polynomial, so BEVP is NP-hard.
+\end{proof}
+
+\begin{remark}[Seed distribution]
+Proposition~\ref{prop:np-hard} fixes $S_0=\{s\}$, whereas the simulator draws $S_0$ at
+random. A point-mass seed distribution is a permitted instance of the general problem, so
+hardness for the fixed-seed case is hardness for BEVP as defined in~\eqref{eq:bevp}; we do
+not claim hardness for every distribution $\mu$.
+\end{remark}
+
+\begin{proposition}[Monotonicity]
+\label{prop:monotone}
+For all $X\subseteq Y\subseteq E$ and every seed distribution $\mu$, $F(Y)\le F(X)$. In
+particular $\mathrm{OPT}_k$ is non-increasing in $k$.
+\end{proposition}
+
+\begin{proof}
+Use the same uniforms $\{U_e\}$ for both placements. For $e\in Y$,
+$q_e(Y)=p_e(1-\delta\mathbf 1[e\in Y])\le p_e(1-\delta\mathbf 1[e\in X])=q_e(X)$, and
+$q_e(Y)=q_e(X)$ for $e\notin Y$. Hence, for every realisation, the live-edge graph under $Y$
+is a subgraph of the live-edge graph under $X$, so every vertex reachable from $S_0$ under
+$Y$ is reachable under $X$: $\Inf(S_0;q(Y))\subseteq\Inf(S_0;q(X))$ pointwise. Taking
+expectations gives $F(Y)\le F(X)$. For the second claim, given an optimal $X$ with $|X|=k$
+add any edge to obtain $Y\supseteq X$ with $|Y|=k+1$; then
+$\mathrm{OPT}_{k+1}\le F(Y)\le F(X)=\mathrm{OPT}_k$.
+\end{proof}
+
+\begin{proposition}[The static oracle ranking is not optimal]
+\label{prop:oracle}
+There are graphs $G$, probabilities $p$, a detectability $\delta$ and a budget $k$ for which
+the top-$k$ edges of the static score~\eqref{eq:oracle} are strictly suboptimal for $F$, even
+when $p$ and $\mu$ are known.
+\end{proposition}
+
+\begin{proof}
+Consider the graph on $n=6$ vertices $s,a,b,c,d,e$ with edges
+\begin{equation*}
+  e_0=s\to a\ (p=0.95),\qquad e_1=s\to b\ (p=0.80),\qquad
+  e_2=b\to c,\quad e_3=c\to d,\quad e_4=d\to e\quad (p=0.95).
+\end{equation*}
+The graph is triangle-free ($\tri_e=0$ for every $e$), so $s_e=2p_e$ and the scores are
+$(1.9,\,1.6,\,1.9,\,1.9,\,1.9)$: the top score $1.9$ is shared by $e_0,e_2,e_3,e_4$. Set
+$k=1$ and $\delta=0.6$. The table lists the exact value of $F$ for every single guarded
+edge, obtained by enumerating all $2^5$ live-edge outcomes (no sampling).
+\begin{center}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+ & $\emptyset$ & $e_0=s{\to}a$ & $e_1=s{\to}b$ & $e_2=b{\to}c$ & $e_3=c{\to}d$ & $e_4=d{\to}e$ \\
+\midrule
+score $s_e$ & -- & 1.9 & 1.6 & 1.9 & 1.9 & 1.9 \\
+$F$, fixed seed $S_0=\{s\}$ & 4.918 & 4.348 & \textbf{3.137} & 3.617 & 4.073 & 4.506 \\
+$F$, uniform random $S_0$ & 2.572 & 2.477 & 2.275 & 2.084 & \textbf{2.070} & 2.232 \\
+\bottomrule
+\end{tabular}
+\end{center}
+With the fixed seed, every edge attaining the top score $1.9$ leaves at least $3.617$
+expected infections, whereas $e_1$ (score $1.6$) achieves $3.137$; the oracle is therefore
+strictly suboptimal regardless of how ties among equal scores are broken. With a uniform
+random seed, the index-ordered oracle picks $e_0$ and leaves $2.477$, whereas $e_3$ achieves
+$2.070$.
+
+The example is not a tie-breaking artefact: on $300$ random directed graphs with $n=4$,
+$m=4$, $k=1$, $\delta=0.6$ and uniform random seeds, the oracle's top-1 edge is strictly
+suboptimal in $133$ instances ($44\%$; Table~\ref{tab:theorychecks}). The dead-end edge
+$e_0$ can infect at most one vertex, whereas blocking $e_1$ truncates a chain of expected
+length $>1$: the proxy scores an edge in isolation and ignores the rest of the cascade.
+\end{proof}
+
+\begin{proposition}[The objective is not submodular]
+\label{prop:submod}
+$F$ is monotone non-increasing (Proposition~\ref{prop:monotone}) but not submodular: there
+exist $G,p,\delta,\mu$ and $A,B\subseteq E$ with
+\begin{equation*}
+  F(A)+F(B) < F(A\cup B)+F(A\cap B).
+\end{equation*}
+\end{proposition}
+
+\begin{proof}
+Let $n=3$ with vertices $s,a,b$ and edges $e_0=s\to a$ ($p=1$), $e_1=a\to b$ ($p=1$),
+$e_2=s\to b$ ($p=0.5$); let $\delta=1$ and let $\mu$ be uniform over the three singletons.
+Enumerating all live-edge outcomes gives
+\begin{center}
+\small
+\begin{tabular}{lcccc}
+\toprule
+$X$ & $\emptyset$ & $\{e_0\}$ & $\{e_1\}$ & $\{e_0,e_1\}$ \\
+\midrule
+$F(X)$ & 2.000 & 1.500 & 1.500 & 1.167 \\
+\bottomrule
+\end{tabular}
+\end{center}
+so
+\begin{equation*}
+  F(\{e_0\})+F(\{e_1\}) = 3.000 < 3.167 = F(\{e_0,e_1\})+F(\emptyset).
+\end{equation*}
+Blocking $s\to a$ and $a\to b$ together removes $s$'s only route to $b$: the second block is
+worth more once the first is in place, so marginal gains increase rather than diminish. The
+violation is generic: among $120$ random small graphs ($n\in\{5,6\}$, $m\in\{6,7,8\}$,
+$\delta\in\{0.5,0.6,1\}$), all $120$ contain a violating pair
+(Table~\ref{tab:theorychecks}).
+\end{proof}
+
+\begin{corollary}
+\label{cor:celf}
+The $(1-1/e)$ guarantee that Nemhauser, Wolsey and Fisher (1978) establish for greedy
+maximisation of monotone submodular functions --- and on which the lazy CELF evaluation of
+Leskovec et al.\ (2007) rests --- does not transfer to placing verifiers on $F$
+as in~\eqref{eq:bevp}.
+\hn{reconcile with Budak, Agrawal and El Abbadi (2011) and Nguyen, Yan, Thai and Eidenbenz
+(2012): their influence-blocking objective and blocking operation may differ from
+$q_e=p_e(1-\delta\mathbf 1[e\in X])$; check what exactly they prove before citing them as
+submodular.}
+\end{corollary}
+
+\begin{remark}[Computational checks and reading]
+All four propositions are mirrored by exact enumeration on small graphs
+(Table~\ref{tab:theorychecks}): the identity~\eqref{eq:identity} holds in $24/24$ instances,
+monotonicity has $0$ violations in $120$ random small graphs, the oracle's top-1 edge is
+suboptimal in $133/300$ random graphs, and $120/120$ random small graphs contain a pair
+that violates submodularity. The empirical ordering (greedy $45.1\%$ vs.\ oracle $49.7\%$
+and CELF $50.1\%$, Table~\ref{tab:main}) is consistent with these statements.
+\end{remark}

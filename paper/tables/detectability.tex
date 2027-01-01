@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Detectability sweep ($\delta$ = probability that a verifier stops an attempt on a guarded edge; $N=48$, 120 paired trials).}
+\label{tab:delta}
+\begin{tabular}{cccccccc}
+\toprule
+ & \multicolumn{6}{c}{Infected (\%)} & \multicolumn{1}{c}{Paired difference [95\% CI]} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-8}
+$\delta$ & None & Uniform & Risk & Betweenness & Greedy & Oracle & Uniform$-$greedy (pp) \\
+\midrule
+0.2 & 68.8 & 63.5 & 63.8 & 62.7 & 62.4 & 62.5 & $+1.1$ $[-2.2,\,4.5]$ \\
+0.5 & 68.8 & 57.9 & 56.8 & 51.0 & 50.9 & 56.0 & $+7.1$ $[2.5,\,11.7]$ \\
+0.85 & 68.8 & 48.6 & 46.5 & 38.4 & 39.7 & 43.7 & $+8.9$ $[4.3,\,13.5]$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize Detection is a precondition: at $\delta=0.2$ all placement strategies are within $\approx 1$ pp of uniform.
+\end{minipage}
+\end{table}

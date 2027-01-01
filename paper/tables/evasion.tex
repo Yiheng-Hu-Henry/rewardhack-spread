@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Adversarial avoidance: an evader that knows which edge is guarded can suppress transmission there. Evasion $\in\{0,0.5,1\}$ scales the transmission probability on guarded edges by $(1-\mathrm{evasion})$; detection $\delta=0.6$ is unchanged. $N=48$, 15\% budget, 60 paired trials.}
+\label{tab:evasion}
+\begin{tabular}{ccccccc}
+\toprule
+ & \multicolumn{5}{c}{Infected (\%)} & \multicolumn{2}{c}{Paired difference [95\% CI]} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-8}
+Evasion & None & Greedy & Betweenness & Risk & Uniform & Uniform$-$greedy (pp) & Uniform$-$risk (pp) \\
+\midrule
+0.0 & 68.2 & 48.2 & 48.4 & 53.8 & 56.3 & $+8.1$ $[2.4,\,13.8]$ & $+2.5$ $[-2.8,\,7.8]$ \\
+0.5 & 68.2 & 42.0 & 40.4 & 44.9 & 54.2 & $+12.1$ $[5.6,\,18.7]$ & $+9.3$ $[3.1,\,15.5]$ \\
+1.0 & 68.2 & 35.9 & 35.9 & 41.7 & 50.3 & $+14.4$ $[7.8,\,21.0]$ & $+8.6$ $[2.6,\,14.6]$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize Greedy remains best or tied with betweenness, and its advantage over uniform grows from $+8.1$ to $+14.4$ pp; the uniform$-$risk gap opens from $+2.5$ (n.s.) to $+8.6$ pp.
+\end{minipage}
+\end{table}

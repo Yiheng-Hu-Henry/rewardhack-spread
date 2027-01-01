@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Seed robustness: the default configuration repeated on five independent random seeds (120 paired trials each).}
+\label{tab:seeds}
+\begin{tabular}{cccccccc}
+\toprule
+ & \multicolumn{5}{c}{Infected (\%)} & \multicolumn{2}{c}{Paired difference [95\% CI]} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-8}
+Seed & Uniform & Risk & Betweenness & Greedy & Oracle & Uniform$-$greedy (pp) & Uniform$-$risk (pp) \\
+\midrule
+2026 & 57.4 & 49.9 & 48.3 & 45.1 & 49.7 & $+12.3$ $[7.7,\,16.8]$ & $+7.5$ $[3.5,\,11.5]$ \\
+2027 & 50.8 & 49.7 & 43.5 & 40.5 & 45.2 & $+10.3$ $[5.7,\,14.9]$ & $+1.0$ $[-3.8,\,5.9]$ \\
+2028 & 53.9 & 49.8 & 43.6 & 44.9 & 51.0 & $+9.0$ $[5.2,\,12.8]$ & $+4.1$ $[0.3,\,8.0]$ \\
+2029 & 57.5 & 51.4 & 50.7 & 47.6 & 48.1 & $+9.8$ $[6.1,\,13.6]$ & $+6.1$ $[1.5,\,10.6]$ \\
+2030 & 55.9 & 52.4 & 49.4 & 46.5 & 51.0 & $+9.4$ $[4.7,\,14.2]$ & $+3.6$ $[-0.8,\,7.9]$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize All five seeds favour greedy over uniform (all CIs exclude 0); risk over uniform is positive in 5/5 seeds but significant in 3/5.
+\end{minipage}
+\end{table}

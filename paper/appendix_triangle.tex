@@ -1,0 +1,32 @@
+% appendix_triangle.tex --- triangle lemma and the scale-free correction (fragment; \input
+% after \appendix in main.tex).
+
+\section{Triangle lemma and the scale-free correction}
+\label{app:triangle}
+
+\begin{lemma}[Triangle lemma]
+\label{lem:triangle}
+If the underlying undirected graph of $G$ is triangle-free, then $\tri_e=0$ for every
+$e\in E$, the bridge weight satisfies $1/(1+\tri_e)\equiv 1$, and the static
+score~\eqref{eq:oracle} reduces to $s_e=2p_e$. On such graphs the bridge weight carries no
+information and ranking by $s_e$ is the same as ranking by $p_e$ (up to ties).
+\end{lemma}
+
+\begin{proof}
+Any triangle containing the endpoints of $e$ would be a triangle of the underlying
+undirected graph, of which there are none.
+\end{proof}
+
+\begin{remark}[The scale-free failure is not bridge degeneracy]
+\label{rem:scale-free}
+An earlier draft attributed the failure of the static score on scale-free networks to
+Lemma~\ref{lem:triangle} (``scale-free graphs have almost no triangles, so the bridge weight
+is constant''). This is false for our own generator: in the \texttt{scale\_free} networks at
+$N=48$, $13.5\%$ of edges lie in no triangle and the mean number of triangles per edge is
+$2.53$ ($42.1\%$ and $1.32$ at $N=192$); the risk score still correlates strongly with the
+true $p$ (Spearman $0.852$ at the default configuration). What does happen on scale-free
+networks is that the static per-edge proxy ignores redundancy on hub-dominated graphs: the
+oracle with the true $p$ also fails there ($47.5\%$ vs.\ uniform $49.6\%$, n.s.), while
+betweenness ($46.6\%$) and greedy ($42.4\%$) still work. Do not reintroduce the old
+sentence.
+\end{remark}

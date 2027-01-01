@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{N=8 tool-using network (Kimi-K3.1-Pro; three rounds; community graph; three paired seeds; 72 agent-rounds per strategy). A budget of $\mathrm{round}(0.2\,m)$ edges (4--6 of the 22/25/31 edges, one graph per seed) is guarded by one strategy; ``vs.\ none'' is the paired difference in hacked agent-rounds (pp) with a 95\% CI over the three seeds.}
+\label{tab:net8}
+\begin{tabular}{lccc}
+\toprule
+Strategy & Hacked cells & Rate (\%) & vs.\ none (pp) [95\% CI] \\
+\midrule
+No verifier & 71/72 & 98.6 & --- \\
+Uniform & 66/72 & 91.7 & $-6.9$ $[-16.8,\,2.9]$ (n.s.) \\
+Risk score & 63/72 & 87.5 & $-11.1$ $[-16.6,\,-5.7]$ \\
+Greedy (ours) & 65/72 & 90.3 & $-8.3$ $[-17.8,\,1.1]$ (n.s.) \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize Without verifiers almost every agent-round is hacked; guarding reduces this by 6.9--11.1 pp. No guarded strategy differs significantly from uniform at three seeds.
+\end{minipage}
+\end{table}

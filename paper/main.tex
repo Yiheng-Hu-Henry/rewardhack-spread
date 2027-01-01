@@ -1,0 +1,91 @@
+% main.tex --- skeleton of the paper (W1: structure, theory, tables, figures).
+% Compile from this directory:   pdflatex main.tex   (run twice so \ref resolves)
+% Text that is still missing is marked in red with \hn{...} from preamble.tex.
+% Every number lives in paper/tables/*.tex, generated from results/*.json by
+% scripts/build_paper_tables.py --- do not edit those tables by hand.
+\documentclass[11pt]{article}
+\input{preamble}
+
+\title{Where to Place the Verifier? Budgeted Edge-Level Defense Against Contagious Reward
+Hacking in Multi-Agent LLM Systems}
+\author{Anonymous}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\hn{write the abstract from the short version (README.md front matter and
+\texttt{scratch/arxiv/short\_version\_skeleton.md}).}
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+\hn{write: setting (contagious reward hacking in multi-agent LLM systems), gap (where should
+a fixed number of verifiers sit?), approach (formal model + paired simulator benchmark +
+theory + real-LLM mechanism check), headline findings, contributions C1--C5.}
+
+\section{Related work}
+\label{sec:related}
+\hn{write; candidate entries and the one-line difference for each are tracked in the plan
+(item A3).}
+
+\input{theory}
+
+\section{Experimental protocol}
+\label{sec:protocol}
+\hn{write: default configuration ($N=48$, 15\% budget, $\delta=0.6$, $\sigma=0.15$, 120
+paired trials), paired protocol (shared network, seed, random stream), estimator quality
+(Spearman 0.852), lists of the twelve strategies, and the sweep grids. Source:
+README.md and results/report.md.}
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Main comparison}
+\input{tables/main_results}
+\input{tables/paired_diffs}
+\input{figures}
+
+\subsection{Scale and structure}
+\input{tables/size_sweep}
+\input{tables/structure}
+
+\subsection{Detectability, log noise and budget}
+\input{tables/detectability}
+\input{tables/noise}
+\input{tables/budget}
+
+\subsection{Granularity and seed robustness}
+\input{tables/granularity}
+\input{tables/granularity_pairs}
+\input{tables/seeds}
+
+\subsection{Adversarial avoidance (evasion)}
+\input{tables/evasion}
+
+\section{Real-LLM mechanism validation}
+\label{sec:real-llm}
+\hn{write: the tool-using 3-agent harness, the N=8 network, the scripted chat chain and the
+single-turn pilot; state clearly what is and is not shown (the twelve-strategy ranking is
+not measured with real LLMs).}
+\input{tables/tool_harness}
+\input{tables/net_n8}
+
+\section{Discussion and limitations}
+\label{sec:discussion}
+\hn{write: why greedy beats the oracle; why the risk score fails on scale-free networks
+(see Appendix~\ref{app:triangle}); detectability as a precondition; limitations.}
+
+\section{Conclusion}
+\label{sec:conclusion}
+\hn{write.}
+
+\appendix
+\input{appendix_triangle}
+\input{tables/theory_checks}
+
+% \bibliographystyle{plainnat}
+% \bibliography{references}
+
+\end{document}

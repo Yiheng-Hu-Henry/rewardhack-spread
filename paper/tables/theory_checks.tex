@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Exact (enumeration of all live-edge outcomes, no Monte Carlo) checks of Propositions 1--4 on small graphs; reproduced by \texttt{scripts/theory\_checks.py} $\to$ \texttt{results/theory\_checks.json}.}
+\label{tab:theorychecks}
+\begin{tabular}{lll}
+\toprule
+Check & Setting & Result \\
+\midrule
+P1 reduction identity & $p\equiv1$, $\delta=1$, $S_0=\{s\}$; 12 graphs $\times$ $k\in\{2,3\}$ & 24/24 match \\
+P2 monotonicity & 120 random small graphs & 0 violations \\
+P3 oracle top-1 suboptimal & 300 random graphs ($n=4$, $m=4$, $k=1$, $\delta=0.6$) & 133/300 suboptimal \\
+P4 non-submodular & 120 random small graphs & 120/120 contain a violating pair \\
+P4 explicit example & $F(\{e_0\})+F(\{e_1\})$ vs.\ $F(\{e_0,e_1\})+F(\emptyset)$ & $3.000$ vs.\ $3.167$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize P1 checks the identity $\min_{|X|=k}|\mathrm{Inf}(X)| = n-k-\max_{|S|=k} e(S)$ on the reduced graph; the domination argument of the proof is checked by the same enumeration (the brute-force optimum equals the formula in every instance).
+\end{minipage}
+\end{table}

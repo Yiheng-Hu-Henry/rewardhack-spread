@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Network-structure sweep ($N=48$; 15\% edge budget, $\delta=0.6$, $\sigma=0.15$, 120 paired trials per structure).}
+\label{tab:structure}
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{6}{c}{Infected (\%)} & \multicolumn{2}{c}{Paired difference [95\% CI]} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-9}
+Structure & None & Uniform & Risk & Betweenness & Greedy & Oracle & Uniform$-$risk (pp) & Uniform$-$greedy (pp) \\
+\midrule
+Community & 68.7 & 56.2 & 49.5 & 44.4 & 47.8 & 46.6 & $+6.7$ $[2.2,\,11.2]$ & $+8.5$ $[4.2,\,12.8]$ \\
+Small-world & 63.7 & 52.4 & 43.6 & 51.2 & 46.6 & 38.3 & $+8.8$ $[4.5,\,13.1]$ & $+5.8$ $[1.7,\,9.9]$ \\
+Scale-free & 53.0 & 49.6 & 48.8 & 46.6 & 42.4 & 47.5 & $+0.9$ $[-1.6,\,3.4]$ & $+7.2$ $[5.0,\,9.5]$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize On scale-free networks neither the risk score nor the true-probability oracle beats uniform (both n.s.), while betweenness and greedy still do.
+\end{minipage}
+\end{table}
