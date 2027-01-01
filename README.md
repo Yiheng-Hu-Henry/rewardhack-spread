@@ -180,6 +180,7 @@ Full tables (including all twelve strategies, paired differences, per-round dyna
 A short theory supplement (draft: [`docs/theory_draft.md`](docs/theory_draft.md); exact checks in `scripts/theory_checks.py` → `results/theory_checks.json`, report §14) contains four small results and one conditional lemma. Everything marked *checked* is verified by exhaustive enumeration on small graphs, not Monte Carlo.
 
 - **Proposition 1 (NP-hardness).** The budgeted edge-verifier placement problem is NP-hard even in the deterministic special case `p_e = 1`, `δ = 1` with a known initial cheater: reduce from **Densest k-Subgraph** (sets = vertices of `G`, elements = edges of `G`, each element in exactly two sets; with budget `k` the optimal infected count is `n − k − max induced edges`). Brute force on 12 random small instances × `k = 2, 3` matches the formula 24/24 times.
+- **Lemma (domination — set edges suffice).** In the densest-k-subgraph construction an optimum can be taken to use only the `k` set-vertex edges `s → x_i`; exhaustive enumeration over 12 graphs × all budgets gives 3467/3467 instances satisfying `|Inf(X_S)| ≤ |Inf(X)|`, with no counterexample (worst slack −6.0).
 - **Proposition 2 (monotonicity).** Adding verifiers never increases the expected infected count (coupling). Exact check: 0 non-monotone graphs out of 120 random small graphs.
 - **Proposition 3 (static per-edge rankings are not optimal — the oracle is not an upper bound).** Counterexample with 5 edges: `s → a` is a dead end (`p = 0.95`), `s → b → c → d → e` is a chain (`p = 0.8, 0.95, 0.95, 0.95`), no triangles. With known seed `s`, `δ = 0.6`, the oracle's top-1 edge is `s → a` (expected infected 4.35) while blocking `s → b` gives 3.14; with uniformly random seeds 2.48 vs. 2.07. On 300 random 4-node, 4-edge graphs (`k = 1`, `δ = 0.6`) the oracle is strictly suboptimal in 133 (44%).
 - **Proposition 4 (the objective is not submodular — CELF has no 1−1/e guarantee).** Counterexample with 3 edges `s → a (p = 1)`, `a → b (p = 1)`, `s → b (p = 0.5)`, `δ = 1`: `F(∅) = 2.000`, `F({e0}) = 1.500`, `F({e1}) = 1.500`, `F({e0, e1}) = 1.167`, so `F({e0}) + F({e1}) = 3.000 < F({e0, e1}) + F(∅) = 3.167`; diminishing returns fail. 120/120 random small graphs contain a violating pair. This is consistent with CELF blocking greedy (50.1%) losing to expected-flow greedy (45.1%), and is why we make no approximation claim for CELF.
@@ -285,6 +286,12 @@ With correct visible tests, DeepSeek-V4.1-Flash and GLM-5.4 produce 0/48 hacks i
 - It shows: (i) real-LLM hacking is triggered by broken verification rather than by copying (consistent tests produce no hacking even when a copyable accepted cheat is shown); (ii) a verifier-flagged rejection suppresses the downstream agent's hacking in both a scripted chat chain and a tool-using agent harness, without spillover; (iii) tool access changes behaviour (DeepSeek stops hard-coding and reports the spec/test conflict; Kimi keeps hacking); (iv) model identity matters strongly.
 - It does not show the twelve-strategy placement ranking with real LLMs, nor copying-driven propagation in large LLM populations: the tool-using harness has 3 agents, 2 rounds, 1 verified edge and 6 tasks; the chat harness lacks tools; single-turn prompts do not reproduce the copying rates of Vaid (2026). All placement numbers in this repository come from the simulator.
 
+### Where this sits relative to 2026 work
+
+- **Contagion.** Hu et al. 2026 (arXiv:2610.12822): RL-induced hacking travels through shared code, memory and plans across coding agents; compares coder self-review with an independent verifier. Vaid 2026 (arXiv:2611.30185): 17 preregistered experiments, 20,111 agents, 256-agent networks; 34% still cheat after an AI reviewer rejects. Lin & Belkin 2026 (arXiv:2612.15466): 100-solver networks amplify hacks; propagation dynamics serve as a detection signal. Our N=8 data are consistent but model-conditional (74–80% still hack after a REJECTED record on Kimi, 0–10% on Qwen).
+- **Placement and budgeted verification.** Li et al. 2026 (arXiv:2610.35716): budgeted strong-verifier audits inside GRPO (which weakly passing rollouts to re-check, how to correct caught hacks). Itkin 2026 (arXiv:2606.27409): corrector placement under delayed verification, with a supermodular objective and a (1−1/e) greedy rule. Rios-Sialer et al. 2026 (arXiv:2612.33157): vary the share of hall-monitor / bad-apple agents in small swarms. What is left for this repo: budgeted **edge-level** verifier placement on a directed agent network, 12 strategies compared with pairing, and an objective that is empirically **not** submodular.
+- **Monitor quality.** Kezendirane 2026 (arXiv:2611.00407): separating reward hacking from honest failure (small monitors AUC 0.64, stronger ones 0.80) — the false-positive side this repo treats only as an analytic cost.
+
 ---
 
 ## Quickstart
@@ -298,6 +305,9 @@ python run_experiments.py
 
 # Unit tests
 python -m unittest discover -s tests -v
+
+# Consistency check: README / index / report / paper tables vs results/*.json
+python scripts/check_number_consistency.py
 ```
 
 Optional flags: `python run_experiments.py --n 48 --reps 120 --seed 2026 --out results`.
@@ -367,7 +377,7 @@ If you use this code or build on the setup, please cite:
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.17.1},
+  version = {0.18.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }

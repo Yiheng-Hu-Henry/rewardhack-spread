@@ -40,7 +40,7 @@ def find_engine() -> tuple[str, str] | None:
     return None
 
 
-def compile_one(engine: str, exe: str, tex: str, passes: int = 2) -> tuple[bool, str]:
+def compile_one(engine: str, exe: str, tex: str, passes: int = 3) -> tuple[bool, str]:
     os.makedirs(OUT, exist_ok=True)
     env = {**os.environ, "TEXINPUTS": PAPER + os.pathsep + OUT + os.pathsep}
     if engine == "tectonic":
@@ -77,9 +77,9 @@ def compile_one(engine: str, exe: str, tex: str, passes: int = 2) -> tuple[bool,
             if ln.startswith("!") or "Undefined control sequence" in ln or \
                "Missing " in ln or "LaTeX Error" in ln:
                 lines.append("\n".join(raw[i:i + 4]))
-        warns = [ln for ln in raw if "Warning" in ln and "Reference" in ln]
+        warns = [ln for ln in raw if "Warning" in ln and ("Reference" in ln or "undefined" in ln)]
         if warns:
-            lines.append(f"({len(warns)} reference warnings)")
+            lines.append(f"({len(warns)} reference/citation warnings)")
     if not lines:
         lines = [ln for ln in out.splitlines()[-12:]]
     return ok, "\n".join(lines[-40:])

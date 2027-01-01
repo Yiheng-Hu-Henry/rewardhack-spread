@@ -64,3 +64,17 @@
 
 ## TODO（写正文前）
 - [x] arXiv:2605.02964 = Thaman 单作者 RHB（已核实）；2607.11751 未入 bib，暂不需查
+
+## 2027-01-02 查新补录（arXiv API 核实，已入 refs.bib + related.tex + discussion.tex）
+
+| 键 | arXiv | 是什么 | 与我们最近的点 | 差别（we say） |
+|---|---|---|---|---|
+| hu2026transmissible | 2610.12822 | 单个 agent 经编码 RL 学会的 hack 经共享代码/记忆/计划传播；比较 coder 自审 vs 独立 verifier 两种缓解 | 传播存在 + 独立 verifier 有效 | 无预算、无网络、不选边；我们做「固定预算放哪些边」的配对基准 |
+| vaid2026causal | 2611.30185 | 17 项预注册实验、6 模型、20111 agents；256-agents 网络邻居传播 44% vs 2%；被拒后仍 34% 作弊 | 拒绝标签≠万能（与我们 Kimi 74–80% 一致） | 他们测标签效应，我们测放置效应；我们在 discussion 新增段明确对齐 |
+| lin2026proof | 2612.15466 | 100-solver 网络里 hack 放大；传播动力学（首达时间/斜率）作为检测信号 | swarm 放大、传播可观 | 检测视角，非布防放置 |
+| riossialer2026colluding | 2612.33157 | small swarm 里 hall monitors / bad apples 按比例放入的影响 | 最接近「放监督者」 | 变 monitor agent 比例（节点角色），不是选边；我们 E 边验证器 |
+| li2026audit | 2610.35716 | GRPO 里强验证器预算分配（哪些弱通过 rollout 送审 + 被抓 hack 的奖励） | 最接近「预算化审计」 | 单模型训练 batch 内选 rollout，不是网络边放置；其 correction 是奖励塑形，我们 correction 是「纠正发送者」并建模误报代价 |
+| itkin2026delayed | 2606.27409 | 延迟验证下 corrector 放图上的稳定性阈值；超模→贪心 (1-1/e) | 最接近「图上放验证者」 | 幻觉共识/ground-truth 纠正，不是 reward hacking 拦截；其 (1−1/e) 依赖超模，我们目标是经验非子模 |
+| kezendirane2026hacking | 2611.00407 | monitor 区分 hacked vs honest failure；小 monitor AUC 0.64，强 monitor 0.80 | 误报/漏报测量 | 我们误报用解析代价（φ × 验证边流量份额），他们做 monitor 能力 |
+
+结论：相关度最高的三篇（Li 2026 审计分配、Itkin 2026 图上 corrector 放置、Hu 2026 可传播 hack + 独立 verifier）合起来把「gap」压窄为：**有向网络上固定预算的边级验证器放置 + 成对 12 策略基准 + 非子模/无近似保证的理论特征**；「首次发现传播」已不是我们的贡献，写稿/答辩时不要那样说。

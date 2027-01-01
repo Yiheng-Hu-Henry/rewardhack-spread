@@ -817,6 +817,7 @@ def _theory_block(out_dir: str) -> list[str]:
     oc = c["oracle_counterexample"]
     dks = c["densest_k_subgraph_reduction"]
     tri = c["triangle_stats"]
+    dl = c["domination_lemma"]
     F = hs["F"]
 
     def g(mask_bin: str) -> float:
@@ -828,6 +829,8 @@ def _theory_block(out_dir: str) -> list[str]:
            f"- **命题 1（NP-hard）**：即使 $p_e\\equiv 1$、$\\delta=1$、初始作弊者已知，选 k 条边放验证者仍 NP-hard——"
            f"由 Densest k-Subgraph 归约（集合=顶点，元素=G 的边，每条边恰好属于两个集合；最优感染数 = n − k − 选中 k 个顶点的诱导边数）。"
            f"12 个随机小实例 × k=2,3 的暴力枚举与公式一致：{dks['match']}/{dks['tested']}。\n",
+           f"- **引理（支配引理：集合边足够）**：在 DkS 构造中，最优解可只取 k 条集合顶点边 s→x_i；"
+           f"12 张图 × 全部预算的穷举检查：{dl['holds']}/{dl['tested']} 个实例满足 |Inf(X_S)| ≤ |Inf(X)|，无反例。\n",
            f"- **命题 2（单调性）**：加验证者不会让期望被带偏人数上升（耦合证明）。精确检查 {rg['tested']} 个随机小图，"
            f"非单调图 {rg['graphs_non_monotone']} 个。\n",
            f"- **命题 3（静态逐边排序不是最优，oracle 也不是上界）**：5 条边的反例（s→a 为死胡同 p=0.95；s→b→c→d→e 链，p=0.8, 0.95, 0.95, 0.95）。"

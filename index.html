@@ -290,6 +290,9 @@
           <li>Influence blocking, immunisation and sensor placement typically assume undirected, homogeneous-probability graphs.</li>
           <li>Here: directed multi-agent network, heterogeneous edge probabilities estimated from noisy logs only, and an explicit normal-task latency cost.</li>
           <li>Exact optimal blocking is NP-hard; we compare deployable heuristics, strong baselines and an oracle instead of solving for the optimal cut.</li>
+          <li>2026 contagion work: Hu et al. (<code>arXiv:2610.12822</code>) — RL-induced hacking spreads through shared code, memory and plans, and an independent verifier mitigates it; Vaid (<code>arXiv:2611.30185</code>) — rejection is weak protection (34% still cheat); Lin &amp; Belkin (<code>arXiv:2612.15466</code>) — swarm amplification and propagation dynamics as a detection signal. Our data are model-conditional in the same direction.</li>
+          <li>2026 placement / allocation: Li et al. (<code>arXiv:2610.35716</code>) — budgeted strong-verifier audits inside GRPO; Itkin (<code>arXiv:2606.27409</code>) — corrector placement under delayed verification, supermodular objective with a (1−1/e) greedy rule; Rios-Sialer et al. (<code>arXiv:2612.33157</code>) — hall-monitor vs. bad-apple share in small swarms. Ours is budgeted <i>edge-level</i> placement on a directed agent network, with a non-submodular objective.</li>
+          <li>Monitor quality: Kezendirane (<code>arXiv:2611.00407</code>) — separating hacking from honest failure (AUC 0.64 vs. 0.80); here false positives are treated only as an analytic cost.</li>
         </ul>
       </div>
     </div>
@@ -306,6 +309,7 @@
     <p class="caption" style="margin:0 0 12px">Exact small-graph checks (exhaustive enumeration, no Monte Carlo): <code>scripts/theory_checks.py</code> → <code>results/theory_checks.json</code>; draft in <code>docs/theory_draft.md</code>; report §14.</p>
     <ul class="plain">
       <li><b>Proposition 1 (NP-hardness).</b> Even for <code>p_e = 1</code>, <code>δ = 1</code> with a known initial cheater, choosing k edges is NP-hard: reduce from Densest k-Subgraph (sets = vertices of G, elements = edges of G; optimum infected = n − k − max induced edges). Brute force matches the formula 24/24 (12 instances × k = 2, 3).</li>
+      <li><b>Domination lemma (set edges suffice).</b> In the Densest k-Subgraph construction an optimum can be taken to use only the k set-vertex edges s → x_i; exhaustive enumeration over 12 graphs × all budgets gives 3467/3467 instances with |Inf(X_S)| ≤ |Inf(X)| (no counterexample).</li>
       <li><b>Proposition 2 (monotonicity).</b> Adding verifiers never increases expected infections (coupling); 0 violations on 120 random small graphs.</li>
       <li><b>Proposition 3 (static per-edge rankings are not optimal).</b> 5-edge counterexample (dead-end branch s→a with p = 0.95 vs. chain s→b→c→d→e with p = 0.8, 0.95, 0.95, 0.95): with known seed and δ = 0.6 the oracle picks s→a (4.35 expected infected) while blocking s→b gives 3.14; on 300 random 4-node/4-edge graphs the oracle is strictly suboptimal in 133 (44%).</li>
       <li><b>Proposition 4 (not submodular → no 1−1/e guarantee).</b> 3-edge counterexample s→a (p=1), a→b (p=1), s→b (p=0.5), δ=1: F(∅)=2.000, F({e0})=F({e1})=1.500, F({e0,e1})=1.167, so 3.000 &lt; 3.167 — diminishing returns fail; 120/120 random small graphs contain a violation. Consistent with CELF (50.1%) losing to expected-flow greedy (45.1%).</li>
@@ -489,7 +493,7 @@ python -m unittest discover -s tests -v</pre>
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.17.1},
+  version = {0.18.0},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }</pre>

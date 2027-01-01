@@ -23,5 +23,7 @@ jobs:
           pip install -r requirements.txt
       - name: Unit tests
         run: python -m unittest discover -s tests -v
+      - name: Number consistency (README / index / report / paper tables vs results JSON)
+        run: python scripts/check_number_consistency.py
       - name: Smoke run (full pipeline, reduced reps)
         run: python run_experiments.py --n 24 --reps 4 --out /tmp/rhs_smoke

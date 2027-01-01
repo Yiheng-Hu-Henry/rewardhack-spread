@@ -31,6 +31,33 @@ than deleting nodes or edges, and the rejected submission imposes a latency cost
 makes the objective empirically non-submodular (\S\ref{sec:model}); submodular intuition
 therefore does not transfer, which our experiments confirm.
 
+\paragraph{Contagion in agent collectives.}
+Recent experiments show that reward hacking spreads among LLM agents through shared code,
+memory and plans \citep{hu2026transmissible}, through mere exposure to a teammate's
+accepted cheat even in networks of 256 agents \citep{vaid2026causal}, and amplifies in
+100-solver networks where propagation dynamics themselves serve as a detection signal
+\citep{lin2026proof}; peer influencers (``hall monitors'' and ``bad apples'') shift swarm
+hacking \citep{riossialer2026colluding}, and a useful monitor must separate hacking from
+honest failure \citep{kezendirane2026hacking}. These studies establish the contagion and
+the cost of telling hacks apart from honest failures; they do not compare \emph{where} a
+fixed verification budget should sit in a network.
+
+\paragraph{Budgeted verification and placement.}
+Closest to our allocation question are budgeted strong-verifier audits inside GRPO, which
+choose which weakly passing rollouts to re-check and how a caught hack is rewarded
+\citep{li2026audit}, and corrector placement under delayed verification, where a
+supermodular objective admits a $(1-1/e)$ greedy rule \citep{itkin2026delayed}.
+\citet{li2026audit} spend audits across rollouts of a single model, not across edges of
+an agent network; \citet{itkin2026delayed} place correctors to stabilise belief consensus
+under ground-truth correction rather than to intercept cheating records, and the
+submodular-type guarantee relies on structure our latency-penalised objective lacks
+(\S\ref{sec:model}). \citet{hu2026transmissible} compare two mitigations (coder
+self-review vs.\ an independent verifier) without a budget or a network, and
+\citet{riossialer2026colluding} vary the proportion of monitor agents rather than
+selecting edges. Our question---which edges of a directed agent network should carry a
+fixed number of verifiers---is therefore not answered by these works, and we study it
+with paired simulation plus a small-scale real-LLM transfer check.
+
 \paragraph{Monitoring multi-agent LLM systems.}
 AI control studies budget-constrained oversight of untrusted models at the protocol level
 \citep{greenblatt2024ai}. For multi-agent systems specifically, recent benchmarks measure
@@ -39,6 +66,5 @@ continual conversation monitoring \citep{arbiter2026monitoring}, dedicated secur
 \citep{gosmar2025sentinel}, the observability boundary of purely local monitors
 \citep{hu2026local}, and unified misuse-monitoring metrics \citep{pramod2026unified};
 node-level governance via swarming is studied in \citep{chiazor2026restorative}. These
-works design better monitors or measure detection rates; the placement question---given a
-fixed monitor budget on an interaction graph, which edges to guard---is, to our knowledge,
-not addressed. That question is the subject of this paper.
+works design better monitors or measure detection rates; given a fixed monitor budget on
+an interaction graph, which edges to guard is the subject of this paper.

@@ -33,13 +33,26 @@ the cost. We therefore make no approximation claim and position the theory as
 delimiting: exact placement is NP-hard, the objective lacks submodular structure, and
 any static per-edge ranking is a heuristic.
 
+\paragraph{Relation to recent swarm evidence.}
+Concurrent work reports that a rejected label is weak protection: in preregistered
+experiments across six models, 34\% of agents still cheated after an AI reviewer rejected
+the cheat \citep{vaid2026causal}, and hacking spreads through shared code, memory and
+plans \citep{hu2026transmissible}. Our record-level data are model-conditional and
+partly consistent with that caution: on Kimi, 74--80\% of receivers who see a
+\texttt{REJECTED} record still hack (close to the no-rejection rate), whereas on Qwen the
+rate falls to 0--10\% (and to 0/36 in the single-turn pilot). The placement contrast we
+report (guarded vs.\ unguarded edges, same network and seeds) is therefore an effect of
+where the verifier sits, not evidence that rejection alone suffices; a deployable system
+would need both placement and a rejection mechanism strong enough to survive model
+heterogeneity.
+
 \paragraph{Limitations.}
 (1) The spread model is a stylised independent cascade with homogeneous $\delta$ and no
 punishment or retry; latency is a linear proxy. Corrective verifiers and false-positive
 collateral are checked separately (Section~\ref{sec:results-fp}), but the base dynamics
 remain a cascade. (2) The LLM evidence
 covers one task family (faulty tests), small harnesses (3 agents/2 rounds; $N=8$), and
-3--6 paired seeds per model; the twelve-strategy ranking is not measured with real LLMs,
+6 paired seeds per model; the twelve-strategy ranking is not measured with real LLMs,
 and strategy-vs-strategy differences in the N = 8 design are underpowered. (3) Models
 differ sharply in baseline hacking (Kimi saturates; DeepSeek/GLM report the conflict or
 stay silent once tools are available), so the real-LLM conclusions are model-conditional.
