@@ -42,7 +42,7 @@ def find_engine() -> tuple[str, str] | None:
 
 def compile_one(engine: str, exe: str, tex: str, passes: int = 2) -> tuple[bool, str]:
     os.makedirs(OUT, exist_ok=True)
-    env = {**os.environ, "TEXINPUTS": PAPER + os.pathsep}
+    env = {**os.environ, "TEXINPUTS": PAPER + os.pathsep + OUT + os.pathsep}
     if engine == "tectonic":
         cmd = [exe, "-X", "compile", tex, "--outdir", OUT, "--keep-logs"]
     else:

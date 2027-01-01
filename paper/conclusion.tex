@@ -1,0 +1,16 @@
+We asked where a fixed audit budget of edge verifiers should sit to contain contagious
+reward hacking in multi-agent LLM systems. A paired-trial simulator over directed
+heterogeneous agent networks gives a concrete answer: a lightweight greedy expected-flow
+strategy is the best deployable placement, beating uniform by $12.3$\,pp at the default
+configuration, by $11.5$\,pp at $N=1024$, and by $14.4$\,pp when hacked agents actively
+avoid verified edges; a log-only risk score comes within $0.3$\,pp of a true-probability
+oracle; edge-level placement beats node-level; and no stronger baseline (deployable
+min-cut, CELF blocking greedy) overturns the ranking. A short theory note delimits the
+problem: placement is NP-hard, the blocking objective is monotone but not submodular
+(there is no greedy approximation guarantee), and static per-edge rankings --- even with
+true probabilities --- are not optimal. A tool-using real-LLM harness validates the
+mechanism end to end: one verifier on an edge cuts downstream hacking by $-67$\,pp on
+Kimi, guarding is significant in both models of an $N=8$ network, and receivers who see a
+\texttt{REJECTED} record hack far less --- down to 0--12\% on Qwen3.8 --- than receivers
+who see \texttt{ACCEPTED} records. The remaining work is to extend the real-LLM evidence
+beyond the mechanism check and to turn the theory note into fully checked proofs.

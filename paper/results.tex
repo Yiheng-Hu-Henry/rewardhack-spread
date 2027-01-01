@@ -1,0 +1,107 @@
+\subsection{Main comparison}
+\label{sec:results-main}
+
+Table~\ref{tab:main} compares all twelve placements at the default configuration and
+Figure~\ref{fig:main} shows the paired differences. Without verifiers 66.8\% of agents
+are infected; uniform placement reaches 57.4\% and random 56.7\%. The greedy
+expected-flow strategy is best at 45.1\%, followed by edge betweenness (48.3\%) and the
+lightweight risk score (49.9\%), which matches the true-probability oracle (49.7\%).
+
+\input{tables/main_results}
+
+Table~\ref{tab:paired} gives the paired differences. Uniform $-$ greedy is $+12.3$\,pp
+(95\% CI $[+7.7, +16.8]$), uniform $-$ betweenness $+9.1$\,pp and uniform $-$ risk
+$+7.5$\,pp; greedy $-$ risk is $-4.8$\,pp ($[-8.8, -0.8]$), with greedy better in 59\% of
+pairs. Single-signal heuristics do not close the gap: traffic-only 52.4\%, PageRank
+54.0\%, degree 56.5\%, bridge-only 57.5\% --- the bridge term is useless without
+probability estimation.
+
+\input{tables/paired_diffs}
+\input{figures}
+
+Two stronger baselines do not overturn the ranking (Table~\ref{tab:paired}). The
+deployable min-cut reaches 58.8\%, statistically indistinguishable from uniform
+($-1.4$\,pp, $[-4.7, +2.0]$, n.s.). CELF blocking greedy reaches 50.1\%: greedy flow is
+still $5.0$\,pp better ($[-9.0, -0.9]$) at roughly $1/100$ of the placement cost
+(${\sim}3$\,ms vs.\ $0.3$\,s per trial), consistent with the failure of submodularity
+(Proposition~4).
+
+\subsection{Scale and structure}
+\label{sec:results-scale}
+
+The greedy advantage does not decay with size (Table~\ref{tab:size}, Figure~\ref{fig:size}):
+greedy beats uniform by $+6.3$, $+11.3$, $+8.7$, $+14.4$, $+11.9$, $+10.0$, $+11.0$ and
+$+11.5$\,pp at $N = 12, 24, 48, 96, 192, 256, 512, 1024$ (all significant; $N=8$ gives
+$+1.0$\,pp, n.s.). The risk score peaks at $N=24$ ($+8.0$\,pp) and stays significant at
+$N=512$ ($+3.4$, $[+1.4,+5.5]$) and $N=1024$ ($+4.5$, $[+3.1,+5.9]$).
+
+\input{tables/size_sweep}
+
+Structure matters for the runner-ups, not for greedy (Table~\ref{tab:structure},
+Figure~\ref{fig:structure}). On community graphs betweenness is best (44.4\%) with greedy
+close behind (47.8\%). On small-world graphs the risk score is the best practical
+strategy (43.6\%) although the oracle is lower still (38.3\%). On scale-free graphs the
+risk score loses significance against uniform --- and so does the \emph{true-probability}
+oracle (47.5\%, n.s.), while betweenness (46.6\%) and greedy (42.4\%) still win. The
+scale-free failure is therefore a property of the static per-edge proxy, not of
+estimation error (Appendix~\ref{app:triangle}).
+
+\input{tables/structure}
+
+\subsection{Detectability, log noise and budget}
+\label{sec:results-sweeps}
+
+Detection is a precondition (Table~\ref{tab:delta}, Figure~\ref{fig:delta}): uniform $-$
+greedy is $+1.1$\,pp at $\delta=0.2$ ($[-2.2,+4.5]$, n.s.), $+7.1$\,pp at $\delta=0.5$
+and $+8.9$\,pp at $\delta=0.85$ ($[+4.3,+13.5]$). Low detectability compresses every
+strategy towards the no-defence baseline.
+
+\input{tables/detectability}
+
+Log noise degrades estimation-based strategies gracefully (Table~\ref{tab:sigma},
+Figure~\ref{fig:noise}). As $\sigma$ rises from $0$ to $0.5$ the score's Spearman
+correlation falls $0.959 \to 0.466$, risk degrades $47.5\% \to 51.4\%$ and greedy
+$42.8\% \to 46.6\%$, while betweenness (45.7\%) and the oracle (45.8\%) are unaffected by
+construction. The ranking survives moderate noise.
+
+\input{tables/noise}
+
+Larger budgets help every propagation-aware strategy and preserve the ordering
+(Table~\ref{tab:budget}, Figure~\ref{fig:budget}): at a 45\% budget greedy reaches
+23.2\% infected versus uniform 36.0\% and none 64.9\%.
+
+\input{tables/budget}
+
+\subsection{Granularity and seed robustness}
+\label{sec:results-granularity}
+
+Edge-level placement beats node-level placement at a matched number of audited edges
+(Tables~\ref{tab:granularity} and~\ref{tab:granularity-diff}): node-level greedy 55.3\%
+vs.\ edge-level 45.1\% ($+10.1$\,pp, $[+5.5,+14.7]$), node-level risk 57.3\% vs.\
+49.9\% ($+7.4$\,pp), node-level oracle 54.8\% vs.\ 49.7\% ($+5.1$\,pp, $[+0.8,+9.4]$).
+The single exception is node-level random (53.0\%), which is \emph{better} than uniform
+edge coverage ($-4.5$\,pp): whole-agent coverage spreads the budget better than uniform
+edge coverage. Every node-level strategy is still beaten by edge-level greedy.
+
+\input{tables/granularity}
+\input{tables/granularity_pairs}
+
+Across five random seeds (2026--2030, 120 paired trials each) uniform $-$ greedy is
+positive in 5/5 seeds ($+9.0$ to $+12.3$\,pp, mean $+10.2$) with a CI excluding zero in
+5/5; uniform $-$ risk is positive in 5/5 ($+1.0$ to $+7.5$\,pp) but significant in only
+3/5 (Table~\ref{tab:seeds}). The ranking is not an artefact of one seed batch.
+
+\input{tables/seeds}
+
+\subsection{Adversarial avoidance (evasion)}
+\label{sec:results-evasion}
+
+If infected agents know which edges are verified and avoid them (propagation probability
+on verified edges multiplied by $1 - \mathrm{evasion}$; detection unchanged), structural
+placement becomes worth \emph{more}, not less (Table~\ref{tab:evasion}). At full evasion
+($N=48$, 15\% budget, $\delta=0.6$, 60 paired trials) greedy and betweenness reach
+35.9\%, risk 41.7\%, uniform 50.3\% and none 68.2\%: uniform $-$ greedy grows from
+$+8.1$ to $+14.4$\,pp ($[+7.8,+21.0]$) and uniform $-$ risk opens from $+2.5$ (n.s.) to
+$+8.6$\,pp ($[+2.6,+14.6]$). Greedy remains best or tied with betweenness throughout.
+
+\input{tables/evasion}

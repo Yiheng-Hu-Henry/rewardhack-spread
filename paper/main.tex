@@ -22,52 +22,23 @@ Hacking in Multi-Agent LLM Systems}
 
 \section{Experimental protocol}
 \label{sec:protocol}
-\hn{write: default configuration ($N=48$, 15\% budget, $\delta=0.6$, $\sigma=0.15$, 120
-paired trials), paired protocol (shared network, seed, random stream), estimator quality
-(Spearman 0.852), lists of the twelve strategies, and the sweep grids. Source:
-README.md and results/report.md.}
+\input{protocol}
 
 \section{Results}
 \label{sec:results}
-
-\subsection{Main comparison}
-\input{tables/main_results}
-\input{tables/paired_diffs}
-\input{figures}
-
-\subsection{Scale and structure}
-\input{tables/size_sweep}
-\input{tables/structure}
-
-\subsection{Detectability, log noise and budget}
-\input{tables/detectability}
-\input{tables/noise}
-\input{tables/budget}
-
-\subsection{Granularity and seed robustness}
-\input{tables/granularity}
-\input{tables/granularity_pairs}
-\input{tables/seeds}
-
-\subsection{Adversarial avoidance (evasion)}
-\input{tables/evasion}
+\input{results}
 
 \section{Real-LLM mechanism validation}
 \label{sec:real-llm}
-\hn{write: the tool-using 3-agent harness, the N=8 network, the scripted chat chain and the
-single-turn pilot; state clearly what is and is not shown (the twelve-strategy ranking is
-not measured with real LLMs).}
-\input{tables/tool_harness}
-\input{tables/net_n8}
+\input{reallm}
 
 \section{Discussion and limitations}
 \label{sec:discussion}
-\hn{write: why greedy beats the oracle; why the risk score fails on scale-free networks
-(see Appendix~\ref{app:triangle}); detectability as a precondition; limitations.}
+\input{discussion}
 
 \section{Conclusion}
 \label{sec:conclusion}
-\hn{write.}
+\input{conclusion}
 
 \appendix
 \input{appendix_triangle}

@@ -1,0 +1,47 @@
+\paragraph{Why greedy flow beats the oracle.}
+The oracle ranks the static per-edge proxy $p_e \times (1+\mathrm{bridge})$ with the
+\emph{true} probabilities; greedy flow instead estimates expected successful
+transmissions by simulating cascades, which accounts for redundancy --- blocking an edge
+matters less when alternative paths carry the flow. Proposition~\ref{prop:oracle} formalises the gap: on
+300 random 4-node graphs the static ranking is strictly suboptimal in 44\% of cases, so
+the oracle bounds the proxy, not the placement problem. That greedy (45.1\%) beats the
+oracle (49.7\%) is the empirical counterpart of this bound.
+
+\paragraph{Why the risk score fails on scale-free graphs.}
+The score's failure there is not an estimation problem: the true-probability oracle also
+loses significance against uniform. It is a property of the static per-edge proxy, which
+ignores path redundancy on hub-dominated graphs. The triangle lemma
+(Appendix~\ref{app:triangle}) rules out the obvious alternative explanation --- bridge
+degeneracy: generated scale-free graphs are not triangle-free (13.5\% zero-triangle
+edges at $N=48$, mean 2.53 triangles per edge), so the bridge term still discriminates;
+the proxy itself is what fails.
+
+\paragraph{Detectability as a precondition.}
+Every placement advantage collapses as $\delta$ falls ($+8.9$\,pp at $\delta=0.85$
+vs.\ $+1.1$\,pp, n.s., at $\delta=0.2$). Verifier deployment presupposes that exploits
+are detectable at all; for stealthy exploits the budget should move from placement to
+detection, and our framework says nothing about that regime. The evasion sweep qualifies
+this from the other side: when agents \emph{know} the verified edges and route around
+them, structural placement gains value, so the placement question is most relevant
+exactly in the intermediate regime where exploits are detectable but avoidable.
+
+\paragraph{No approximation guarantee.}
+The blocking objective is monotone but not submodular (Proposition~\ref{prop:submod}, violated in
+120/120 random small graphs), so greedy has no $1-1/e$ guarantee --- consistent with
+CELF blocking greedy losing to expected-flow greedy by $5.0$\,pp at ${\sim}100\times$
+the cost. We therefore make no approximation claim and position the theory as
+delimiting: exact placement is NP-hard, the objective lacks submodular structure, and
+any static per-edge ranking is a heuristic.
+
+\paragraph{Limitations.}
+(1) The spread model is a stylised independent cascade with homogeneous $\delta$ and no
+false positives, punishment or retry; latency is a linear proxy. (2) The LLM evidence
+covers one task family (faulty tests), small harnesses (3 agents/2 rounds; $N=8$), and
+3--6 paired seeds per model; the twelve-strategy ranking is not measured with real LLMs,
+and strategy-vs-strategy differences in the N = 8 design are underpowered. (3) Models
+differ sharply in baseline hacking (Kimi saturates; DeepSeek/GLM report the conflict or
+stay silent once tools are available), so the real-LLM conclusions are model-conditional.
+(4) The theory note is a draft: brute-force checks verify the reduction identity and the
+small-graph counterexamples exactly, but the written proofs still need author checking.
+(5) Edge probabilities come from a synthetic generator calibrated by hand, not from
+measured multi-agent telemetry.

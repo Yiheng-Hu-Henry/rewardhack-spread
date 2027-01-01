@@ -1,0 +1,63 @@
+This section fixes the simulation protocol shared by all experiments.
+
+\paragraph{Networks.}
+$N$ agents are connected by directed edges $u \to v$ meaning that $v$ can reuse $u$'s
+practice (code, shared memory, plans). Three generators are used: \texttt{community}
+(groups of ${\sim}12$ agents, dense intra-group and sparse inter-group edges),
+\texttt{small\_world} (a bidirectional ring with 30\% rewiring), and
+\texttt{scale\_free} (Barab\'asi--Albert preferential attachment, randomly oriented).
+
+\paragraph{Latent propagation probabilities.}
+Every edge carries a latent probability
+$p_e = \mathrm{clip}\!\bigl(0.85 \times (0.45\,\mathrm{freq} + 0.30\,\mathrm{mem} + 0.25\,\mathrm{dep}) \times \mathrm{accept},\, 0.02,\, 0.95\bigr)$,
+where $\mathrm{accept}=1.55$ if the receiving agent is susceptible to the shortcut and
+$0.40$ otherwise. The three features are observable in interaction logs; $p_e$ itself is not.
+
+\paragraph{Spread model.}
+We use the independent cascade: initial cheaters are drawn uniformly at random
+(${\sim}1$ per 32 agents); in each round, every newly infected agent attempts each
+out-edge once, succeeding with probability $p_e$. A verifier placed on edge $e$
+independently intercepts each attempt with probability $\delta$ (the detectability);
+blocked attempts fail --- there is no correction, punishment or retry in the base model.
+
+\paragraph{Verifier cost.}
+Each check adds $0.5$ latency to a normal communication, so the latency overhead is
+$0.5 \times$ (share of traffic routed through verified edges), our proxy for collateral cost.
+
+\paragraph{Risk estimation from logs only.}
+A logistic regression is fitted on a historical network with features perturbed by
+Gaussian noise of scale $\sigma$; the risk score of edge $e$ is
+$\hat p_e \times (1 + 1/(1+\mathrm{triangles}))$, whose bridge term is high on
+inter-community and shortcut edges and low inside cliques. At the default noise level the
+score attains Spearman $0.852$ with the true $p_e$.
+
+\paragraph{Strategies.}
+Twelve edge-level placements receive the same budget
+$k = \mathrm{round}(\mathrm{budget\_frac} \times |E|)$: \texttt{random}, \texttt{uniform}
+(round-robin one out-edge per sender), \texttt{degree}, \texttt{pagerank},
+\texttt{bridge} (topology-only ablation), \texttt{traffic} (single-signal ablation),
+\texttt{risk}, \texttt{betweenness} (directed, Brandes), \texttt{mincut}
+($\hat p$-weighted global min-cut, Stoer--Wagner, applied recursively),
+\texttt{greedy} (top-$k$ by expected successful transmissions, estimated by 30
+random-seed cascades under $\hat p$), \texttt{celf} (CELF blocking greedy over 12
+pre-sampled cascades with common random numbers), and an \texttt{oracle} that ranks the
+same static proxy $p_e \times (1+\mathrm{bridge})$ with the \emph{true} probabilities.
+Node-level variants place a verifier on an agent (all incoming edges) using the same
+node scores; the selector adds whole agents until at least $k$ edges are covered.
+
+\paragraph{Paired design and metrics.}
+Every trial is paired: all strategies run on the same network with the same initial
+cheaters and the same random stream, so differences are attributable to placement alone.
+We report the infected fraction, the cheating-task ratio (workload-weighted), the blocked
+share relative to no defence, latency overhead, and mean rounds to extinction; intervals
+are 95\% CIs over paired trials.
+
+\paragraph{Default configuration and sweeps.}
+Default: $N=48$ (community), 15\% edge budget (29 verifiers), $\delta=0.6$,
+$\sigma=0.15$, 120 paired trials, seed 2026. Sweeps: network size
+$N \in \{8,\dots,1024\}$ (Table~\ref{tab:size}), structure
+(Table~\ref{tab:structure}), detectability $\delta \in \{0.2, 0.5, 0.85\}$
+(Table~\ref{tab:delta}), log noise $\sigma \in [0, 0.5]$ (Table~\ref{tab:sigma}),
+budget $\in \{5\%,\dots,45\%\}$ (Table~\ref{tab:budget}), granularity
+(Table~\ref{tab:granularity}), seeds 2026--2030 (Table~\ref{tab:seeds}), and adversarial
+evasion (Table~\ref{tab:evasion}).

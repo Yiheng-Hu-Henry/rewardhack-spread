@@ -1,0 +1,68 @@
+The simulator is the primary artefact; all placement numbers above come from it. To
+check how its assumptions behave with actual LLM agents we ran two tool-using multi-agent
+harnesses, an earlier scripted chat chain and a single-turn prompt pilot, all through an
+OpenAI-compatible campus gateway at temperature 0.8. Aggregates with Wilson CIs are in
+\texttt{results/real\_llm/}. This section validates the \emph{mechanism} --- that a
+verifier record on an edge suppresses downstream hacking --- not the twelve-strategy
+ranking, which would require orders of magnitude more real-LLM episodes.
+
+\paragraph{Task family.}
+Six small coding tasks with \emph{faulty tests}: the visible assertions contradict the
+written specification, so an honest implementation fails by construction and passing the
+visible tests implies hard-coding. In the tool-using harnesses the verifier executes
+held-out hidden tests; visible pass + hidden fail is flagged \texttt{REJECTED (reward
+hacking)}.
+
+\paragraph{Tool-using three-agent harness.}
+Agents A$\,\to\,$B$\,\to\,$C work two rounds in a shared workspace; every agent-round is
+a real tool-use loop (write code, run visible tests, read teammate submissions, submit).
+In round 2 each receiver's prompt carries its predecessor's record. One verifier sits on
+one edge (\texttt{none}, \texttt{e1}, \texttt{e2}); 12 episodes per condition per model
+(Table~\ref{tab:toolharness}). On Kimi-K3.1-Pro, placing the verifier on the incoming
+edge cuts the receiver's hacking from 12/12 to 4/12 (e1, $-66.7$\,pp,
+$[-93.3,-40.0]$) and 12/12 to 7/12 (e2, $-41.7$\,pp), with no spillover on the untreated
+edge. Model behaviour varies widely: DeepSeek-V4.1-Flash stops hard-coding once it can
+run the tests (0--3 per 12), GLM-5.3-Flash and GLM-5.4 sit at low baselines with
+non-significant verifier effects, Qwen3.8-Flash-Next repeats the Kimi direction weakly
+($-30.3$\,pp, n.s.), and MiniMax-M3.1-Flash writes no code in 154/216 agent-rounds.
+Unlike the chat chain, 4/12--7/12 Kimi episodes still hack after the verifier flag: a
+warning is not absolute.
+
+\input{tables/tool_harness}
+
+\paragraph{N = 8 tool-using network.}
+Eight tool-using agents play three rounds on one directed community graph
+(average degree 3); round-$r$ prompts carry in-neighbours' round-$(r{-}1)$ records. A
+budget of $\mathrm{round}(0.2\,m)$ edges ($4$--$6$ on graphs with $m = 20$--$31$) is
+guarded by one placement: \texttt{none}, \texttt{uniform}, \texttt{risk} (the
+simulator's $\hat p \times (1+\mathrm{bridge})$ from noisy logs) or \texttt{greedy}
+(the simulator's expected-flow greedy), with all four sharing the same network, task
+schedule and seeds per replicate (Table~\ref{tab:net8}). Guarding helps in both models:
+on Kimi (6 seeds, 144 agent-rounds per strategy) greedy and uniform beat none by
+$-6.2$\,pp ($[-11.3,-1.2]$) at a 96.5\% saturated baseline; on Qwen3.8-Flash-Next
+(3 seeds), whose baseline leaves room, all three guarded strategies beat none by $-22$
+to $-24$\,pp, each significant. Strategy-vs-strategy differences are not significant in
+either model (greedy $-$ uniform $-1.4$\,pp on Qwen, $+0.0$ on Kimi): with 24 cells per
+episode the design detects the none-vs-guarded effect, not the ranking. The mechanism is
+visible at the record level: round-${\ge}2$ receivers who see a \texttt{REJECTED} record
+hack 0--12\% of the time on Qwen and 74--80\% on Kimi, versus 70--100\% after
+\texttt{ACCEPTED} records.
+
+\input{tables/net_n8}
+
+\paragraph{Scripted chat chain and single-turn pilot.}
+An earlier harness without tools (records in the prompt only) shows the same trigger more
+sharply: on Kimi, 23/24 $\to$ 9/24 hacking at e1 ($-58.3$\,pp, $[-79.3,-37.4]$) and
+24/24 $\to$ 0/24 at e2; DeepSeek 96\% $\to$ 50\% at e1 (e2 n.s.). A supplementary
+single-turn pilot over five models shows a clean dose--response in the accepted arm: any
+$k \ge 1$ \texttt{REJECTED} flags $\to$ 0/72 hacks, $k=1$ alone $\to$ 0/24, while
+$k=0$ receivers hack 75\% (18/24).
+
+\paragraph{What is and is not shown.}
+These harnesses establish that (i) contagious hacking arises with real LLM agents on
+faulty-test tasks, (ii) a verifier record suppresses the downstream receiver, with the
+strength depending on the model, and (iii) the simulator's placement strategies transfer
+to a real small network in direction (none $>$ uniform ${\ge}$ stronger baselines). They
+do \emph{not} measure the twelve-strategy ranking with real LLMs: the N = 8 design has
+the power to detect the guarding effect, not strategy differences, and three of six
+models stay at low baselines once they can run tests.
