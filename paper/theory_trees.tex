@@ -92,6 +92,74 @@ Nemhauser, Wolsey and Fisher (1978); the equivalent statement for $F=F(\emptyset
 follows by substituting $H\ge(1-1/e)(F(\emptyset)-\mathrm{OPT}_k)$.
 \end{proof}
 
+\begin{corollary}[Any number of simultaneous seeds on an out-tree]
+\label{cor:multiseed}
+Let $G$ be an out-arborescence rooted at $r$ and let $S\subseteq V$ be an arbitrary
+set of initially infected vertices (independent cascade, one live/dead draw per arc).
+Then $H(X):=F(\emptyset)-F(X)$ is monotone submodular.
+\end{corollary}
+
+\begin{proof}
+A vertex $s$ can infect $v$ only if $s$ is an ancestor of $v$, and the ancestors of $v$
+form a chain. Hence the arcs that can carry infection to $v$ lie on the unique root
+path of $v$, and the seed paths $P_{s,v}$, $s\in S$, are \emph{nested}: for $s'$ above
+$s$ on the chain, $P_{s',v}\supseteq P_{s,v}$, so the live-event of the longer path
+implies that of the shorter one. The union of the nested live-events is therefore the
+event that the path of the \emph{nearest} seed $s^\ast(v)$ (the deepest seed on the
+chain) is live, and
+\begin{equation}
+  \Pr[v\text{ infected}] = w_{s^\ast(v),v}\, z^{|X\cap P_{s^\ast(v),v}|},
+  \qquad
+  F(X)=\sum_v w_{s^\ast(v),v}\, z^{|X\cap P_{s^\ast(v),v}|},
+  \label{eq:nearest-seed}
+\end{equation}
+which is exactly the decomposition~\eqref{eq:tree-decomp} with the mixture weights
+replaced by the nearest-seed assignment; the submodularity argument of
+Proposition~\ref{prop:tree-submod} applies verbatim.
+\end{proof}
+
+\paragraph{Submodularity fails for multiple seeds off a common chain.}
+Outside out-trees, two seeds already suffice to break submodularity. Take a directed
+tree with two leaves $s_1,s_2$ sending arcs $e_1,e_2$ into a common hub $v$ (and
+nothing below $v$), with transmission probabilities $q_1,q_2$ and $z:=1-\delta$. The
+gain from blocking the two parallel routes is \emph{super-additive}: a direct
+computation gives
+\begin{equation}
+  H(\{e_1\})+H(\{e_2\})-H(\{e_1,e_2\})
+  \;=\;-\,q_1q_2\,(1-z)^2\;<\;0
+  \label{eq:or-violation}
+\end{equation}
+whenever both routes are viable ($q_1,q_2>0$, $z<1$, i.e.\ $\delta>0$). Redundant
+parallel routes are an OR: the hub stays infected if either route is live, so blocking
+both routes together is worth strictly more than the sum of blocking them separately,
+because a single dead route does not stop the other from carrying infection into the
+shared hub. A machine-verified instance that isolates the effect ($n=6$, arcs
+$3{\to}1$, $4{\to}1$ into hub $1$, no arc out of the hub, so only the two parallel
+arcs matter; $q_{31}=0.83$, $q_{41}=0.74$, $\delta=0.5$, seeds $\{3,4\}$) gives
+exactly $H(\{e_{31}\})+H(\{e_{41}\})=0.171<0.324=H(\{e_{31},e_{41}\})$, i.e.\ a
+violation of $q_1q_2(1-z)^2=0.154$. Across $250$
+random oriented trees with two seeds, $37$ contain violating pairs
+($2\,870$ of $151\,604$ pairs); with three to four seeds, $56$ of $250$
+($7\,612$ violations). By contrast, on out-arborescences no violation was found
+($330$k pairs across $500$ graphs, two to four seeds), consistent with
+Corollary~\ref{cor:multiseed}.
+
+\paragraph{Exactness requires a point seed.}
+Proposition~\ref{prop:tree-greedy-exact} does not extend to singleton mixtures. A
+minimal machine-verified counterexample: out-tree with arcs $0{\to}1$, $0{\to}2$,
+$2{\to}3$, $2{\to}4$, $p=(0.107,0.917,0.610,0.547)$, $\delta=0.5$, seed mixture
+$(0.164,0.151,0.373,0.297,0.015)$ over vertices $0$--$4$, $k=2$: greedy picks
+$\{e_{02},e_{23}\}$ with $F=1.4746$, while the optimum is $\{e_{23},e_{24}\}$ with
+$F=1.4707$ (gap $0.0039$). The mechanism is that with seeds concentrated below the
+root, ancestry domination fails---an arc upstream of a seed does not protect the seed
+itself, so greedy can spend budget above the seed mass where the optimum guards the
+two branches right below the dominant seed. Over $2\,277$ mixture instances (uniform,
+single-spike, two-spike and random mixtures; $\delta\in\{0.2,0.5,0.8,1\}$), greedy was
+suboptimal in $7$ (worst gap $0.043$). Whether optimal placement for mixtures on
+out-trees admits a polynomial algorithm is open; the DP of
+Proposition~\ref{prop:tree-dp} does not directly apply, because a vertex's infection
+probability then couples blocks on several converging paths rather than one.
+
 \begin{proposition}[Exact DP on an out-tree]
 \label{prop:tree-dp}
 Let $G$ be an out-arborescence rooted at $r$ and let $\mu$ be the point mass at $r$.
@@ -237,7 +305,13 @@ Proposition~\ref{prop:tree-greedy-exact} we additionally ran two adversarial bat
 $n\le14$ and $\delta\in\{0.05,\dots,1\}$, greedy vs.\ brute force over all $k\le4$:
 $0$ failures, worst absolute gap $0$; (ii) $200$ forest instances with $2$--$3$ trees,
 per-tree scalings in $\{0.01,\dots,100\}$ and shared budget (the decomposition target of
-Step 4): $0$ failures. Outside trees, $36$ of $60$ random digraphs
+Step 4): $0$ failures. For Corollary~\ref{cor:multiseed} and the two failure
+paragraphs, the script additionally checks: multi-seed submodularity on out-trees
+($2$ and $3$--$4$ seeds, $250$ graphs each, $330\,520$ pairs: $0$ violations) versus
+randomly oriented trees ($37$ of $250$ graphs with two seeds contain violating pairs,
+$2\,870$ of $151\,604$; $56$ of $250$ with three to four seeds, $7\,612$), and the
+mixture-greedy battery ($2\,277$ instances, $7$ suboptimal, worst gap $0.043$, plus
+the fixed counterexample asserted to reproduce). Outside trees, $36$ of $60$ random digraphs
 ($n\in\{4,5\}$, $m\in\{4,6\}$, uniform single seed) already contain violating pairs
 ($9\,453$ violations in $48\,848$ pairs), and the depth-2 reduction of
 Proposition~\ref{prop:np-hard} is NP-hard, so the exactness genuinely stops at the tree
@@ -258,12 +332,15 @@ heuristics can only be compared empirically.
 
 \begin{remark}[Open items]
 \label{rem:tree-open}
-(i) The proof of Proposition~\ref{prop:tree-greedy-exact} uses a point seed; whether
-greedy stays exactly optimal for arbitrary singleton mixtures on out-trees (where
-Proposition~\ref{prop:tree-submod} still gives $(1-1/e)$) is open.
-(ii) Preliminary checks with several simultaneous seeds on a tree show no
-violation ($9\,228$ pairs); the proofs above assume singleton mixtures because with
-several seeds the dependence between overlapping paths no longer factors as a single
-path product. (iii) Whether the tree DP extends to bounded treewidth (and at what
-exponential cost in the width) is open.
+(i) Exactness is a point-seed phenomenon (see the counterexample above); whether
+optimal placement for singleton mixtures on out-trees admits a polynomial algorithm is
+open---the DP of Proposition~\ref{prop:tree-dp} does not directly apply, and the
+mixture case is the natural next hardness question.
+(ii) Whether the tree DP and the exactness theorem extend to bounded treewidth (and at
+what exponential cost in the width) is open; the obstruction is the same
+re-convergence that breaks submodularity.
+(iii) Corollary~\ref{cor:multiseed} is proved via the nearest-seed reduction; the
+boundary for mixtures on \emph{general} oriented trees (where
+Proposition~\ref{prop:tree-submod} still holds for a single random seed) is captured
+numerically but not characterized analytically.
 \end{remark}

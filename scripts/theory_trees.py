@@ -379,6 +379,113 @@ def check_greedy_forest(rng, trials: int = 200):
     return {"cases": tested, "greedy_suboptimal": fails}
 
 
+def check_multiseed(trials: int = 250):
+    """Multi-seed submodularity: out-trees (expect 0 violations, nearest-seed
+    reduction, Corollary) vs randomly oriented trees (violations expected)."""
+    def battery(orient: str, nseed: int, seed: int):
+        rng = random.Random(seed)
+        viol = tested = graphs = 0
+        for _ in range(trials):
+            n = rng.randint(4, 7)
+            edges, pe = random_out_tree(rng, n)
+            if orient == "random":
+                edges = [(b, a) if rng.random() < 0.5 else (a, b) for a, b in edges]
+            m = len(edges)
+            if m > 7:
+                continue
+            delta = rng.choice([0.3, 0.5, 0.8, 1.0])
+            seeds = set(rng.sample(range(n), nseed))
+            W = F_general(n, edges, pe, frozenset(), delta, seeds)
+            H = lambda X: W - F_general(n, edges, pe, X, delta, seeds)
+            subs = [frozenset(c) for c in itertools.chain.from_iterable(
+                itertools.combinations(range(m), r) for r in range(m + 1))]
+            seen = False
+            for i in range(len(subs)):
+                for j in range(i + 1, len(subs)):
+                    A, B = subs[i], subs[j]
+                    tested += 1
+                    if H(A) + H(B) < H(A | B) + H(A & B) - 1e-9:
+                        viol += 1
+                        seen = True
+            graphs += int(seen)
+        return {"trials": trials, "graphs_with_violation": graphs,
+                "pairs_tested": tested, "violations": viol}
+
+    return {
+        "outtree_2seeds": battery("out", 2, 555),
+        "outtree_3_4seeds": battery("out", 3, 556),
+        "random_orient_2seeds": battery("random", 2, 557),
+        "random_orient_3_4seeds": battery("random", 3, 558),
+    }
+
+
+def check_mixture_greedy():
+    """Greedy exactness fails for singleton mixtures on out-trees.
+
+    (a) the fixed minimal counterexample must reproduce a positive gap;
+    (b) a random battery counts how often greedy is suboptimal.
+    """
+    # (a) fixed counterexample
+    n = 5
+    edges = [(0, 1), (0, 2), (2, 3), (2, 4)]
+    pe = [0.107, 0.917, 0.61, 0.547]
+    seedw = [0.164, 0.151, 0.373, 0.297, 0.015]
+    delta, k = 0.5, 2
+    m = len(edges)
+    best = min(F_tree(n, edges, pe, frozenset(c), delta, seedw)
+               for c in itertools.combinations(range(m), k))
+    X = set()
+    for _ in range(k):
+        cand = {e: F_tree(n, edges, pe, X | {e}, delta, seedw)
+                for e in range(m) if e not in X}
+        X.add(min(cand, key=cand.get))
+    g = F_tree(n, edges, pe, frozenset(X), delta, seedw)
+    fixed = {"greedy_F": round(g, 6), "opt_F": round(best, 6),
+             "gap": round(g - best, 6), "greedy_set": sorted(X)}
+    assert g - best > 1e-6, "mixture counterexample no longer reproduces"
+
+    # (b) random battery
+    rng = random.Random(31415)
+    fails = tested = 0
+    worst = 0.0
+    for _ in range(600):
+        n = rng.randint(4, 8)
+        edges, pe = random_out_tree(rng, n)
+        m = len(edges)
+        delta = rng.choice([0.2, 0.5, 0.8, 1.0])
+        style = rng.choice(["uniform", "spike_low", "two_spike", "random"])
+        if style == "uniform":
+            seedw = [1.0 / n] * n
+        elif style == "spike_low":
+            seedw = [0.0] * n
+            seedw[rng.randint(n // 2, n - 1)] = 1.0
+        elif style == "two_spike":
+            seedw = [0.0] * n
+            a, b = rng.sample(range(n), 2)
+            seedw[a] = rng.uniform(0.05, 0.95)
+            seedw[b] = 1.0 - seedw[a]
+        else:
+            w = [rng.random() for _ in range(n)]
+            s = sum(w)
+            seedw = [x / s for x in w]
+        for k in range(1, min(m, 4) + 1):
+            X = set()
+            for _ in range(k):
+                cand = {e: F_tree(n, edges, pe, X | {e}, delta, seedw)
+                        for e in range(m) if e not in X}
+                X.add(min(cand, key=cand.get))
+            g = F_tree(n, edges, pe, frozenset(X), delta, seedw)
+            b = min(F_tree(n, edges, pe, frozenset(c), delta, seedw)
+                    for c in itertools.combinations(range(m), k))
+            tested += 1
+            if g - b > 1e-9:
+                fails += 1
+                worst = max(worst, g - b)
+    return {"fixed_counterexample": fixed,
+            "battery_cases": tested, "greedy_suboptimal": fails,
+            "worst_gap": round(worst, 6)}
+
+
 def F_general_single(n: int, edges, pe, X, delta: float) -> float:
     """Expected infected count, uniform over single-vertex seeds, exact enumeration."""
     return sum(F_general(n, edges, pe, X, delta, s) for s in range(n)) / n
@@ -422,6 +529,8 @@ def main():
         "greedy": check_greedy(rng),
         "greedy_adversarial": check_greedy_adversarial(rng),
         "greedy_forest": check_greedy_forest(rng),
+        "multiseed": check_multiseed(),
+        "mixture_greedy": check_mixture_greedy(),
         "outside": check_outside(rng),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

@@ -24,6 +24,46 @@
   "cases": 200,
   "greedy_suboptimal": 0
  },
+ "multiseed": {
+  "outtree_2seeds": {
+   "trials": 250,
+   "graphs_with_violation": 0,
+   "pairs_tested": 164592,
+   "violations": 0
+  },
+  "outtree_3_4seeds": {
+   "trials": 250,
+   "graphs_with_violation": 0,
+   "pairs_tested": 165928,
+   "violations": 0
+  },
+  "random_orient_2seeds": {
+   "trials": 250,
+   "graphs_with_violation": 37,
+   "pairs_tested": 151604,
+   "violations": 2870
+  },
+  "random_orient_3_4seeds": {
+   "trials": 250,
+   "graphs_with_violation": 56,
+   "pairs_tested": 163320,
+   "violations": 7612
+  }
+ },
+ "mixture_greedy": {
+  "fixed_counterexample": {
+   "greedy_F": 1.474603,
+   "opt_F": 1.470716,
+   "gap": 0.003887,
+   "greedy_set": [
+    1,
+    2
+   ]
+  },
+  "battery_cases": 2277,
+  "greedy_suboptimal": 7,
+  "worst_gap": 0.043495
+ },
  "outside": {
   "graphs": 60,
   "graphs_with_violation": 39,
