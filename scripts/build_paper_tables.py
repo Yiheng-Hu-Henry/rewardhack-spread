@@ -197,7 +197,7 @@ def size_sweep(m: dict) -> None:
             r"120 paired trials per size; each size uses its own seed batch)."
         ),
         label="tab:size",
-        colspec="rccccc",
+        colspec="rcccccc",
         header=r"$N$ & Uniform & Risk & Betweenness & Greedy & Uniform$-$risk (pp) & Uniform$-$greedy (pp) \\",
         rows=rows,
         group_header=r" & \multicolumn{4}{c}{Infected (\%)} & \multicolumn{2}{c}{Paired difference [95\% CI]} \\",
@@ -445,7 +445,7 @@ def tool_harness() -> None:
             r"intention-to-treat: all valid episode-cells in the condition (none vs.\ verifier on that edge)."
         ),
         label="tab:toolharness",
-        colspec="llcccccc",
+        colspec="llccccc",
         header=(
             r"Model & Receiver (edge) & None & Verifier & Diff (pp) [95\% CI] & "
             r"Treated: none & Treated: verifier \\"
@@ -513,7 +513,7 @@ def evasion() -> None:
             r"detection $\delta=0.6$ is unchanged. $N=48$, 15\% budget, 60 paired trials."
         ),
         label="tab:evasion",
-        colspec="ccccccc",
+        colspec="cccccccc",
         header=(
             r"Evasion & None & Greedy & Betweenness & Risk & Uniform & "
             r"Uniform$-$greedy (pp) & Uniform$-$risk (pp) \\"
