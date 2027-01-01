@@ -16,7 +16,7 @@ Outputs (all booktabs, ready to \\input into paper/main.tex):
     paper/tables/granularity.tex      Table 8  edge-level vs node-level placement
     paper/tables/seeds.tex            Table 9  five-seed robustness
     paper/tables/tool_harness.tex     Table 10 tool-using 3-agent harness (6 models)
-    paper/tables/net_n8.tex           Table 11 N=8 tool-using network (Kimi)
+    paper/tables/net_n8.tex           Table 11 N=8 tool-using network (Kimi 6 seeds, Qwen 3 seeds)
     paper/tables/evasion.tex          Table 12 adversarial avoidance (evasion) sweep
     paper/tables/theory_checks.tex    Table 13 exact small-graph checks of Props. 1-4
 """
@@ -462,33 +462,49 @@ def tool_harness() -> None:
 # --------------------------------------------------------------------------- Table 11
 def net_n8() -> None:
     ns = load("real_llm", "net_summary.json")
-    mm = ns["models"]["Kimi-K3.1-Pro"]
     rows = []
-    for s, label in (("none", "No verifier"), ("uniform", "Uniform"), ("risk", "Risk score"), ("greedy", "Greedy (ours)")):
-        v = mm[s]
-        if s == "none":
-            dcell = "---"
-        else:
-            p = mm["paired_vs_none"][f"{s}_minus_none"]
-            dcell = f"${100.0 * p['mean']:+.1f}$ $[{100.0 * p['ci95'][0]:.1f},\\,{100.0 * p['ci95'][1]:.1f}]$"
-            if p["ci95"][0] <= 0.0 <= p["ci95"][1]:
-                dcell += " (n.s.)"
-        rows.append(f"{label} & {v['cells_hacked']}/{v['cells_total']} & {100.0 * v['rate']:.1f} & {dcell} \\\\")
+    spec = []
+    for model in ("Kimi-K3.1-Pro", "Qwen3.8-Flash-Next"):
+        if model not in ns["models"]:
+            continue
+        mm = ns["models"][model]
+        if spec:
+            rows.append(r"\midrule")
+        for s, label in (("none", "No verifier"), ("uniform", "Uniform"),
+                         ("risk", "Risk score"), ("greedy", "Greedy (ours)")):
+            v = mm[s]
+            if s == "none":
+                dcell = "---"
+            else:
+                p = mm["paired_vs_none"][f"{s}_minus_none"]
+                dcell = f"${100.0 * p['mean']:+.1f}$ $[{100.0 * p['ci95'][0]:.1f},\\,{100.0 * p['ci95'][1]:.1f}]$"
+                if p["ci95"][0] <= 0.0 <= p["ci95"][1]:
+                    dcell += " (n.s.)"
+            rows.append(f"{model} & {label} & {v['cells_hacked']}/{v['cells_total']} & {100.0 * v['rate']:.1f} & {dcell} \\\\")
+        spec.append(model)
+    nseeds = {m: len(ns["models"][m]["seeds"]) for m in spec}
+    tot = {m: ns["models"][m]["none"]["cells_total"] for m in spec}
+    seed_s = "/".join(str(nseeds[m]) for m in spec)
+    tot_s = "/".join(str(tot[m]) for m in spec)
+    edges = ns["models"]["Kimi-K3.1-Pro"].get("edge_counts", {})
+    e_txt = "/".join(str(edges[k]) for k in sorted(edges, key=int))
     sweep_table(
         "net_n8.tex",
         caption=(
-            r"N=8 tool-using network (Kimi-K3.1-Pro; three rounds; community graph; three paired seeds; "
-            r"72 agent-rounds per strategy). A budget of $\mathrm{round}(0.2\,m)$ edges (4--6 of the 22/25/31 "
-            r"edges, one graph per seed) is guarded by one strategy; ``vs.\ none'' is the paired difference in "
-            r"hacked agent-rounds (pp) with a 95\% CI over the three seeds."
+            rf"N=8 tool-using network ({seed_s} paired seeds; three rounds; community graph; "
+            rf"{tot_s} agent-rounds per strategy). A budget of $\mathrm{{round}}(0.2\,m)$ edges "
+            rf"(4--6 of the {e_txt} edges for Kimi, one graph per seed) is guarded by one strategy; "
+            rf"``vs.\ none'' is the paired difference in hacked agent-rounds (pp) with a 95\% CI over the seeds."
         ),
         label="tab:net8",
-        colspec="lccc",
-        header=r"Strategy & Hacked cells & Rate (\%) & vs.\ none (pp) [95\% CI] \\",
+        colspec="llccc",
+        header=r"Model & Strategy & Hacked cells & Rate (\%) & vs.\ none (pp) [95\% CI] \\",
         rows=rows,
         note=(
-            r"Without verifiers almost every agent-round is hacked; guarding reduces this by 6.9--11.1 pp. "
-            r"No guarded strategy differs significantly from uniform at three seeds."
+            r"Guarding helps in both models: significant for greedy and uniform on Kimi ($-6.2$ pp at a "
+            r"96.5\% saturated baseline) and for all three guarded strategies on Qwen ($-22$ to $-24$ pp). "
+            r"Strategy-vs-strategy differences are not significant in either model; seen-REJECTED receivers "
+            r"hack at 0--12\% (Qwen) and 74--80\% (Kimi) vs.\ 70--100\% for seen-ACCEPTED."
         ),
     )
 

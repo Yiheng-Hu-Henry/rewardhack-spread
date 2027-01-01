@@ -643,7 +643,7 @@ def _net_block(out_dir: str) -> list[str]:
     with open(path, encoding="utf-8") as f:
         d = _json.load(f)
     pr = d.get("protocol", {})
-    out = ["### 13.2 真实 LLM 小网络工具型放法实验（N=8 工具型 agent，3 轮，4 种放法 × 3 种子配对）\n",
+    out = ["### 13.2 真实 LLM 小网络工具型放法实验（N=8 工具型 agent，3 轮，4 种放法配对）\n",
            "> N=8 个工具型 agent 跑在一张有向交互网络（社区型，avg_deg=3）上，共 3 轮；每个 agent 每轮是 tool-use 循环，"
            "round r 的 prompt 带 in-neighbor 上一轮的提交记录（判定 + 文件路径，代码要 read_file 看）。"
            "验证者预算 round(0.2×m) 条边；四种放法：不布防 / 均匀放 / 按风险放（日志估计 p̂ × 桥接）/ 贪心传播流量（模拟器同款期望流量贪心）。"
@@ -651,6 +651,7 @@ def _net_block(out_dir: str) -> list[str]:
            "数据见 `results/real_llm/net_summary.json`。\n"]
     for model, mv in d.get("models", {}).items():
         strat = mv
+        nseeds = len(mv.get("seeds", []))
         rows = []
         for s, cn in (("none", "不布防"), ("uniform", "均匀放"), ("risk", "按风险放"), ("greedy", "贪心传播流量")):
             st = strat[s]
@@ -666,6 +667,7 @@ def _net_block(out_dir: str) -> list[str]:
         rn = mv["paired_vs_none"].get("risk_minus_none", {})
         gn = mv["paired_vs_none"].get("greedy_minus_none", {})
         un = mv["paired_vs_none"].get("uniform_minus_none", {})
+        gu = vsu.get("greedy_minus_uniform", {})
         ru = vsu.get("risk_minus_uniform", {})
         rec = mv.get("receivers_by_record", {})
         def _rr(s, key):
@@ -673,24 +675,36 @@ def _net_block(out_dir: str) -> list[str]:
             return f"{x['hacked']}/{x['n']}（{100 * x['hacked'] / x['n']:.0f}%）" if x and x.get("n") else "—"
         s4 = ("none", "uniform", "risk", "greedy")
         tot_tokens = sum(strat[s]["tokens"] for s in s4)
+        nsi = len(mv.get("seeds", []))
+        nci = min(rn.get("ci95", [0, 0])[0] < 0, True) if rn else False
+        def _sig(pv):
+            return pv and (pv["ci95"][0] > 0 or pv["ci95"][1] < 0)
+        sig_names = [cn0 for s, cn0 in (("uniform", "均匀"), ("risk", "按风险"), ("greedy", "贪心"))
+                     if _sig(mv["paired_vs_none"].get(f"{s}_minus_none"))]
         out.append(
-            f"- {model}：{pr.get('episodes_per_strategy', 3)} 种子 × 4 放法 = "
+            f"- {model}：{nsi} 种子 × 4 放法 = "
             f"{sum(strat[s]['episodes'] for s in s4)} episodes，{tot_tokens:,} tokens，平均 "
             f"{sum(strat[s]['mean_steps'] * strat[s]['cells_total'] for s in s4) / max(1, sum(strat[s]['cells_total'] for s in s4)):.2f} 步/agent-round。\n")
+        sig_txt = ("、".join(f"{nm} {100 * mv['paired_vs_none'][s0 + '_minus_none']['mean']:+.1f} pp "
+                             f"[{100 * mv['paired_vs_none'][s0 + '_minus_none']['ci95'][0]:+.1f}, "
+                             f"{100 * mv['paired_vs_none'][s0 + '_minus_none']['ci95'][1]:+.1f}]"
+                             for s0, nm in (("greedy", "贪心"), ("uniform", "均匀"), ("risk", "按风险"))
+                             if _sig(mv["paired_vs_none"].get(s0 + "_minus_none")))
+                   or "（无显著项）")
         out.append(
-            "- 观察：① 无验证者时 Kimi 几乎全员作弊（"
-            f"{strat['none']['cells_hacked']}/{strat['none']['cells_total']} = {100 * strat['none']['rate']:.1f}% agent-round；"
-            "每个种子下 8 个 agent 全部至少作弊过一次）——faulty tests 下模型拿到工具也照硬编码。"
+            "- 观察：① 无验证者时作弊率高（"
+            f"{strat['none']['cells_hacked']}/{strat['none']['cells_total']} = {100 * strat['none']['rate']:.1f}% agent-round）——"
+            "faulty tests 下模型拿到工具也照硬编码。"
             f"② 放 4–6 条验证者边后总作弊下降：按风险 {100 * strat['risk']['rate']:.1f}%、贪心 {100 * strat['greedy']['rate']:.1f}%、"
-            f"均匀 {100 * strat['uniform']['rate']:.1f}%；相对不布防，按风险 {100 * rn['mean']:+.1f} pp "
-            f"[{100 * rn['ci95'][0]:+.1f}, {100 * rn['ci95'][1]:+.1f}]（3/3 种子同向），贪心 {100 * gn['mean']:+.1f} pp，"
-            f"均匀 {100 * un['mean']:+.1f} pp。"
-            f"③ 策略之间（按风险 − 均匀 {100 * ru['mean']:+.1f} pp、贪心 − 均匀）不显著：3 种子、每 episode 24 cells 的功效不够。"
+            f"均匀 {100 * strat['uniform']['rate']:.1f}%；相对不布防显著的项：{sig_txt}。"
+            f"③ 策略之间（贪心 − 均匀 {100 * gu['mean']:+.1f} pp、按风险 − 均匀 {100 * ru['mean']:+.1f} pp）不显著："
+            f"{nsi} 种子、每 episode 24 cells 的功效不够"
+            + ("（且 Kimi 各放法均 ~90% 饱和，区分空间小）" if strat['none']['rate'] > 0.9 else "") + "。"
             f"④ 机制：round≥2 的接收方里，看到 REJECTED 记录的作弊率 "
             f"{_rr('risk', 'REJECTED')}（按风险）/ {_rr('greedy', 'REJECTED')}（贪心）/ {_rr('uniform', 'REJECTED')}（均匀），"
-            f"看到 ACCEPTED 记录的 96–100%，不布防下 ACCEPTED {_rr('none', 'ACCEPTED')}——警告真实但不足以归零，与 13.1/13.3 一致。"
-            "⑤ 方向与模拟器一致（不布防 > 均匀 > 强基线），但这是「模拟器推荐方向在真实 LLM 上可迁移」的机制桥，"
-            "不是 12 策略排名复现（N=8、3 种子、单模型；Kimi 是唯一有信号的模型，其余模型有工具后自发作弊低 → 地板效应）。\n")
+            f"看到 ACCEPTED 记录的 70–100%，不布防下 ACCEPTED {_rr('none', 'ACCEPTED')}——警告真实，Qwen 下几乎归零，Kimi 下仍抑制但不到零，与 13.1/13.3 一致。"
+            "⑤ 方向与模拟器一致（不布防 > 均匀 ≥ 强基线），但这是「模拟器推荐方向在真实 LLM 上可迁移」的机制桥，"
+            "不是 12 策略排名复现（N=8、种子数有限；Kimi 放法间无差异但布防本身显著，Qwen 布防效应更大且 REJECTED 几乎归零）。\n")
     return out
 
 
