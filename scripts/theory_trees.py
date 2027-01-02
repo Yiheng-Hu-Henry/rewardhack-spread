@@ -902,6 +902,133 @@ def check_frontier_family():
     return out
 
 
+# ---------------------------------------------------------------------------
+# One-dimensional exposure identity and the polynomial delta=1 algorithm
+# ---------------------------------------------------------------------------
+# Claim (exact for every delta): F(Y) = sum_v T_v(Y), where
+#   T_r = mu_r,   T_v = q_{p(v),v} * z^{1[v in Y]} * T_{p(v)} + mu_v .
+# T_v is the accumulated seed exposure arriving at v; this is the dual of the
+# (A_u, B_u) envelope. When delta = 1 (z = 0), a defended arc severs the
+# component, so T_v inside a component depends only on the component's top t;
+# the per-component cost is sum_{u in C} W_{t,u} with W_{t,u} = q-path * mu
+# accumulated from t, and a standard (vertex, component-top, budget) DP solves
+# the mixture problem in O(n^2 k^2) time.
+# ---------------------------------------------------------------------------
+def exposure_sum(n: int, children, pe, mu, X, delta: float) -> float:
+    z = 1.0 - delta
+    y = [0] * len(pe)
+    for e in X:
+        y[e] = 1
+    T = [0.0] * n
+    T[0] = mu[0]
+    order = [0]
+    for u in order:
+        for c, e in children[u]:
+            T[c] = pe[e] * (z ** y[e]) * T[u] + mu[c]
+            order.append(c)
+    return sum(T)
+
+
+def dp_delta1(n: int, children, pe, mu, k: int) -> float:
+    """Exact O(n^2 k^2) DP for singleton mixtures on an out-tree at delta = 1."""
+    anc_list: dict[int, list[int]] = {}
+
+    def collect(u: int, path: list[int]):
+        anc_list[u] = path + [u]
+        for c, e in children[u]:
+            collect(c, path + [u])
+
+    collect(0, [])
+    W = [[0.0] * n for _ in range(n)]
+
+    def fill(t: int, u: int, acc: float):
+        W[t][u] = acc
+        for c, e in children[u]:
+            fill(t, c, pe[e] * acc + mu[c])
+
+    for t in range(n):
+        fill(t, t, mu[t])
+    INF = float("inf")
+    dp = [{} for _ in range(n)]
+    for u in range(n - 1, -1, -1):
+        for t in anc_list[u]:
+            base = {0: W[t][u]}
+            for c, e in children[u]:
+                nxt: dict[int, float] = {}
+                for b1, v1 in base.items():
+                    for b2, v2 in dp[c].get(t, {}).items():
+                        b = b1 + b2
+                        if b <= k and v1 + v2 < nxt.get(b, INF):
+                            nxt[b] = v1 + v2
+                    for b2, v2 in dp[c].get(c, {}).items():
+                        b = b1 + b2 + 1
+                        if b <= k and v1 + v2 < nxt.get(b, INF):
+                            nxt[b] = v1 + v2
+                base = nxt
+            dp[u][t] = base
+    return dp[0][0].get(k, INF)
+
+
+def check_T_identity(rng, trials: int = 400):
+    bad = 0
+    for _ in range(trials):
+        n = rng.randint(2, 9)
+        edges, pe = random_out_tree(rng, n)
+        children = [[] for _ in range(n)]
+        for e, (u, v) in enumerate(edges):
+            children[u].append((v, e))
+        mu = [rng.random() for _ in range(n)]
+        s = sum(mu)
+        mu = [x / s for x in mu]
+        delta = rng.choice([0.0, 0.2, 0.5, 0.8, 1.0])
+        X = frozenset(rng.sample(range(len(edges)), rng.randint(0, len(edges))))
+        if abs(F_tree(n, edges, pe, X, delta, mu) - exposure_sum(n, children, pe, mu, X, delta)) > 1e-9:
+            bad += 1
+    assert bad == 0, f"T identity failed {bad}/{trials}"
+    return {"trials": trials, "mismatches": bad}
+
+
+def check_dp_delta1(rng, trials: int = 800):
+    bad = 0
+    for _ in range(trials):
+        n = rng.randint(2, 10)
+        edges, pe = random_out_tree(rng, n)
+        children = [[] for _ in range(n)]
+        for e, (u, v) in enumerate(edges):
+            children[u].append((v, e))
+        mu = [rng.random() for _ in range(n)]
+        s = sum(mu)
+        mu = [x / s for x in mu]
+        k = rng.randint(0, len(edges))
+        d = dp_delta1(n, children, pe, mu, k)
+        b = min(F_tree(n, edges, pe, frozenset(c), 1.0, mu)
+                for c in itertools.combinations(range(len(edges)), k))
+        if abs(d - b) > 1e-9:
+            bad += 1
+    assert bad == 0, f"delta=1 DP failed {bad}/{trials}"
+    # Fixed counterexample: greedy is not exact even at delta=1
+    edges = [(0, 1), (0, 2), (0, 3), (2, 4), (4, 5), (2, 6)]
+    pe = [0.9696, 0.6444, 0.8095, 0.6642, 0.5112, 0.8513]
+    mu = [0.247768, 0.069319, 0.256475, 0.070559, 0.066401, 0.163893, 0.125585]
+    k = 4
+    X = set()
+    for _ in range(k):
+        cand = {e: F_tree(7, edges, pe, frozenset(X | {e}), 1.0, mu)
+                for e in range(len(edges)) if e not in X}
+        X.add(min(cand, key=cand.get))
+    g = F_tree(7, edges, pe, frozenset(X), 1.0, mu)
+    ch = [[] for _ in range(7)]
+    for e, (u, v) in enumerate(edges):
+        ch[u].append((v, e))
+    b = dp_delta1(7, ch, pe, mu, k)
+    opt = min(F_tree(7, edges, pe, frozenset(c), 1.0, mu)
+              for c in itertools.combinations(range(len(edges)), k))
+    assert abs(b - opt) < 1e-9 and g - b > 0.04
+    return {"trials": trials, "mismatches": bad,
+            "greedy_counterexample": {"greedy_F": round(g, 6), "opt_F": round(b, 6),
+                                      "gap": round(g - b, 6)}}
+
+
 def F_general_single(n: int, edges, pe, X, delta: float) -> float:
     """Expected infected count, uniform over single-vertex seeds, exact enumeration."""
     return sum(F_general(n, edges, pe, X, delta, s) for s in range(n)) / n
@@ -952,6 +1079,8 @@ def main():
         "lambda_spine": check_lambda_spine(),
         "frontier_growth": check_frontier_growth(rng),
         "frontier_family": check_frontier_family(),
+        "T_identity": check_T_identity(rng),
+        "dp_delta1": check_dp_delta1(rng),
         "outside": check_outside(rng),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

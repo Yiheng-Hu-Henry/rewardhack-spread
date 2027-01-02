@@ -9,7 +9,8 @@
 %   * Proposition T2 (exact O(n k^2) tree DP, single seed)      --- PROVED below.
 %   * Proposition T3 (greedy is EXACTLY optimal on out-trees)   --- PROVED below (2027-01-02).
 %   * Proposition T4 (exact two-dimensional envelope DP for mixtures) --- PROVED below (2027-01-02).
-%   * All four are machine-checked on random instances (numbers in the text).
+%   * Proposition T5 (exposure identity + O(n^2 k^2) exact DP at delta=1) --- PROVED below (2027-01-02).
+%   * All five are machine-checked on random instances (numbers in the text).
 
 % Local theorem environment (no-op if the preamble already defines it).
 \makeatletter
@@ -31,10 +32,13 @@ Nemhauser--Wolsey--Fisher guarantee; (ii) with one seed at the root, a tree DP f
 the exact optimum in $O(nk^2)$ time, and the incremental greedy is \emph{exactly}
 optimal---Proposition~\ref{prop:tree-greedy-exact}---so no price is paid for
 simplicity; for arbitrary seed mixtures an exact two-dimensional DP still finds the
-optimum (Proposition~\ref{prop:mixture-dp}), but the multiplier its state must carry
-provably doubles at every seed mass along a path, so the exact rule is no longer
-cheap and greedy---which keeps its $(1-1/e)$ guarantee---loses exactness already on
-paths; (iii) one layer above trees---a depth-2 DAG---the
+optimum (Proposition~\ref{prop:mixture-dp}), and when verification is fully
+blocking ($\delta=1$) an exposure identity collapses it to an $O(n^2k^2)$ exact
+algorithm (Proposition~\ref{prop:delta1-poly}), while for partial blocking
+$0<\delta<1$ the multiplier its state must carry provably doubles at every seed mass
+along a path, so the exact rule is no longer cheap and greedy---which keeps its
+$(1-1/e)$ guarantee---loses exactness already on paths; (iii) one layer above
+trees---a depth-2 DAG---the
 problem is already NP-hard (Proposition~\ref{prop:np-hard}), and random non-tree
 digraphs already violate submodularity. The boundary is therefore sharp: trees are
 the exact domain of the classical guarantee, and the heuristics of
@@ -236,6 +240,63 @@ linear in its multiplier; writing $h_u(b):=H_u(1,b)$ reproduces the recursion
 \eqref{eq:tree-dp} verbatim.
 \end{proof}
 
+\paragraph{An exposure identity, and a polynomial exact algorithm for $\delta=1$.}
+The pair $(A_u,B_u)$ has a useful dual: define the \emph{accumulated seed exposure}
+$T_v$ down the tree by
+\begin{equation}
+  T_r=\mu_r,\qquad T_v=q_{p(v),v}\,z^{\mathbf 1[(p(v),v)\in Y]}\,T_{p(v)}+\mu_v ,
+  \label{eq:exposure}
+\end{equation}
+so that $T_v=\sum_{s\in P_v}\mu_s\prod_{e\in P_{s,v}}q_e z^{\mathbf 1[e\in Y]}$
+and, exchanging the two sums,
+\begin{equation}
+  F(Y)=\sum_{v\in V}T_v(Y) .
+  \label{eq:exposure-identity}
+\end{equation}
+This holds for every $\delta\in[0,1]$ and every singleton mixture. It immediately
+settles the fully blocking case $\delta=1$ ($z=0$), where a defended arc severs
+its head from all seed mass above it.
+
+\begin{proposition}[Exact polynomial placement for mixtures when $\delta=1$]
+\label{prop:delta1-poly}
+Let $G$ be an out-arborescence rooted at $r$, let $\mu$ be any singleton mixture,
+and set $\delta=1$. Then $\min_{|Y|=k}F(Y)$ is computed exactly in
+$O(n^2k^2)$ time by a DP over (vertex, component top, budget).
+\end{proposition}
+
+\begin{proof}
+With $z=0$, recursion~\eqref{eq:exposure} gives $T_c=\mu_c$ if $(u,c)\in Y$ and
+$T_c=q_{uc}T_u+\mu_c$ otherwise. Hence $Y$ cuts $T$ into connected components;
+for a component $C$ whose top (root, or head of a defended arc) is $t$, we have
+$T_t=\mu_t$ and $T_u=W_{t,u}$ for every $u\in C$, where
+\begin{equation}
+  W_{t,t}:=\mu_t,\qquad W_{t,c}:=q_{tc}W_{t,u}+\mu_c\quad(c\text{ child of }u),
+  \label{eq:W}
+\end{equation}
+depends only on $(t,u)$ and not on the rest of $C$. By~\eqref{eq:exposure-identity}
+the objective is therefore a sum of \emph{component-local} terms:
+$F(Y)=\sum_{C}\sum_{u\in C}W_{\mathrm{top}(C),u}$. Let $D_u(t,b)$ be the minimum
+of this sum restricted to $T_u$, over configurations cutting $b$ arcs inside
+$T_u$ with $u$ belonging to a component of top $t$ (an ancestor of $u$). For a
+leaf $D_u(u,0)=\mu_u$, and in general
+\begin{equation}
+  D_u(t,b)=W_{t,u}+\min_{\sum_c (b_c+d_c)=b}
+  \sum_c\Bigl[\mathbf 1[d_c=0]\,D_c(t,b_c)+\mathbf 1[d_c=1]\,D_c(c,b_c)\Bigr],
+  \label{eq:delta1-dp}
+\end{equation}
+where $d_c=1$ means defending $(u,c)$ (making $c$ the top of a new component).
+The answer is $D_r(r,k)$, backtracking recovers an optimal set, and since there
+are $O(n^2)$ pairs $(u,t)$ with $t$ an ancestor of $u$ and each knapsack merge
+costs $O(\deg(u)k^2)$, the total is $O(n^2k^2)$ time. Greedy is \emph{not}
+exact even here: on the $7$-vertex out-tree with arcs
+$0{\to}1,0{\to}2,0{\to}3,2{\to}4,4{\to}5,2{\to}6$,
+$p=(0.9696,0.6444,0.8095,0.6642,0.5112,0.8513)$,
+$\mu=(0.247768,0.069319,0.256475,0.070559,0.066401,0.163893,0.125585)$ and
+$k=4$, greedy attains $F=1.234512$ while the DP optimum is $1.193606$ (gap
+$0.040906$). Thus at $\delta=1$ the exact optimum is cheap but the greedy rule
+is only a $(1-1/e)$-approximation.
+\end{proof}
+
 \paragraph{What the mixture DP costs.}
 The recursion \eqref{eq:mixture-dp} passes a \emph{continuous multiplier}
 $\lambda$ down the tree, and unlike the point-seed case the multiplier is
@@ -257,9 +318,11 @@ store, per vertex and budget, the Pareto frontier of the pairs
 once; on a $13$-vertex gadget tree of nested tradeoffs this frontier at budget $6$
 already comprises all $\binom{9}{6}=84$ configurations (fully incomparable), and
 the family's total frontier mass grows linearly in the number of gadgets ($189$,
-$378$, $756$, $1\,512$ pieces at depths $1$--$4$). Whether these frontiers admit a
-polynomial bound in general---or whether mixture placement on out-trees is
-NP-hard---remains open; pending its resolution the greedy rule with its
+$378$, $756$, $1\,512$ pieces at depths $1$--$4$). At the endpoint $\delta=1$ the
+frontier collapses to the $O(n^2)$ discrete component-top states of
+Proposition~\ref{prop:delta1-poly}; whether the frontiers admit a polynomial bound
+for \emph{partial} blocking $0<\delta<1$---or whether mixture placement there is
+NP-hard---remains open. Pending its resolution the greedy rule with its
 $(1-1/e)$ certificate (Proposition~\ref{prop:tree-submod}) remains the deployable
 choice, and the counterexamples above bound what it can leave on the table (a few
 percent on random instances, $0.103$ on an adversarial path).
@@ -423,7 +486,10 @@ exact optimum on the branching counterexample; its reachable-multiplier sets on
 spines are asserted to equal $2^{d}$ with a mass at every vertex and to grow by a
 factor $\approx3$ per mass with masses every second vertex, and the nested-tradeoff
 family reaches the fully incomparable frontier $\binom{9}{6}=84$ at budget $6$ on
-$13$ vertices. Outside trees, $36$ of $60$ random digraphs
+$13$ vertices. The exposure identity~\eqref{eq:exposure-identity} held in $400/400$
+random instances (all $\delta$), and the polynomial DP~\eqref{eq:delta1-dp} matched
+brute force on $800/800$ random mixture instances at $\delta=1$, including the
+fixed $7$-vertex greedy counterexample (gap $0.040906$). Outside trees, $36$ of $60$ random digraphs
 ($n\in\{4,5\}$, $m\in\{4,6\}$, uniform single seed) already contain violating pairs
 ($9\,453$ violations in $48\,848$ pairs), and the depth-2 reduction of
 Proposition~\ref{prop:np-hard} is NP-hard, so the exactness genuinely stops at the tree
@@ -445,13 +511,16 @@ heuristics can only be compared empirically.
 \begin{remark}[Open items]
 \label{rem:tree-open}
 (i) Exactness is a point-seed phenomenon (the counterexamples above now include
-paths). Proposition~\ref{prop:mixture-dp} settles \emph{what} an exact method
-looks like---a two-dimensional DP whose state carries the incoming multiplier
-$\lambda'=\lambda qz^{d}+\mu$---but not \emph{what it costs}: the reachable
-multiplier set reaches $2^{d}$ on spines with a mass at every vertex (measured),
-and the $(A_u,B_u)$ Pareto frontiers can comprise every configuration of a
-subtree. Whether mixture placement on out-trees is polynomial---via frontier
-compression or a fundamentally different algorithm---or NP-hard is the sharpened
+paths and persist at $\delta=1$). Proposition~\ref{prop:mixture-dp} settles
+\emph{what} an exact method looks like---a two-dimensional DP whose state carries
+the incoming multiplier $\lambda'=\lambda qz^{d}+\mu$---and
+Proposition~\ref{prop:delta1-poly} settles the endpoint $\delta=1$: the exposure
+identity~\eqref{eq:exposure-identity} turns the state into $O(n^2)$ discrete
+component tops and gives an $O(n^2k^2)$ exact algorithm. For partial blocking
+$0<\delta<1$ the reachable multiplier set reaches $2^{d}$ on spines with a mass
+at every vertex (measured), and the $(A_u,B_u)$ Pareto frontiers can comprise
+every configuration of a subtree. Whether polynomial---via frontier compression
+or a different algorithm---or NP-hard in this intermediate regime is the sharpened
 open question.
 (ii) Whether the tree DP and the exactness theorem extend to bounded treewidth (and at
 what exponential cost in the width) is open; the obstruction is the same

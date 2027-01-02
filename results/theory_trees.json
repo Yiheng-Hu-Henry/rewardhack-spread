@@ -201,10 +201,23 @@
    "max_distinct_lam_one_vertex": 2
   }
  },
+ "T_identity": {
+  "trials": 400,
+  "mismatches": 0
+ },
+ "dp_delta1": {
+  "trials": 800,
+  "mismatches": 0,
+  "greedy_counterexample": {
+   "greedy_F": 1.234512,
+   "opt_F": 1.193606,
+   "gap": 0.040906
+  }
+ },
  "outside": {
   "graphs": 60,
-  "graphs_with_violation": 35,
-  "pairs_tested": 36688,
-  "submod_violations": 5427
+  "graphs_with_violation": 44,
+  "pairs_tested": 63640,
+  "submod_violations": 10086
  }
 }

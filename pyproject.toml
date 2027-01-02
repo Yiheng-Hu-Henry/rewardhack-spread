@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rewardhack-spread"
-version = "0.18.3"
+version = "0.18.4"
 description = "Benchmarking twelve verifier-placement strategies for containing reward hacking in multi-agent networks: a minimal simulation study."
 readme = "README.md"
 requires-python = ">=3.10"
