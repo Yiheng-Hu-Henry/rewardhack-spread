@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import math
 import os
 import random
 from collections import deque
@@ -720,6 +721,14 @@ def mixture_dp_states(n: int, children, pe, mu, k: int, delta: float):
     """Same recursion as mixture_dp, but counts the memoised (vertex, lam, b)
     states and the number of distinct incoming multipliers per vertex.
 
+    Sub-calls are made lazily: the cut branch (multiplier lam*q*z+mu) is only
+    evaluated at budgets t that a feasible combination (finite cur[j], j+1+t<=b)
+    actually queries, so lam_seen records only genuinely reachable multipliers.
+    In a tree every vertex has a unique root path, and each reachable lam is
+    determined by the set of cut arcs on that path with |S| <= k; hence the
+    per-vertex count is at most sum_{c<=min(k,d_u)} C(d_u, c)  (tight on
+    spines with mass at every vertex and generic edge probabilities).
+
     Returns (optimum, n_states, max_distinct_lam_at_one_vertex, states_per_vertex).
     """
     z = 1.0 - delta
@@ -738,17 +747,18 @@ def mixture_dp_states(n: int, children, pe, mu, k: int, delta: float):
             cur = [0.0] + [float("inf")] * b
             for c, e in children[u]:
                 q = pe[e]
-                t0 = [solve(c, lam * q + mu[c], t) for t in range(b + 1)]
-                t1 = [solve(c, lam * q * z + mu[c], t) for t in range(b + 1)]
                 nxt = [float("inf")] * (b + 1)
                 for j in range(b + 1):
                     if cur[j] == float("inf"):
                         continue
                     for t in range(b - j + 1):
-                        if t0[t] + cur[j] < nxt[j + t]:
-                            nxt[j + t] = t0[t] + cur[j]
-                        if j + 1 + t <= b and t1[t] + cur[j] < nxt[j + 1 + t]:
-                            nxt[j + 1 + t] = t1[t] + cur[j]
+                        v0 = solve(c, lam * q + mu[c], t) + cur[j]
+                        if v0 < nxt[j + t]:
+                            nxt[j + t] = v0
+                        if j + 1 + t <= b:
+                            v1 = solve(c, lam * q * z + mu[c], t) + cur[j]
+                            if v1 < nxt[j + 1 + t]:
+                                nxt[j + 1 + t] = v1
                 cur = nxt
             res = lam + cur[b]
         memo[key] = res
@@ -760,19 +770,27 @@ def mixture_dp_states(n: int, children, pe, mu, k: int, delta: float):
 
 
 def check_lambda_spine():
-    """Reachable-multiplier growth of the exact envelope DP on spines.
+    """Reachable-multiplier law of the exact explicit-multiplier DP on spines.
 
-    Spine 0 -> 1 -> ... -> m, root seed mass 1, additional mass eps at every
-    t-th vertex.  The exact recursion passes the incoming multiplier
-    lam_c = lam * q * z^{d_c} + mu_c down the path; with a mass at every
-    vertex the reachable set at depth d has exactly 2^d elements, and with a
-    mass every t vertices it grows by a constant factor per mass
-    (measured: 3^{d/2} for t = 2, ~2^{d/3} * O(1) for t = 3).  The multiplier
-    set is what a direct generalisation of the one-dimensional Prop tree-dp
-    table would have to carry, so the natural exact DP is exponential in the
-    number of seed masses even on paths.
+    Spine 0 -> 1 -> ... -> m, root seed mass 1, additional mass 0.3 at every
+    t-th vertex.  In a tree every vertex has a unique root path and each
+    reachable incoming multiplier is determined by which arcs of that path are
+    defended (|S| <= k cuts, each factor z^1 at a generic uniform q), so the
+    honest per-vertex count is at most sum_{c<=min(k,m)} C(m, c).  With a mass
+    at EVERY vertex this is attained exactly (16, 163, 794, 2517 at m=4,8,12,16
+    with k=4 -- O(m^k), polynomial): the reachable set grows polynomially in
+    depth for every fixed budget.  The exponential 2^m growth appears only
+    when the budget itself is linear in depth (k=m: exactly 2^m attained).
+    With mass every second/third vertex the counts fall strictly below the
+    cut-subset bound (mass-free segments merge distinct subsets).
+
+    NOTE: earlier versions of this check asserted 2^d at fixed k=4; that count
+    was inflated by an eagerly-evaluated cut branch that recorded multipliers
+    no feasible combination ever queried.  The lazy DP below counts only
+    genuinely reachable multipliers.
     """
     out = {}
+    k = 4
     for every in (1, 2, 3):
         rows = {}
         for m in (4, 8, 12, 16):
@@ -786,11 +804,32 @@ def check_lambda_spine():
             mu[0] = 1.0
             for v in range(every, n, every):
                 mu[v] = 0.3
-            _opt, states, maxlam, _per = mixture_dp_states(n, children, pe, mu, 4, 0.5)
-            rows[m] = {"dp_states": states, "max_lam_at_vertex": maxlam}
+            _opt, states, maxlam, _per = mixture_dp_states(n, children, pe, mu, k, 0.5)
+            bound = sum(math.comb(m, c) for c in range(min(k, m) + 1))
+            rows[m] = {"dp_states": states, "max_lam_at_vertex": maxlam,
+                       "cut_subset_bound": bound}
             if every == 1:
-                assert maxlam == 2 ** m, f"lambda law broken at m={m}: {maxlam}"
+                assert maxlam == bound, f"lambda law broken at m={m}: {maxlam} vs {bound}"
+            else:
+                assert maxlam < bound, f"bound not strict at m={m}: {maxlam}"
         out[f"mass_every_{every}"] = rows
+    # budget linear in depth: the 2^m endpoint, attained exactly
+    lin = {}
+    for m in (4, 8, 12, 16):
+        n = m + 1
+        children = [[] for _ in range(n)]
+        pe = [0.0]
+        for v in range(1, n):
+            children[v - 1].append((v, len(pe)))
+            pe.append(0.9)
+        mu = [0.0] * n
+        mu[0] = 1.0
+        for v in range(1, n, 1):
+            mu[v] = 0.3
+        _opt, states, maxlam, _per = mixture_dp_states(n, children, pe, mu, m, 0.5)
+        assert maxlam == 2 ** m, f"2^m endpoint broken at m={m}: {maxlam}"
+        lin[m] = {"dp_states": states, "max_lam_at_vertex": maxlam}
+    out["budget_linear_in_depth"] = lin
     return out
 
 
@@ -1164,6 +1203,131 @@ def F_general_single(n: int, edges, pe, X, delta: float) -> float:
     return sum(F_general(n, edges, pe, X, delta, s) for s in range(n)) / n
 
 
+def check_support_fpt(rng, trials: int = 300):
+    """Exact mixture defense on out-trees is n^{O(k)} for every delta.
+
+    In the lazy explicit-multiplier DP every vertex has a unique root path,
+    and each genuinely reachable incoming multiplier is determined by the set
+    of defended arcs on that path (size <= k).  Hence the per-vertex
+    multiplier count is at most sum_{c<=min(k,d_u)} C(d_u, c), the number of
+    states is at most n (k+1) sum_{c<=k} C(n-1, c) = n^{O(k)}: polynomial in
+    n for every FIXED budget k, for any seed mixture and any delta in [0,1].
+    Exponential blowup therefore requires the budget itself to grow linearly
+    with depth (see check_lambda_spine, k=m endpoint).  Optimality is
+    re-verified against brute force throughout.
+    """
+    worst_ratio = 0.0
+    tested = mismatches = 0
+    for _ in range(trials):
+        n = rng.randint(3, 8)
+        edges, pe = random_out_tree(rng, n)
+        ch = [[] for _ in range(n)]
+        depth = [0] * n
+        for e, (u, v) in enumerate(edges):
+            ch[u].append((v, e))
+            depth[v] = depth[u] + 1
+        m = rng.randint(1, min(3, n))
+        supp = sorted(rng.sample(range(n), m))
+        mu = [0.0] * n
+        w = [rng.random() + 0.05 for _ in supp]
+        sw = sum(w)
+        for s, x in zip(supp, w):
+            mu[s] = x / sw
+        delta = rng.choice([0.0, 0.2, 0.5, 0.8, 1.0])
+        k = rng.randint(0, min(len(edges), 4))
+        opt, states, max_lam, per_vertex = mixture_dp_states(n, ch, pe, mu, k, delta)
+        brute = min(F_tree(n, edges, pe, frozenset(c), delta, mu)
+                    for c in itertools.combinations(range(len(edges)), k))
+        tested += 1
+        if abs(opt - brute) > 1e-9:
+            mismatches += 1
+        dmax = max(depth)
+        bound = sum(math.comb(dmax, c) for c in range(min(k, dmax) + 1))
+        states_bound = n * (k + 1) * sum(math.comb(n - 1, c)
+                                         for c in range(min(k, n - 1) + 1))
+        worst_ratio = max(worst_ratio, max_lam / bound if bound else 1.0)
+        assert max_lam <= bound + 1e-9, (max_lam, bound, m, k)
+        assert states <= states_bound + 1e-9, (states, states_bound)
+    return {"trials": tested, "brute_mismatches": mismatches,
+            "per_vertex_bound": "sum_{c<=min(k,d)} C(d,c)",
+            "states_bound": "n (k+1) sum_{c<=k} C(n-1,c) = n^{O(k)}",
+            "max_lam_over_cut_subset_bound": round(worst_ratio, 4)}
+
+
+def check_frontier_compression():
+    """The (A_u,B_u) Pareto frontier is the true DP state: exponentially many
+    multipliers collapse to polynomially many frontier points.
+
+    (a) adversarial spike spine: mu_0 = 1, mu_v = eps; q = 0.3, delta = 0.2,
+        k = m/2.  Frontier grows ~ 0.12 m^2 k = O(m^3), far below C(m,k).
+    (b) nested-tradeoff gadget family of check_frontier_family with k scaling
+        linearly in n: frontier saturates at 126 up to n = 223.
+    """
+    def spine_points(m, delta, q, k, eps=0.01):
+        n = m + 1
+        ch = [[] for _ in range(n)]
+        pe = [0.0]
+        for v in range(1, n):
+            ch[v - 1].append((v, len(pe)))
+            pe.append(q)
+        mu = [eps] * n
+        mu[0] = 1.0
+        s = sum(mu)
+        mu = [x / s for x in mu]
+        fr = pareto_frontier(n, ch, pe, mu, k, delta)
+        return fr["size"], math.comb(m, k)
+
+    spine = {}
+    for m in (10, 12, 14, 16, 18, 20):
+        f, c = spine_points(m, 0.2, 0.3, m // 2)
+        assert f <= 0.2 * m ** 3, (m, f)
+        assert f < c, (m, f, c)
+        spine[f"m_{m}"] = {"k": m // 2, "frontier": f, "configurations": c,
+                           "frontier_over_m3": round(f / m ** 3, 5)}
+
+    def gadget(depth):
+        rng = random.Random(20270103)
+        n = [1]; ch = [[]]; pe = [0.0]; mu = [0.0]
+
+        def leaf_mass_chain(parent, mass):
+            x = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
+            y = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
+            ch[parent].append((x, len(pe) - 1)); pe.append(round(rng.uniform(0.4, 1.0), 4))
+            ch[x].append((y, len(pe) - 1)); pe.append(round(rng.uniform(0.4, 1.0), 4))
+            mu[x] = mass
+
+        def bare_chain(parent, length):
+            prev = parent
+            for _ in range(length):
+                x = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
+                ch[prev].append((x, len(pe) - 1))
+                pe.append(round(rng.uniform(0.4, 1.0), 4))
+                prev = x
+
+        def rec(parent, d):
+            if d == 0:
+                leaf_mass_chain(parent, 0.5)
+                bare_chain(parent, 3)
+                return
+            left = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
+            right = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
+            ch[parent].append((left, len(pe) - 1)); pe.append(0.9)
+            ch[parent].append((right, len(pe) - 1)); pe.append(0.9)
+            rec(left, d - 1); rec(right, d - 1)
+
+        rec(0, depth)
+        return n[0], ch, pe, mu
+
+    gadget_out = {}
+    for depth in (1, 2, 3, 4, 5):
+        n, ch, pe, mu = gadget(depth)
+        k = min(6, n - 1) if depth == 1 else (n - 1) // 2
+        fr = pareto_frontier(n, ch, pe, mu, k, 0.5)
+        assert fr["size"] <= 126
+        gadget_out[f"depth_{depth}"] = {"n": n, "k": k, "frontier": fr["size"]}
+    return {"spine": spine, "gadget_scaled_budget": gadget_out}
+
+
 def check_outside(rng, trials: int = 60):
     """On random general digraphs (not trees) H is not submodular."""
     viol = 0
@@ -1209,6 +1373,8 @@ def main():
         "lambda_spine": check_lambda_spine(),
         "frontier_growth": check_frontier_growth(rng),
         "frontier_family": check_frontier_family(),
+        "frontier_compression": check_frontier_compression(),
+        "support_fpt": check_support_fpt(rng),
         "T_identity": check_T_identity(rng),
         "dp_delta1": check_dp_delta1(rng),
         "dp_root_only": check_dp_root_only(rng),

@@ -85,56 +85,86 @@
  "lambda_spine": {
   "mass_every_1": {
    "4": {
-    "dp_states": 151,
-    "max_lam_at_vertex": 16
+    "dp_states": 102,
+    "max_lam_at_vertex": 16,
+    "cut_subset_bound": 16
    },
    "8": {
-    "dp_states": 2551,
-    "max_lam_at_vertex": 256
+    "dp_states": 815,
+    "max_lam_at_vertex": 163,
+    "cut_subset_bound": 163
    },
    "12": {
-    "dp_states": 40951,
-    "max_lam_at_vertex": 4096
+    "dp_states": 3948,
+    "max_lam_at_vertex": 794,
+    "cut_subset_bound": 794
    },
    "16": {
-    "dp_states": 655351,
-    "max_lam_at_vertex": 65536
+    "dp_states": 13613,
+    "max_lam_at_vertex": 2517,
+    "cut_subset_bound": 2517
    }
   },
   "mass_every_2": {
    "4": {
-    "dp_states": 101,
-    "max_lam_at_vertex": 9
+    "dp_states": 70,
+    "max_lam_at_vertex": 9,
+    "cut_subset_bound": 16
    },
    "8": {
-    "dp_states": 1001,
-    "max_lam_at_vertex": 81
+    "dp_states": 359,
+    "max_lam_at_vertex": 50,
+    "cut_subset_bound": 163
    },
    "12": {
-    "dp_states": 9101,
-    "max_lam_at_vertex": 729
+    "dp_states": 1224,
+    "max_lam_at_vertex": 168,
+    "cut_subset_bound": 794
    },
    "16": {
-    "dp_states": 82001,
-    "max_lam_at_vertex": 6561
+    "dp_states": 3277,
+    "max_lam_at_vertex": 423,
+    "cut_subset_bound": 2517
    }
   },
   "mass_every_3": {
    "4": {
-    "dp_states": 86,
-    "max_lam_at_vertex": 8
+    "dp_states": 60,
+    "max_lam_at_vertex": 8,
+    "cut_subset_bound": 16
    },
    "8": {
-    "dp_states": 626,
-    "max_lam_at_vertex": 48
+    "dp_states": 239,
+    "max_lam_at_vertex": 29,
+    "cut_subset_bound": 163
    },
    "12": {
-    "dp_states": 3826,
-    "max_lam_at_vertex": 256
+    "dp_states": 647,
+    "max_lam_at_vertex": 66,
+    "cut_subset_bound": 794
    },
    "16": {
-    "dp_states": 25586,
-    "max_lam_at_vertex": 2048
+    "dp_states": 1518,
+    "max_lam_at_vertex": 177,
+    "cut_subset_bound": 2517
+   }
+  },
+  "budget_linear_in_depth": {
+   "4": {
+    "dp_states": 102,
+    "max_lam_at_vertex": 16
+   },
+   "8": {
+    "dp_states": 2798,
+    "max_lam_at_vertex": 256
+   },
+   "12": {
+    "dp_states": 61414,
+    "max_lam_at_vertex": 4096
+   },
+   "16": {
+    "dp_states": 1245150,
+    "max_lam_at_vertex": 65536
    }
   }
  },
@@ -167,7 +197,7 @@
    "vertex": 0,
    "budget": 6,
    "total_pieces": 189,
-   "dp_states": 99,
+   "dp_states": 97,
    "max_distinct_lam_one_vertex": 2
   },
   "depth_2": {
@@ -177,7 +207,7 @@
    "vertex": 1,
    "budget": 6,
    "total_pieces": 378,
-   "dp_states": 211,
+   "dp_states": 207,
    "max_distinct_lam_one_vertex": 2
   },
   "depth_3": {
@@ -187,7 +217,7 @@
    "vertex": 3,
    "budget": 6,
    "total_pieces": 756,
-   "dp_states": 435,
+   "dp_states": 427,
    "max_distinct_lam_one_vertex": 2
   },
   "depth_4": {
@@ -197,9 +227,83 @@
    "vertex": 5,
    "budget": 6,
    "total_pieces": 1512,
-   "dp_states": 883,
+   "dp_states": 867,
    "max_distinct_lam_one_vertex": 2
   }
+ },
+ "frontier_compression": {
+  "spine": {
+   "m_10": {
+    "k": 5,
+    "frontier": 32,
+    "configurations": 252,
+    "frontier_over_m3": 0.032
+   },
+   "m_12": {
+    "k": 6,
+    "frontier": 57,
+    "configurations": 924,
+    "frontier_over_m3": 0.03299
+   },
+   "m_14": {
+    "k": 7,
+    "frontier": 57,
+    "configurations": 3432,
+    "frontier_over_m3": 0.02077
+   },
+   "m_16": {
+    "k": 8,
+    "frontier": 58,
+    "configurations": 12870,
+    "frontier_over_m3": 0.01416
+   },
+   "m_18": {
+    "k": 9,
+    "frontier": 58,
+    "configurations": 48620,
+    "frontier_over_m3": 0.00995
+   },
+   "m_20": {
+    "k": 10,
+    "frontier": 57,
+    "configurations": 184756,
+    "frontier_over_m3": 0.00713
+   }
+  },
+  "gadget_scaled_budget": {
+   "depth_1": {
+    "n": 13,
+    "k": 6,
+    "frontier": 84
+   },
+   "depth_2": {
+    "n": 27,
+    "k": 13,
+    "frontier": 126
+   },
+   "depth_3": {
+    "n": 55,
+    "k": 27,
+    "frontier": 126
+   },
+   "depth_4": {
+    "n": 111,
+    "k": 55,
+    "frontier": 126
+   },
+   "depth_5": {
+    "n": 223,
+    "k": 111,
+    "frontier": 126
+   }
+  }
+ },
+ "support_fpt": {
+  "trials": 300,
+  "brute_mismatches": 0,
+  "per_vertex_bound": "sum_{c<=min(k,d)} C(d,c)",
+  "states_bound": "n (k+1) sum_{c<=k} C(n-1,c) = n^{O(k)}",
+  "max_lam_over_cut_subset_bound": 1.0
  },
  "T_identity": {
   "trials": 400,
@@ -271,8 +375,8 @@
  },
  "outside": {
   "graphs": 60,
-  "graphs_with_violation": 48,
-  "pairs_tested": 62888,
-  "submod_violations": 9860
+  "graphs_with_violation": 35,
+  "pairs_tested": 59096,
+  "submod_violations": 9984
  }
 }

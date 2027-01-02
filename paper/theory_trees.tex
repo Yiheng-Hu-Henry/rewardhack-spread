@@ -37,10 +37,14 @@ blocking ($\delta=1$) an exposure identity collapses it to an $O(n^2k^2)$ exact
 algorithm (Proposition~\ref{prop:delta1-poly}), root-only mixtures admit an
 $O(nk^3)$ exact algorithm for every $\delta$ (Proposition~\ref{prop:root-only-poly}),
 and simultaneous multi-seed infection at $\delta=1$ keeps greedy exactly optimal
-(Corollary~\ref{cor:multiseed-delta1}); only when interior seed mass meets
-partial blocking $0<\delta<1$ does the multiplier its state must carry provably
-double at every seed mass along a path, so the exact rule is no longer cheap and greedy---which keeps its
-$(1-1/e)$ guarantee---loses exactness already on paths; (iii) one layer above
+(Corollary~\ref{cor:multiseed-delta1}); and in the one remaining regime---interior
+seed mass with partial blocking $0<\delta<1$---each reachable multiplier of the
+exact DP is pinned to the defended-arc subsets of a unique root path, so the
+explicit-multiplier DP runs in $n^{O(k)}$ time: polynomial for every \emph{fixed}
+budget, with exponential blow-up only when the budget itself grows linearly with
+depth. Whether that slice admits an FPT algorithm or is NP-hard with $k$ in the
+input is open, and greedy---which keeps its
+$(1-1/e)$ guarantee---loses exactness there already on paths; (iii) one layer above
 trees---a depth-2 DAG---the
 problem is already NP-hard (Proposition~\ref{prop:np-hard}), and random non-tree
 digraphs already violate submodularity. The boundary is therefore sharp: trees are
@@ -353,32 +357,43 @@ combined with \emph{partial blocking} ($0<\delta<1$).
 The recursion \eqref{eq:mixture-dp} passes a \emph{continuous multiplier}
 $\lambda$ down the tree, and unlike the point-seed case the multiplier is
 decision-relevant: it is shifted by the seed mass $\mu_c$ at every vertex carrying
-mass and rescaled by $z^{d_c}$ at every defended arc, so the set of reachable
-multipliers at a vertex grows with the number of seed masses above it. The direct
-generalisation of the one-dimensional table (states = vertex, budget, reachable
-multiplier) was validated against brute force on $1\,923$ random mixture instances
-($0$ mismatches; $0$ failures of the identity \eqref{eq:mixture-identity}) and
-returns the exact optimum on the counterexample above ($F=1.4707$ where greedy
-attains $1.4746$). Its measured cost, however, is exponential in the number of
-seed masses even on a \emph{path}: on the spine $0{\to}1{\to}\dots{\to}m$ with root
-mass $1$ and mass $0.3$ at every vertex, the reachable multiplier set at depth $d$
-has exactly $2^{d}$ elements ($d=4,8,12,16$: $16$, $256$, $4\,096$, $65\,536$;
-asserted in the check script), and with masses every second vertex it grows by a
-factor $\approx 3$ per mass ($9$, $81$, $729$, $6\,561$). Equivalently one may
-store, per vertex and budget, the Pareto frontier of the pairs
+mass and rescaled by $z^{d_c}$ at every defended arc. The reachable multipliers,
+however, are counted by defended arcs, not by seed masses: in a tree every vertex
+has a \emph{unique} root path, and each genuinely reachable incoming multiplier is
+determined by which arcs of that path are defended, so a vertex at depth $d$ sees
+at most $\sum_{c\le\min(k,d)}\binom{d}{c}$ distinct multipliers. This bound is
+\emph{attained exactly} on the spine $0{\to}1{\to}\dots{\to}m$ with a seed mass at
+every vertex: with budget $k=4$ the largest per-vertex multiplier count is $16$,
+$163$, $794$, $2\,517$ at depth $d=4,8,12,16$---$O(d^k)$, polynomial---asserted to
+equal the subset count in the check script, and with mass only every second or
+third vertex the counts fall strictly below it ($423$ and $177$ at $d=16$). The
+exponential $2^{m}$ growth appears only when the budget itself is linear in depth:
+with $k=m$ the same spines attain exactly $2^{m}$ ($16$, $256$, $4\,096$,
+$65\,536$). Consequently the explicit-multiplier DP---states (vertex, reachable
+$\lambda$, remaining budget)---memoises at most
+$n(k{+}1)\sum_{c\le k}\binom{n-1}{c}=n^{O(k)}$ states, verified against brute
+force on $300$ random mixture instances across all $\delta$ (per-vertex counts
+within the bound, $0$ optimum mismatches). Exact mixture placement on out-trees is
+therefore polynomial for every \emph{fixed} budget $k$, for any seed mixture and
+any $\delta\in[0,1]$; only budget scaling with depth is at stake. Equivalently one
+may store, per vertex and budget, the Pareto frontier of the pairs
 \eqref{eq:mixture-pair}---the exact answer for \emph{every} incoming multiplier at
-once; on a $13$-vertex gadget tree of nested tradeoffs this frontier at budget $6$
-already comprises all $\binom{9}{6}=84$ configurations (fully incomparable), and
-the family's total frontier mass is $189$, $378$, $756$, $1\,512$ pieces at
-$n=13,27,55,111$ (linear in $n$ for fixed budget $k=6$, while the single largest
-frontier stays $\binom{9}{6}=84$). At the endpoint $\delta=1$ the
+once---and this frontier is far smaller than the subset count already: on
+adversarial \emph{spike} spines (root mass $1$, mass $\varepsilon$ everywhere,
+$q=0.3$, $\delta=0.2$, $k=m/2$) the largest frontier is $32$, $57$, $57$, $58$,
+$58$, $57$ at $m=10,\dots,20$, essentially saturated against
+$\binom{m}{k}$ configurations reaching $184\,756$ at $m=20$; on the $13$-vertex
+nested-tradeoff gadget at budget $6$ the frontier already comprises all
+$\binom{9}{6}=84$ configurations (fully incomparable), but with the budget scaled
+to $k=(n-1)/2$---linear in $n$---it saturates at $126$ points from $n=27$ through
+$n=223$. At the endpoint $\delta=1$ the
 frontier collapses to the $O(n^2)$ discrete component-top states of
 Proposition~\ref{prop:delta1-poly} and Proposition~\ref{prop:root-only-poly}
 (with discrete component tops at $\delta=1$ and discrete cut-depth labels for
-root-only mass at any $\delta$). It is specifically the combination of interior
-seed mass and partial blocking $0<\delta<1$ that makes the multiplier continuous;
-whether the frontiers admit a polynomial bound in that regime---or whether
-mixture placement there is NP-hard---remains open. Pending its resolution the greedy rule with its
+root-only mass at any $\delta$). What remains open on this slice is thus only the
+joint scaling in $k$: whether interior seed mass with partial blocking
+$0<\delta<1$ admits an FPT algorithm or is NP-hard with $k$ part of the input.
+Pending its resolution the greedy rule with its
 $(1-1/e)$ certificate (Proposition~\ref{prop:tree-submod}) remains the deployable
 choice, and the counterexamples above bound what it can leave on the table (a few
 percent on random instances, $0.103$ on an adversarial path).
@@ -539,9 +554,18 @@ counterexamples asserted to reproduce, the spine one with gap $0.103$). For
 Proposition~\ref{prop:mixture-dp} the envelope DP matches brute force on
 $1\,923$ mixture instances ($0$ mismatches, $0$ identity failures) and returns the
 exact optimum on the branching counterexample; its reachable-multiplier sets on
-spines are asserted to equal $2^{d}$ with a mass at every vertex and to grow by a
-factor $\approx3$ per mass with masses every second vertex, and the nested-tradeoff
-family reaches the fully incomparable frontier $\binom{9}{6}=84$ at budget $6$ on
+spines with a mass at every vertex are asserted to equal exactly the
+defended-arc subset count $\sum_{c\le\min(k,d)}\binom{d}{c}$ ($16$, $163$, $794$,
+$2\,517$ at depth $d=4,8,12,16$ with budget $k=4$), to fall strictly below it
+with masses every second or third vertex, and to reach $2^{m}$ only when the
+budget is itself linear in depth ($k=m$); the explicit-multiplier DP stayed
+within its $n(k{+}1)\sum_{c\le k}\binom{n-1}{c}$ state bound and matched brute
+force on $300$ random mixture instances across all $\delta$ ($0$ mismatches).
+The spike-spine frontiers saturate at $32$--$58$ points for $m=10,\dots,20$,
+$k=m/2$ (against $\binom{m}{k}$ up to $184\,756$), and the nested-tradeoff
+frontier saturates at $126$ points with budget $k=(n-1)/2$ up to $n=223$; the
+nested-tradeoff family also reaches the fully incomparable frontier
+$\binom{9}{6}=84$ at budget $6$ on
 $13$ vertices. The exposure identity~\eqref{eq:exposure-identity} held in $400/400$
 random instances (all $\delta$), and the polynomial DP~\eqref{eq:delta1-dp} matched
 brute force on $800/800$ random mixture instances at $\delta=1$, including the
@@ -552,9 +576,9 @@ optimum in $500/500$ simultaneous multi-seed instances at $\delta=1$
 (Corollary~\ref{cor:multiseed-delta1}). Across $4\,000$ random out-tree mixture
 instances the worst observed ratio $H_{\mathrm{greedy}}/H_{\mathrm{opt}}$ was
 $0.9465$ (versus the $1-1/e$ worst-case bound), so the $(1-1/e)$ certificate is
-conservative in practice. Outside trees, $36$ of $60$ random digraphs
+conservative in practice. Outside trees, $35$ of $60$ random digraphs
 ($n\in\{4,5\}$, $m\in\{4,6\}$, uniform single seed) already contain violating pairs
-($9\,453$ violations in $48\,848$ pairs), and the depth-2 reduction of
+($9\,984$ violations in $59\,096$ pairs), and the depth-2 reduction of
 Proposition~\ref{prop:np-hard} is NP-hard, so the exactness genuinely stops at the tree
 boundary.
 
@@ -582,11 +606,17 @@ identity~\eqref{eq:exposure-identity} turns the state into $O(n^2)$ discrete
 component tops and gives an $O(n^2k^2)$ exact algorithm, while
 Proposition~\ref{prop:root-only-poly} gives an $O(nk^3)$ exact algorithm for
 root-only mass at \emph{every} $\delta$. Thus the remaining gap is precisely
-interior seed mass plus partial blocking $0<\delta<1$: there the reachable
-multiplier set reaches $2^{d}$ on spines with a mass at every vertex (measured),
-and the $(A_u,B_u)$ Pareto frontiers can comprise every configuration of a
-subtree. Whether polynomial---via frontier compression or a different
-algorithm---or NP-hard on this exact slice is the sharpened open question.
+interior seed mass plus partial blocking $0<\delta<1$. There the reachable
+multiplier of a vertex is pinned to the defended-arc subsets of its unique root
+path, so the explicit-multiplier DP runs in $n^{O(k)}$ time---polynomial for
+every \emph{fixed} budget, any mixture, any $\delta$; the measured per-vertex
+counts attain that subset bound exactly on mass-everywhere spines and fall below
+it elsewhere, and the $(A_u,B_u)$ Pareto frontiers are smaller still,
+essentially saturating ($58$ points on the adversarial spike spine up to
+$m=20$; $126$ points on the nested-tradeoff family with budget linear in $n$ up
+to $n=223$). What remains open on this exact slice is therefore only the scaling
+with the budget itself: fixed-parameter tractability in $k$, or NP-hardness with
+$k$ part of the input.
 (ii) Whether the tree DP and the exactness theorem extend to bounded treewidth (and at
 what exponential cost in the width) is open; the obstruction is the same
 re-convergence that breaks submodularity.
