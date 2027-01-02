@@ -1029,6 +1029,48 @@ def check_dp_delta1(rng, trials: int = 800):
                                       "gap": round(g - b, 6)}}
 
 
+def check_greedy_ratio(rng, trials: int = 4000):
+    """Worst observed H_greedy/H_opt on random out-trees with singleton mixtures."""
+    worst = (1.0, None)
+    for _ in range(trials):
+        n = rng.randint(3, 8)
+        edges, pe = random_out_tree(rng, n)
+        m = len(edges)
+        delta = rng.choice([0.1, 0.3, 0.5, 0.8, 1.0])
+        k = rng.randint(1, min(m, 4))
+        style = rng.choice(["uniform", "spike", "two", "random"])
+        mu = [0.0] * n
+        if style == "uniform":
+            mu = [1.0 / n] * n
+        elif style == "spike":
+            mu[rng.randrange(n)] = 1.0
+        elif style == "two":
+            a, b = rng.sample(range(n), 2)
+            mu[a] = rng.uniform(0.05, 0.95)
+            mu[b] = 1.0 - mu[a]
+        else:
+            w = [rng.random() ** 3 for _ in range(n)]
+            s = sum(w)
+            mu = [x / s for x in w]
+        f0 = F_tree(n, edges, pe, frozenset(), delta, mu)
+        X = set()
+        for _ in range(k):
+            cand = {e: F_tree(n, edges, pe, frozenset(X | {e}), delta, mu)
+                    for e in range(m) if e not in X}
+            X.add(min(cand, key=cand.get))
+        g = F_tree(n, edges, pe, frozenset(X), delta, mu)
+        b = min(F_tree(n, edges, pe, frozenset(c), delta, mu)
+                for c in itertools.combinations(range(m), k))
+        if f0 - b > 1e-9:
+            r = (f0 - g) / (f0 - b)
+            if r < worst[0]:
+                worst = (r, {"n": n, "edges": edges, "pe": pe,
+                             "mu": [round(x, 6) for x in mu], "k": k,
+                             "delta": delta, "style": style})
+    assert worst[0] >= 0.85, f"greedy ratio below 0.85: {worst}"
+    return {"trials": trials, "worst_ratio": round(worst[0], 4), "worst_instance": worst[1]}
+
+
 def dp_root_only(n: int, children, pe, k: int, delta: float) -> float:
     """Exact O(n k^3) DP for a root-only seed mixture and ANY delta in [0,1].
 
@@ -1170,6 +1212,7 @@ def main():
         "T_identity": check_T_identity(rng),
         "dp_delta1": check_dp_delta1(rng),
         "dp_root_only": check_dp_root_only(rng),
+        "greedy_ratio": check_greedy_ratio(rng),
         "multiseed_delta1": check_multiseed_delta1(rng),
         "outside": check_outside(rng),
     }

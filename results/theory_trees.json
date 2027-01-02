@@ -218,14 +218,61 @@
   "trials": 700,
   "mismatches": 0
  },
+ "greedy_ratio": {
+  "trials": 4000,
+  "worst_ratio": 0.9465,
+  "worst_instance": {
+   "n": 6,
+   "edges": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     0,
+     5
+    ]
+   ],
+   "pe": [
+    0.2167,
+    0.5077,
+    0.1713,
+    0.6988,
+    0.4887
+   ],
+   "mu": [
+    0.255565,
+    0.125371,
+    0.390984,
+    0.18387,
+    0.001278,
+    0.042931
+   ],
+   "k": 3,
+   "delta": 1.0,
+   "style": "random"
+  }
+ },
  "multiseed_delta1": {
   "trials": 500,
   "greedy_suboptimal": 0
  },
  "outside": {
   "graphs": 60,
-  "graphs_with_violation": 35,
-  "pairs_tested": 51152,
-  "submod_violations": 7518
+  "graphs_with_violation": 48,
+  "pairs_tested": 62888,
+  "submod_violations": 9860
  }
 }
