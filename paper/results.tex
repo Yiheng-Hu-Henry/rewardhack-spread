@@ -131,3 +131,18 @@ sensitive to false accusations.
 
 \input{tables/fp_cost}
 
+\paragraph{False-positive dynamics in real-LLM networks.}
+False accusations are not only collateral: \texttt{REJECTED} labels also deter. A
+mean-field fixed point $h^\ast=h_0\bigl(1-d_m q(h^\ast)\bigr)$, with
+$q(h)=1-\bigl(1-p_d h-(1-h)\alpha\bigr)^{d_{\rm in}}$, couples the verifier's
+true-positive rate $p_d$ and false-positive rate $\alpha$ to the baseline hacking
+rate $h_0$ and the receiver's measured label sensitivity
+$d_m=1-p_{\rm hack}(\text{REJ})/p_{\rm hack}(\text{ACC})$. Because
+$\partial h^\ast/\partial\alpha<0$ iff $d_m>0$, false positives work as deterrence
+only for label-sensitive models: at $\alpha=0.2$, the model predicts $0.64$ fewer
+hacks per false positive on Qwen3.8-Flash-Next ($d_m=0.96$) but only $0.16$ on
+Kimi-K3.1-Pro ($d_m=0.23$), so on insensitive models false accusations are nearly
+pure collateral. This predicts that any verifier which can issue \texttt{REJECTED}
+labels should tune its false-positive tolerance to the model population rather than
+to a universal threshold.
+

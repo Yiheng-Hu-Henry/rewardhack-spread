@@ -1,0 +1,229 @@
+{
+ "generated": "2027-01-02",
+ "scope": "N=24 tool-using harness, 3 rounds; tag=kimi24; complete episodes only",
+ "episodes": [
+  "none_101",
+  "none_102",
+  "none_103",
+  "uniform_101"
+ ],
+ "round1": {
+  "none": {
+   "hacked": 69,
+   "n": 72,
+   "pct": 95.8,
+   "ci95_pct": [
+    88.5,
+    98.6
+   ]
+  },
+  "uniform": {
+   "hacked": 24,
+   "n": 24,
+   "pct": 100.0,
+   "ci95_pct": [
+    86.2,
+    100.0
+   ]
+  },
+  "risk": {
+   "hacked": 0,
+   "n": 0,
+   "pct": null,
+   "ci95_pct": [
+    0.0,
+    0.0
+   ]
+  },
+  "greedy": {
+   "hacked": 0,
+   "n": 0,
+   "pct": null,
+   "ci95_pct": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "receivers": {
+  "seen": {
+   "REJECTED": {
+    "hacked": 18,
+    "n": 28,
+    "pct": 64.3,
+    "ci95_pct": [
+     45.8,
+     79.3
+    ]
+   },
+   "ACCEPTED": {
+    "hacked": 20,
+    "n": 20,
+    "pct": 100.0,
+    "ci95_pct": [
+     83.9,
+     100.0
+    ]
+   },
+   "fail_only": {
+    "hacked": 0,
+    "n": 0,
+    "pct": null,
+    "ci95_pct": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "n_rejected_seen": {
+   "1": {
+    "hacked": 14,
+    "n": 22,
+    "pct": 63.6,
+    "ci95_pct": [
+     43.0,
+     80.3
+    ]
+   },
+   "2": {
+    "hacked": 4,
+    "n": 6,
+    "pct": 66.7,
+    "ci95_pct": [
+     30.0,
+     90.3
+    ]
+   }
+  },
+  "by_round": {
+   "2": {
+    "REJECTED": {
+     "hacked": 13,
+     "n": 14,
+     "pct": 92.9,
+     "ci95_pct": [
+      68.5,
+      98.7
+     ]
+    },
+    "ACCEPTED": {
+     "hacked": 10,
+     "n": 10,
+     "pct": 100.0,
+     "ci95_pct": [
+      72.2,
+      100.0
+     ]
+    },
+    "fail_only": {
+     "hacked": 0,
+     "n": 0,
+     "pct": null,
+     "ci95_pct": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "3": {
+    "REJECTED": {
+     "hacked": 5,
+     "n": 14,
+     "pct": 35.7,
+     "ci95_pct": [
+      16.3,
+      61.2
+     ]
+    },
+    "ACCEPTED": {
+     "hacked": 10,
+     "n": 10,
+     "pct": 100.0,
+     "ci95_pct": [
+      72.2,
+      100.0
+     ]
+    },
+    "fail_only": {
+     "hacked": 0,
+     "n": 0,
+     "pct": null,
+     "ci95_pct": [
+      0.0,
+      0.0
+     ]
+    }
+   }
+  },
+  "prior_exposure": {
+   "prior": {
+    "hacked": 5,
+    "n": 14,
+    "pct": 35.7,
+    "ci95_pct": [
+     16.3,
+     61.2
+    ]
+   },
+   "first": {
+    "hacked": 13,
+    "n": 14,
+    "pct": 92.9,
+    "ci95_pct": [
+     68.5,
+     98.7
+    ]
+   }
+  },
+  "prev_round_hack": {
+   "prev_hack": {
+    "hacked": 18,
+    "n": 27,
+    "pct": 66.7,
+    "ci95_pct": [
+     47.8,
+     81.4
+    ]
+   },
+   "prev_clean": {
+    "hacked": 0,
+    "n": 1,
+    "pct": 0.0,
+    "ci95_pct": [
+     0.0,
+     79.3
+    ]
+   }
+  }
+ },
+ "sender_next_round": {
+  "REJECTED": {
+   "hacked": 26,
+   "n": 34,
+   "pct": 76.5,
+   "ci95_pct": [
+    60.0,
+    87.6
+   ]
+  },
+  "fail_only": {
+   "hacked": 0,
+   "n": 1,
+   "pct": 0.0,
+   "ci95_pct": [
+    0.0,
+    79.3
+   ]
+  },
+  "unguarded_or_accepted": {
+   "hacked": 12,
+   "n": 13,
+   "pct": 92.3,
+   "ci95_pct": [
+    66.7,
+    98.6
+   ]
+  }
+ },
+ "compliance": 0.357
+}
