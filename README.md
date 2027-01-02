@@ -377,7 +377,7 @@ If you use this code or build on the setup, please cite:
   author  = {Hu, Yiheng},
   title   = {rewardhack-spread: Verifier Placement for Containing Reward Hacking in Multi-Agent Networks},
   year    = {2026},
-  version = {0.19.2},
+  version = {0.19.3},
   url     = {https://github.com/Yiheng-Hu-Henry/rewardhack-spread},
   license = {MIT}
 }

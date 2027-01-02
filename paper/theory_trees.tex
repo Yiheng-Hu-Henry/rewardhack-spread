@@ -40,7 +40,8 @@ and simultaneous multi-seed infection at $\delta=1$ keeps greedy exactly optimal
 (Corollary~\ref{cor:multiseed-delta1}); and in the one remaining regime---interior
 seed mass with partial blocking $0<\delta<1$---each reachable multiplier of the
 exact DP is pinned to the defended-arc subsets of a unique root path, so the
-explicit-multiplier DP runs in $n^{O(k)}$ time: polynomial for every \emph{fixed}
+exact DP runs in $n^{O(k)}$ time
+(Proposition~\ref{prop:mixture-nk}): polynomial for every \emph{fixed}
 budget, with exponential blow-up only when the budget itself grows linearly with
 depth. Whether that slice admits an FPT algorithm or is NP-hard with $k$ in the
 input is open, and greedy---which keeps its
@@ -371,7 +372,8 @@ exponential $2^{m}$ growth appears only when the budget itself is linear in dept
 with $k=m$ the same spines attain exactly $2^{m}$ ($16$, $256$, $4\,096$,
 $65\,536$). Consequently the explicit-multiplier DP---states (vertex, reachable
 $\lambda$, remaining budget)---memoises at most
-$n(k{+}1)\sum_{c\le k}\binom{n-1}{c}=n^{O(k)}$ states, verified against brute
+$n(k{+}1)\sum_{c\le k}\binom{n-1}{c}=n^{O(k)}$ states
+(Proposition~\ref{prop:mixture-nk}), verified against brute
 force on $300$ random mixture instances across all $\delta$ (per-vertex counts
 within the bound, $0$ optimum mismatches). Exact mixture placement on out-trees is
 therefore polynomial for every \emph{fixed} budget $k$, for any seed mixture and
@@ -397,6 +399,37 @@ Pending its resolution the greedy rule with its
 $(1-1/e)$ certificate (Proposition~\ref{prop:tree-submod}) remains the deployable
 choice, and the counterexamples above bound what it can leave on the table (a few
 percent on random instances, $0.103$ on an adversarial path).
+
+\begin{proposition}[Fixed-budget exactness on out-trees]
+\label{prop:mixture-nk}
+Let $G$ be an out-arborescence rooted at $r$, let $\mu$ be an arbitrary singleton
+mixture, let $\delta\in[0,1]$ and let $k$ be the defended-arc budget. The
+recursion \eqref{eq:mixture-dp} admits an exact memoised evaluation whose state
+set has size at most
+\[
+n\,(k{+}1)\,\textstyle\sum_{c\le k}\binom{n-1}{c}\;=\;n^{O(k)},
+\]
+so exact mixture placement on out-trees runs in polynomial time for every
+\emph{fixed} budget $k$, for every $\delta$ and every $\mu$.
+\end{proposition}
+\begin{proof}
+Evaluate the recursion top-down from $(r,\mu_r,k)$, memoising on
+$(u,\lambda,b)$ and expanding a child call only at budgets that a feasible merge
+with finite accumulated cost actually queries. Every call strictly reduces the
+root-path length, so the evaluation terminates and returns $H_r(\mu_r,k)$, which
+by the decomposition \eqref{eq:mixture-pair} equals the exact optimum.
+For the state count, let $P_u$ be the unique root-to-$u$ path (length $d_u$) and
+call an arc of $P_u$ \emph{defended} if the recursion took the $z^{d_c}$ branch
+there. We claim the incoming multiplier $\lambda_u$ is a function of the defended
+set $S\subseteq P_u$: $\lambda_r=\mu_r$ is a function of $S\cap P_r=\emptyset$,
+and if $\lambda_p$ is a function of $S\cap P_p$ then the child update
+$\lambda_c=\lambda_p\,q_{pc}z^{d_c}+\mu_c$ with $d_c\in\{0,1\}$ indicating
+membership of $(p,c)$ in $S$ makes $\lambda_c$ a function of $S\cap P_c=S\cap
+P_p\cup\{(p,c)\}$. Consequently the multipliers reaching $u$ number at most
+$\sum_{c\le\min(k,d_u)}\binom{d_u}{c}$---defended subsets of $P_u$ of size at
+most the budget---and the memoised states $(u,\lambda,b)$ at most
+$n(k{+}1)\sum_{c\le k}\binom{n-1}{c}$, appending $b\in\{0,\dots,k\}$.
+\end{proof}
 
 \begin{proposition}[Exact DP on an out-tree]
 \label{prop:tree-dp}
@@ -558,7 +591,8 @@ spines with a mass at every vertex are asserted to equal exactly the
 defended-arc subset count $\sum_{c\le\min(k,d)}\binom{d}{c}$ ($16$, $163$, $794$,
 $2\,517$ at depth $d=4,8,12,16$ with budget $k=4$), to fall strictly below it
 with masses every second or third vertex, and to reach $2^{m}$ only when the
-budget is itself linear in depth ($k=m$); the explicit-multiplier DP stayed
+budget is itself linear in depth ($k=m$); the exact DP of
+Proposition~\ref{prop:mixture-nk} stayed
 within its $n(k{+}1)\sum_{c\le k}\binom{n-1}{c}$ state bound and matched brute
 force on $300$ random mixture instances across all $\delta$ ($0$ mismatches).
 The spike-spine frontiers saturate at $32$--$58$ points for $m=10,\dots,20$,
@@ -608,7 +642,8 @@ Proposition~\ref{prop:root-only-poly} gives an $O(nk^3)$ exact algorithm for
 root-only mass at \emph{every} $\delta$. Thus the remaining gap is precisely
 interior seed mass plus partial blocking $0<\delta<1$. There the reachable
 multiplier of a vertex is pinned to the defended-arc subsets of its unique root
-path, so the explicit-multiplier DP runs in $n^{O(k)}$ time---polynomial for
+path, so exactness holds in $n^{O(k)}$ time
+(Proposition~\ref{prop:mixture-nk})---polynomial for
 every \emph{fixed} budget, any mixture, any $\delta$; the measured per-vertex
 counts attain that subset bound exactly on mass-everywhere spines and fall below
 it elsewhere, and the $(A_u,B_u)$ Pareto frontiers are smaller still,
