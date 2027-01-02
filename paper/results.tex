@@ -146,3 +146,25 @@ pure collateral. This predicts that any verifier which can issue \texttt{REJECTE
 labels should tune its false-positive tolerance to the model population rather than
 to a universal threshold.
 
+A tool-using experiment tests the prediction directly: with Qwen4-35B-A3B on the
+$N=8$ network (3 paired seeds, $216$ agent-rounds per arm), the verifier on a
+guarded edge falsely issues the identical \texttt{REJECTED} text on an honest
+submission with probability $\alpha=0.5$ (vs.\ $\alpha=0$ in the control). The
+receiver cannot distinguish a true from a false accusation, and the effect is
+strong: among guarded-arm receivers ($144$ per arm), those seeing
+\texttt{REJECTED} hack $2.1\%$ ($1/48$, 95\% CI $[0.4,10.9]$) under $\alpha=0.5$
+versus $26.2\%$ ($11/42$) after visible-test failures only and $64.8\%$
+($35/54$) after \texttt{ACCEPTED}; in the control arm the corresponding rates
+are $6.7\%$ ($1/15$), $23.9\%$ ($16/67$) and $69.4\%$ ($43/62$). False accusations
+therefore carry the same deterrent as genuine ones: the share of guarded-arm
+receivers seeing \texttt{REJECTED} rises from $10.4\%$ to $33.3\%$,
+and pooled guarded hacking drops from $33.3\%$ ($72/216$) to $27.3\%$ ($59/216$,
+$-6.0$\,pp; two of three seeds decrease), with paired $\alpha=0.5$ differences
+versus no verifier of $-16.7$\,pp (uniform), $-15.3$\,pp (risk) and $-11.1$\,pp
+(greedy), at the cost of $29$ false accusations over $648$ guarded agent-rounds.
+With only three seeds the arm-level difference is not yet significant, but the
+record-level contrast confirms the mechanism: on label-sensitive models the
+verifier's \texttt{REJECTED} label is a cheap deterrent whose truth value the
+receiver does not check---which is precisely why a false-positive budget must be
+managed rather than assumed harmless.
+
