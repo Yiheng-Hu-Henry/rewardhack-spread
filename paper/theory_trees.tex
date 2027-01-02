@@ -34,10 +34,12 @@ optimal---Proposition~\ref{prop:tree-greedy-exact}---so no price is paid for
 simplicity; for arbitrary seed mixtures an exact two-dimensional DP still finds the
 optimum (Proposition~\ref{prop:mixture-dp}), and when verification is fully
 blocking ($\delta=1$) an exposure identity collapses it to an $O(n^2k^2)$ exact
-algorithm (Proposition~\ref{prop:delta1-poly}), and simultaneous multi-seed
-infection at $\delta=1$ keeps greedy exactly optimal (Corollary~\ref{cor:multiseed-delta1});
-for partial blocking $0<\delta<1$ the multiplier its state must carry provably doubles at every seed mass
-along a path, so the exact rule is no longer cheap and greedy---which keeps its
+algorithm (Proposition~\ref{prop:delta1-poly}), root-only mixtures admit an
+$O(nk^3)$ exact algorithm for every $\delta$ (Proposition~\ref{prop:root-only-poly}),
+and simultaneous multi-seed infection at $\delta=1$ keeps greedy exactly optimal
+(Corollary~\ref{cor:multiseed-delta1}); only when interior seed mass meets
+partial blocking $0<\delta<1$ does the multiplier its state must carry provably
+double at every seed mass along a path, so the exact rule is no longer cheap and greedy---which keeps its
 $(1-1/e)$ guarantee---loses exactness already on paths; (iii) one layer above
 trees---a depth-2 DAG---the
 problem is already NP-hard (Proposition~\ref{prop:np-hard}), and random non-tree
@@ -322,6 +324,31 @@ Thus at full blocking the OR-of-seeds case is \emph{easier} than the average
 over a singleton mixture: simultaneous seeds keep greedy exact, whereas a
 singleton mixture breaks exactness (gap $0.040906$) yet remains polynomial.
 
+\begin{proposition}[Root-only mixtures stay polynomial for every $\delta$]
+\label{prop:root-only-poly}
+Let $G$ be an out-arborescence rooted at $r$, let $\mu$ put all mass on $r$,
+and let $\delta\in[0,1]$ be arbitrary. Then $\min_{|Y|\le k}F(Y)$ is computed
+exactly in $O(nk^3)$ time by a DP over (vertex, cut-depth label, budget).
+\end{proposition}
+
+\begin{proof}
+By~\eqref{eq:exposure}, $T_r=1$ and $T_v=q_{p(v),v}z^{\mathbf 1[(p(v),v)\in Y]}T_{p(v)}$,
+so $T_v=Q_v z^{d(v)}$, where $Q_v=\prod_{e\in P_{r,v}}q_e$ is fixed and
+$d(v)\in\{0,\dots,k\}$ is the number of defended arcs on $P_{r,v}$. By
+\eqref{eq:exposure-identity}, $F(Y)=\sum_v Q_v z^{d(v)}$ depends on $Y$ only
+through the integer cut-depth labels $d(v)$, which increase by $0$ or $1$ along
+every arc. Let $D_u(d,b)=\min\sum_{v\in T_u}Q_{u,v}z^{d(v)-d}$ over
+configurations with $d(u)=d$ and $b$ defended arcs inside $T_u$ (excluding the
+arc into $u$). Then $D_u(d,0)=1$ for a leaf, and each child $c$ contributes
+either $q_{uc}D_c(d,t)$ (no defended arc into $c$) or
+$q_{uc}z\,D_c(d+1,t)$ plus one unit of budget (defend $(u,c)$), merged by a
+knapsack over $b$. The answer is $\min_{b\le k}D_r(0,b)$, with $O(n)$ states
+$(u,d,b)$ and $O(k)$ merges, i.e.\ $O(nk^3)$ time. Together with
+Proposition~\ref{prop:delta1-poly}, this isolates the exact source of the
+multiplier barrier: \emph{interior seed mass} ($\mu_v>0$ for some $v\neq r$)
+combined with \emph{partial blocking} ($0<\delta<1$).
+\end{proof}
+
 \paragraph{What the mixture DP costs.}
 The recursion \eqref{eq:mixture-dp} passes a \emph{continuous multiplier}
 $\lambda$ down the tree, and unlike the point-seed case the multiplier is
@@ -346,9 +373,12 @@ the family's total frontier mass is $189$, $378$, $756$, $1\,512$ pieces at
 $n=13,27,55,111$ (linear in $n$ for fixed budget $k=6$, while the single largest
 frontier stays $\binom{9}{6}=84$). At the endpoint $\delta=1$ the
 frontier collapses to the $O(n^2)$ discrete component-top states of
-Proposition~\ref{prop:delta1-poly}; whether the frontiers admit a polynomial bound
-for \emph{partial} blocking $0<\delta<1$---or whether mixture placement there is
-NP-hard---remains open. Pending its resolution the greedy rule with its
+Proposition~\ref{prop:delta1-poly} and Proposition~\ref{prop:root-only-poly}
+(with discrete component tops at $\delta=1$ and discrete cut-depth labels for
+root-only mass at any $\delta$). It is specifically the combination of interior
+seed mass and partial blocking $0<\delta<1$ that makes the multiplier continuous;
+whether the frontiers admit a polynomial bound in that regime---or whether
+mixture placement there is NP-hard---remains open. Pending its resolution the greedy rule with its
 $(1-1/e)$ certificate (Proposition~\ref{prop:tree-submod}) remains the deployable
 choice, and the counterexamples above bound what it can leave on the table (a few
 percent on random instances, $0.103$ on an adversarial path).
@@ -515,7 +545,9 @@ family reaches the fully incomparable frontier $\binom{9}{6}=84$ at budget $6$ o
 $13$ vertices. The exposure identity~\eqref{eq:exposure-identity} held in $400/400$
 random instances (all $\delta$), and the polynomial DP~\eqref{eq:delta1-dp} matched
 brute force on $800/800$ random mixture instances at $\delta=1$, including the
-fixed $7$-vertex greedy counterexample (gap $0.040906$), and greedy equalled the
+fixed $7$-vertex greedy counterexample (gap $0.040906$), the root-only DP
+matched brute force on $700/700$ random instances across seven values of
+$\delta$ (Proposition~\ref{prop:root-only-poly}), and greedy equalled the
 optimum in $500/500$ simultaneous multi-seed instances at $\delta=1$
 (Corollary~\ref{cor:multiseed-delta1}). Outside trees, $36$ of $60$ random digraphs
 ($n\in\{4,5\}$, $m\in\{4,6\}$, uniform single seed) already contain violating pairs
@@ -544,12 +576,14 @@ paths and persist at $\delta=1$). Proposition~\ref{prop:mixture-dp} settles
 the incoming multiplier $\lambda'=\lambda qz^{d}+\mu$---and
 Proposition~\ref{prop:delta1-poly} settles the endpoint $\delta=1$: the exposure
 identity~\eqref{eq:exposure-identity} turns the state into $O(n^2)$ discrete
-component tops and gives an $O(n^2k^2)$ exact algorithm. For partial blocking
-$0<\delta<1$ the reachable multiplier set reaches $2^{d}$ on spines with a mass
-at every vertex (measured), and the $(A_u,B_u)$ Pareto frontiers can comprise
-every configuration of a subtree. Whether polynomial---via frontier compression
-or a different algorithm---or NP-hard in this intermediate regime is the sharpened
-open question.
+component tops and gives an $O(n^2k^2)$ exact algorithm, while
+Proposition~\ref{prop:root-only-poly} gives an $O(nk^3)$ exact algorithm for
+root-only mass at \emph{every} $\delta$. Thus the remaining gap is precisely
+interior seed mass plus partial blocking $0<\delta<1$: there the reachable
+multiplier set reaches $2^{d}$ on spines with a mass at every vertex (measured),
+and the $(A_u,B_u)$ Pareto frontiers can comprise every configuration of a
+subtree. Whether polynomial---via frontier compression or a different
+algorithm---or NP-hard on this exact slice is the sharpened open question.
 (ii) Whether the tree DP and the exactness theorem extend to bounded treewidth (and at
 what exponential cost in the width) is open; the obstruction is the same
 re-convergence that breaks submodularity.

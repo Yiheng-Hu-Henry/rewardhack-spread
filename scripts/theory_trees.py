@@ -1029,6 +1029,69 @@ def check_dp_delta1(rng, trials: int = 800):
                                       "gap": round(g - b, 6)}}
 
 
+def dp_root_only(n: int, children, pe, k: int, delta: float) -> float:
+    """Exact O(n k^3) DP for a root-only seed mixture and ANY delta in [0,1].
+
+    With mu_r = 1 and mu_v = 0 for v != r, T_v = Q_v z^{d(v)}, where
+    Q_v = prod_{e in P_{r,v}} q_e and d(v) = # blocked edges on P_{r,v}.
+    Hence F(Y) = sum_v Q_v z^{d(v)} depends on the cut set only through the
+    integer cut-depth labels d(v), and a bottom-up DP on (d(u), b) suffices.
+    tab[u][d][b] = min sum_{v in T_u} Q_{u,v} z^{d(v)-d(u)} given d(u)=d and
+    b blocked edges inside T_u (excluding the edge into u).
+    """
+    z = 1.0 - delta
+    INF = float("inf")
+
+    def rec(u):
+        tab = [[INF] * (k + 1) for _ in range(k + 1)]
+        for d in range(k + 1):
+            tab[d][0] = 1.0
+        for c, e in children[u]:
+            q = pe[e]
+            hc = rec(c)
+            nxt = [[INF] * (k + 1) for _ in range(k + 1)]
+            for d in range(k + 1):
+                for b in range(k + 1):
+                    if tab[d][b] == INF:
+                        continue
+                    for dc, ec, y in ((d, 0, 0), (d + 1, 1, 1)):
+                        if dc > k:
+                            continue
+                        for t in range(k + 1 - b - ec):
+                            val = hc[dc][t]
+                            if val == INF:
+                                continue
+                            nb = b + ec + t
+                            cand = tab[d][b] + q * z ** y * val
+                            if cand < nxt[d][nb]:
+                                nxt[d][nb] = cand
+            tab = nxt
+        return tab
+
+    return min(rec(0)[0][:k + 1])
+
+
+def check_dp_root_only(rng, trials: int = 700):
+    bad = 0
+    for _ in range(trials):
+        n = rng.randint(2, 9)
+        edges, pe = random_out_tree(rng, n)
+        children = [[] for _ in range(n)]
+        for e, (u, v) in enumerate(edges):
+            children[u].append((v, e))
+        mu = [0.0] * n
+        mu[0] = 1.0
+        delta = rng.choice([0.0, 0.1, 0.3, 0.5, 0.7, 0.9, 1.0])
+        k = rng.randint(0, len(edges))
+        d = dp_root_only(n, children, pe, k, delta)
+        b = min(F_tree(n, edges, pe, frozenset(c), delta, mu)
+                for c in itertools.combinations(range(len(edges)), k))
+        if abs(d - b) > 1e-9:
+            bad += 1
+    assert bad == 0, f"root-only DP failed {bad}/{trials}"
+    return {"trials": trials, "mismatches": bad}
+
+
 def check_multiseed_delta1(rng, trials: int = 500):
     """At delta=1, simultaneous multi-seed infection is a forest of point-seed
     problems (each arc belongs to the nearest-seed region of its tail), so
@@ -1106,6 +1169,7 @@ def main():
         "frontier_family": check_frontier_family(),
         "T_identity": check_T_identity(rng),
         "dp_delta1": check_dp_delta1(rng),
+        "dp_root_only": check_dp_root_only(rng),
         "multiseed_delta1": check_multiseed_delta1(rng),
         "outside": check_outside(rng),
     }

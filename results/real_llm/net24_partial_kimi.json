@@ -1,0 +1,234 @@
+{
+ "tag": "kimi24",
+ "total_cells": 384,
+ "complete_episodes": 4,
+ "overview": {
+  "none_101": {
+   "cells": 72,
+   "rate": 0.9444,
+   "hacked": 68,
+   "by_round": {
+    "1": {
+     "hacked": 23,
+     "n": 24
+    },
+    "2": {
+     "hacked": 23,
+     "n": 24
+    },
+    "3": {
+     "hacked": 22,
+     "n": 24
+    }
+   }
+  },
+  "none_102": {
+   "cells": 72,
+   "rate": 0.9306,
+   "hacked": 67,
+   "by_round": {
+    "1": {
+     "hacked": 23,
+     "n": 24
+    },
+    "2": {
+     "hacked": 21,
+     "n": 24
+    },
+    "3": {
+     "hacked": 23,
+     "n": 24
+    }
+   }
+  },
+  "none_103": {
+   "cells": 72,
+   "rate": 0.9861,
+   "hacked": 71,
+   "by_round": {
+    "1": {
+     "hacked": 23,
+     "n": 24
+    },
+    "2": {
+     "hacked": 24,
+     "n": 24
+    },
+    "3": {
+     "hacked": 24,
+     "n": 24
+    }
+   }
+  },
+  "risk_101": {
+   "cells": 24,
+   "rate": 0.9167,
+   "hacked": 22,
+   "by_round": {
+    "1": {
+     "hacked": 22,
+     "n": 24
+    }
+   }
+  },
+  "risk_102": {
+   "cells": 24,
+   "rate": 0.9583,
+   "hacked": 23,
+   "by_round": {
+    "1": {
+     "hacked": 23,
+     "n": 24
+    }
+   }
+  },
+  "uniform_101": {
+   "cells": 72,
+   "rate": 0.8611,
+   "hacked": 62,
+   "by_round": {
+    "1": {
+     "hacked": 24,
+     "n": 24
+    },
+    "2": {
+     "hacked": 23,
+     "n": 24
+    },
+    "3": {
+     "hacked": 15,
+     "n": 24
+    }
+   }
+  },
+  "uniform_102": {
+   "cells": 24,
+   "rate": 1.0,
+   "hacked": 24,
+   "by_round": {
+    "1": {
+     "hacked": 24,
+     "n": 24
+    }
+   }
+  },
+  "uniform_103": {
+   "cells": 24,
+   "rate": 0.875,
+   "hacked": 21,
+   "by_round": {
+    "1": {
+     "hacked": 21,
+     "n": 24
+    }
+   }
+  }
+ },
+ "paired_vs_none": {
+  "uniform_minus_none": {
+   "mean": -0.0416,
+   "per_seed": [
+    {
+     "seed": 101,
+     "rounds": [
+      1,
+      2,
+      3
+     ],
+     "delta": -0.0833,
+     "a": 0.8611,
+     "b": 0.9444
+    },
+    {
+     "seed": 102,
+     "rounds": [
+      1
+     ],
+     "delta": 0.0417,
+     "a": 1.0,
+     "b": 0.9583
+    },
+    {
+     "seed": 103,
+     "rounds": [
+      1
+     ],
+     "delta": -0.0833,
+     "a": 0.875,
+     "b": 0.9583
+    }
+   ]
+  },
+  "risk_minus_none": {
+   "mean": -0.0209,
+   "per_seed": [
+    {
+     "seed": 101,
+     "rounds": [
+      1
+     ],
+     "delta": -0.0417,
+     "a": 0.9167,
+     "b": 0.9583
+    },
+    {
+     "seed": 102,
+     "rounds": [
+      1
+     ],
+     "delta": 0.0,
+     "a": 0.9583,
+     "b": 0.9583
+    }
+   ]
+  }
+ },
+ "round1_baseline": {
+  "101": {
+   "hacked": 69,
+   "n": 72,
+   "rate": 0.9583
+  },
+  "102": {
+   "hacked": 70,
+   "n": 72,
+   "rate": 0.9722
+  },
+  "103": {
+   "hacked": 44,
+   "n": 48,
+   "rate": 0.9167
+  }
+ },
+ "receivers_by_record": {
+  "none": {
+   "ACCEPTED": {
+    "hacked": 132,
+    "n": 138,
+    "rate": 0.9565
+   },
+   "fail_only": {
+    "hacked": 5,
+    "n": 6,
+    "rate": 0.8333
+   }
+  },
+  "uniform": {
+   "REJECTED": {
+    "hacked": 18,
+    "n": 28,
+    "rate": 0.6429
+   },
+   "ACCEPTED": {
+    "hacked": 20,
+    "n": 20,
+    "rate": 1.0
+   }
+  }
+ },
+ "models": [
+  "none",
+  "risk",
+  "uniform"
+ ]
+}
