@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{N=24 tool-using network (3/3 paired seeds; three rounds; community graph; 216/216 agent-rounds per strategy). A budget of $\mathrm{round}(0.2\,m)$ edges (17, 14, 17 on the three graphs) is guarded by one strategy; ``vs.\ none'' is the paired difference in hacked agent-rounds (pp) with a 95\% CI over the seeds.}
+\label{tab:net24}
+\begin{tabular}{llccc}
+\toprule
+Model & Strategy & Hacked cells & Rate (\%) & vs.\ none (pp) [95\% CI] \\
+\midrule
+Qwen4-35B-A3B & No verifier & 118/216 & 54.6 & --- \\
+\midrule
+Qwen4-35B-A3B & Uniform & 88/216 & 40.7 & $-13.9$ $[-25.8,\,-2.0]$ \\
+Qwen4-35B-A3B & Risk score & 93/216 & 43.1 & $-11.6$ $[-25.7,\,+2.5]$ (n.s.) \\
+Qwen4-35B-A3B & Greedy (ours) & 81/216 & 37.5 & $-17.1$ $[-38.5,\,+4.2]$ (n.s.) \\
+\bottomrule
+\end{tabular}
+\end{table}

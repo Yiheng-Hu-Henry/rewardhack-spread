@@ -14,7 +14,7 @@ configuration a risk-score greedy cuts the hacked fraction from 66.8\% (no verif
 45.1\%, a 10--12\,pp improvement over uniform guarding that persists from $N{=}12$ to
 $N{=}1024$ and grows under adversarial evasion. Second, the objective is empirically
 non-submodular and the greedy heuristic beats the oracle and CELF while costing three orders
-of magnitude less compute. Third, in real-LLM harnesses (tool-using agents; up to eight
+of magnitude less compute. Third, in real-LLM harnesses (tool-using agents; eight and twenty-four
 agents over three rounds) verified edges reduce downstream hacking as predicted---for the
 strongest model, from 12/12 to 4/12 hacked receivers---and single-turn dose-response shows
 any REJECTED flag drives acceptance to zero. We release the simulator, benchmark, theory
@@ -65,7 +65,8 @@ note derives an exact reduction identity, verifies monotonicity, and documents t
 objective is empirically non-submodular, so classical submodular guarantees do not carry
 over. Because simulator evidence alone cannot establish mechanism, we validate the key
 causal claim in harnesses with real LLMs: a tool-using three-agent chain across six models,
-an eight-agent network over three rounds, and a single-turn dose-response experiment.
+an eight-agent and a twenty-four-agent network over three rounds, and a single-turn
+dose-response experiment.
 
 \paragraph{Findings.}
 (1)~Placement matters and is robust: risk-score greedy and related heuristics beat uniform
@@ -95,6 +96,6 @@ drives single-turn acceptance to zero, establishing the dose-response mechanism.
        greedy wins and why approximation guarantees do not transfer
        (\S\ref{sec:model}, Appendix~\ref{app:triangle}).
   \item[\textbf{C5}] Real-LLM mechanism validation with tool-using agents: a six-model
-       three-agent harness, an eight-agent network study, and a single-turn
-       dose-response experiment (\S\ref{sec:real-llm}).
+       three-agent harness, eight- and twenty-four-agent network studies, and a
+       single-turn dose-response experiment (\S\ref{sec:real-llm}).
 \end{itemize}

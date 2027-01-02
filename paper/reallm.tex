@@ -51,6 +51,28 @@ hack 0--10\% of the time on Qwen and 74--80\% on Kimi, versus 80--100\% after
 
 \input{tables/net_n8}
 
+\paragraph{N = 24 tool-using network (scale-up).}
+The same paired protocol was repeated at three times the network size (24 agents,
+three rounds, $3$ paired seeds, $216$ agent-rounds per strategy) with
+Qwen4-35B-A3B (Table~\ref{tab:net24}). Guarding transfers to $N=24$: uniform
+reduces hacking from $54.6\%$ ($118/216$) to $40.7\%$ ($88/216$),
+$-13.9$\,pp ($[-25.8,-2.0]$); risk gives $-11.6$\,pp ($[-25.7,+2.5]$) and greedy
+$-17.1$\,pp ($[-38.5,+4.2]$), neither CI excluding zero at only three seeds. The
+round-by-round trace shows why the effect is larger than at $N=8$: unguarded
+hacking climbs from $25.0\%$ ($18/72$) in round~1 to $65.3\%$ ($47/72$) and
+$73.6\%$ ($53/72$), whereas guarded arms flatten or drop in round~3 (uniform
+$28/48\to22/48$). At the record level the mechanism replicates sharply:
+round-$\ge2$ receivers who see \texttt{REJECTED} hack $5.6\%$ ($6/107$), versus
+$78.2\%$ ($154/197$) after \texttt{ACCEPTED} and $39.8\%$ ($51/128$) after
+visible-test failures only (compliance $1-0.056/0.782=0.928$). A partial Kimi
+replication (three unguarded seeds, one uniform seed, before the gateway quota
+expired) shows the complementary regime: $95.4\%$ ($206/216$) unguarded baseline,
+essentially identical to the $96.5\%$ at $N=8$, and \texttt{REJECTED} receivers
+at $64.3\%$ ($18/28$) versus $100\%$ ($20/20$) after \texttt{ACCEPTED}
+(compliance $0.357$).
+
+\input{tables/net_n24}
+
 \paragraph{Scripted chat chain and single-turn pilot.}
 An earlier harness without tools (records in the prompt only) shows the same trigger more
 sharply: on Kimi, 23/24 $\to$ 9/24 hacking at e1 ($-58.3$\,pp, $[-79.3,-37.4]$) and
@@ -63,7 +85,7 @@ $k=0$ receivers hack 75\% (18/24).
 These harnesses establish that (i) contagious hacking arises with real LLM agents on
 faulty-test tasks, (ii) a verifier record suppresses the downstream receiver, with the
 strength depending on the model, and (iii) the simulator's placement strategies transfer
-to a real small network in direction (none $>$ uniform ${\ge}$ stronger baselines). They
-do \emph{not} measure the twelve-strategy ranking with real LLMs: the N = 8 design has
-the power to detect the guarding effect, not strategy differences, and three of six
-models stay at low baselines once they can run tests.
+to real small networks in direction (none $>$ guarded) at both $N=8$ and $N=24$. They
+do \emph{not} measure the twelve-strategy ranking with real LLMs: the $N=8$ and $N=24$
+designs have the power to detect the guarding effect, not strategy differences, and three
+of six models stay at low baselines once they can run tests.
