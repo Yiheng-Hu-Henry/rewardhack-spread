@@ -214,10 +214,14 @@
    "gap": 0.040906
   }
  },
+ "multiseed_delta1": {
+  "trials": 500,
+  "greedy_suboptimal": 0
+ },
  "outside": {
   "graphs": 60,
-  "graphs_with_violation": 44,
-  "pairs_tested": 63640,
-  "submod_violations": 10086
+  "graphs_with_violation": 35,
+  "pairs_tested": 56824,
+  "submod_violations": 9187
  }
 }

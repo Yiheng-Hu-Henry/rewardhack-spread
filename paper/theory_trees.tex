@@ -34,8 +34,9 @@ optimal---Proposition~\ref{prop:tree-greedy-exact}---so no price is paid for
 simplicity; for arbitrary seed mixtures an exact two-dimensional DP still finds the
 optimum (Proposition~\ref{prop:mixture-dp}), and when verification is fully
 blocking ($\delta=1$) an exposure identity collapses it to an $O(n^2k^2)$ exact
-algorithm (Proposition~\ref{prop:delta1-poly}), while for partial blocking
-$0<\delta<1$ the multiplier its state must carry provably doubles at every seed mass
+algorithm (Proposition~\ref{prop:delta1-poly}), and simultaneous multi-seed
+infection at $\delta=1$ keeps greedy exactly optimal (Corollary~\ref{cor:multiseed-delta1});
+for partial blocking $0<\delta<1$ the multiplier its state must carry provably doubles at every seed mass
 along a path, so the exact rule is no longer cheap and greedy---which keeps its
 $(1-1/e)$ guarantee---loses exactness already on paths; (iii) one layer above
 trees---a depth-2 DAG---the
@@ -297,6 +298,30 @@ $0.040906$). Thus at $\delta=1$ the exact optimum is cheap but the greedy rule
 is only a $(1-1/e)$-approximation.
 \end{proof}
 
+\begin{corollary}[Simultaneous multi-seed infection at $\delta=1$]
+\label{cor:multiseed-delta1}
+Let $G$ be an out-arborescence, $S\subseteq V$ an arbitrary set of simultaneously
+infected seeds, and $\delta=1$. Then the incremental greedy is \emph{exactly}
+optimal and the optimum is also computed in $O(nk^2)$ time by the tree DP.
+\end{corollary}
+
+\begin{proof}
+By the nearest-seed reduction of Corollary~\ref{cor:multiseed}, $v$ is infected
+iff every arc of $P_{s^\ast(v),v}$ is live, where $s^\ast(v)$ is the deepest
+seed in $\operatorname{anc}^{+}(v)$. Assign each arc $e=(u,c)$ to the region of
+$s^\ast(u)$; these regions partition $E$. At $\delta=1$, defending $e$ can only
+block paths whose seed is $s^\ast(u)$: any vertex below $c$ with a deeper seed
+$s'\neq s^\ast(u)$ has $P_{s',v}$ disjoint from $e$. Hence
+$F(Y)=\sum_{s\in S}F_s(Y\cap E_s)$ is a sum over disjoint point-seed
+out-forests with arc weights $w_{s,v}=\prod_{e'\in P_{s,v}}q_{e'}$, and the
+forest-with-scalings form of Proposition~\ref{prop:tree-greedy-exact} (and the
+DP of Proposition~\ref{prop:tree-dp} applied per region) gives the claim.
+\end{proof}
+
+Thus at full blocking the OR-of-seeds case is \emph{easier} than the average
+over a singleton mixture: simultaneous seeds keep greedy exact, whereas a
+singleton mixture breaks exactness (gap $0.040906$) yet remains polynomial.
+
 \paragraph{What the mixture DP costs.}
 The recursion \eqref{eq:mixture-dp} passes a \emph{continuous multiplier}
 $\lambda$ down the tree, and unlike the point-seed case the multiplier is
@@ -317,8 +342,9 @@ store, per vertex and budget, the Pareto frontier of the pairs
 \eqref{eq:mixture-pair}---the exact answer for \emph{every} incoming multiplier at
 once; on a $13$-vertex gadget tree of nested tradeoffs this frontier at budget $6$
 already comprises all $\binom{9}{6}=84$ configurations (fully incomparable), and
-the family's total frontier mass grows linearly in the number of gadgets ($189$,
-$378$, $756$, $1\,512$ pieces at depths $1$--$4$). At the endpoint $\delta=1$ the
+the family's total frontier mass is $189$, $378$, $756$, $1\,512$ pieces at
+$n=13,27,55,111$ (linear in $n$ for fixed budget $k=6$, while the single largest
+frontier stays $\binom{9}{6}=84$). At the endpoint $\delta=1$ the
 frontier collapses to the $O(n^2)$ discrete component-top states of
 Proposition~\ref{prop:delta1-poly}; whether the frontiers admit a polynomial bound
 for \emph{partial} blocking $0<\delta<1$---or whether mixture placement there is
@@ -489,7 +515,9 @@ family reaches the fully incomparable frontier $\binom{9}{6}=84$ at budget $6$ o
 $13$ vertices. The exposure identity~\eqref{eq:exposure-identity} held in $400/400$
 random instances (all $\delta$), and the polynomial DP~\eqref{eq:delta1-dp} matched
 brute force on $800/800$ random mixture instances at $\delta=1$, including the
-fixed $7$-vertex greedy counterexample (gap $0.040906$). Outside trees, $36$ of $60$ random digraphs
+fixed $7$-vertex greedy counterexample (gap $0.040906$), and greedy equalled the
+optimum in $500/500$ simultaneous multi-seed instances at $\delta=1$
+(Corollary~\ref{cor:multiseed-delta1}). Outside trees, $36$ of $60$ random digraphs
 ($n\in\{4,5\}$, $m\in\{4,6\}$, uniform single seed) already contain violating pairs
 ($9\,453$ violations in $48\,848$ pairs), and the depth-2 reduction of
 Proposition~\ref{prop:np-hard} is NP-hard, so the exactness genuinely stops at the tree

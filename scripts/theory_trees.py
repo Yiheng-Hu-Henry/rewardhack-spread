@@ -1029,6 +1029,31 @@ def check_dp_delta1(rng, trials: int = 800):
                                       "gap": round(g - b, 6)}}
 
 
+def check_multiseed_delta1(rng, trials: int = 500):
+    """At delta=1, simultaneous multi-seed infection is a forest of point-seed
+    problems (each arc belongs to the nearest-seed region of its tail), so
+    greedy is exactly optimal (Prop tree-greedy-exact, forest form)."""
+    fails = 0
+    for _ in range(trials):
+        n = rng.randint(3, 8)
+        edges, pe = random_out_tree(rng, n)
+        m = len(edges)
+        S = set(rng.sample(range(n), rng.randint(2, min(4, n))))
+        k = rng.randint(1, min(m, 4))
+        X = set()
+        for _ in range(k):
+            cand = {e: F_general(n, edges, pe, frozenset(X | {e}), 1.0, S)
+                    for e in range(m) if e not in X}
+            X.add(min(cand, key=cand.get))
+        g = F_general(n, edges, pe, frozenset(X), 1.0, S)
+        b = min(F_general(n, edges, pe, frozenset(c), 1.0, S)
+                for c in itertools.combinations(range(m), k))
+        if g - b > 1e-9:
+            fails += 1
+    assert fails == 0, f"multi-seed delta=1 greedy failed {fails}/{trials}"
+    return {"trials": trials, "greedy_suboptimal": fails}
+
+
 def F_general_single(n: int, edges, pe, X, delta: float) -> float:
     """Expected infected count, uniform over single-vertex seeds, exact enumeration."""
     return sum(F_general(n, edges, pe, X, delta, s) for s in range(n)) / n
@@ -1081,6 +1106,7 @@ def main():
         "frontier_family": check_frontier_family(),
         "T_identity": check_T_identity(rng),
         "dp_delta1": check_dp_delta1(rng),
+        "multiseed_delta1": check_multiseed_delta1(rng),
         "outside": check_outside(rng),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
