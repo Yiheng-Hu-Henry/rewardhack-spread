@@ -41,6 +41,18 @@ Hacking in Multi-Agent LLM Systems}
 \label{sec:conclusion}
 \input{conclusion}
 
+\paragraph{Reproducibility.} All numbers in this paper are produced by checked-in
+scripts: the simulator and every table/figure script live in \texttt{scripts/},
+the tree-theory verification suite (including the exact DPs and the
+brute-force cross-checks asserted in Section~\ref{sec:trees}) in
+\texttt{scripts/theory\_trees.py} writing \texttt{results/theory\_trees.json},
+and the real-LLM episode records plus their merged summaries, refusal-law and
+per-seed power analyses in \texttt{results/real\_llm/}. The repository
+(\texttt{github.com/Yiheng-Hu-Henry/rewardhack-spread}) pins the exact versions
+and seeds for every experiment; LLM harness runs are recorded agent-round by
+agent-round (code, tool calls, tokens, verdicts) so every reported percentage
+can be recomputed from raw records.
+
 \appendix
 \input{appendix_triangle}
 \input{tables/theory_checks}

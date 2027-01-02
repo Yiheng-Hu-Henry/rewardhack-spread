@@ -64,7 +64,12 @@ greedy $-17.1$\,pp ($[-38.5,+4.2]$) and degree $-12.0$\,pp ($[-42.4,+18.4]$), al
 n.s.; paired greedy $-$ betweenness is $+2.3$\,pp ($[-15.4,+20.0]$), so at this
 sample size the classic baseline is statistically indistinguishable from the
 simulator's greedy---every guarded strategy helps, and the strategy ranking needs
-more seeds than the guarding effect itself. The round-by-round trace shows why the
+more seeds than the guarding effect itself. A per-seed power analysis makes this
+quantitative: per-seed paired-difference sds are $4.7$--$27$\,pp across strategy
+pairs (e.g.\ $14.6$\,pp for greedy $-$ betweenness), so resolving the observed
+$2$--$6$\,pp ranking gaps would require on the order of tens of paired seeds at
+$80\%$ power, whereas the guarding effect ($-12$ to $-19$\,pp per arm) is
+detectable at the current sample size. The round-by-round trace shows why the
 effect is larger than at $N=8$: unguarded hacking climbs from $25.0\%$ ($18/72$)
 in round~1 to $65.3\%$ ($47/72$) and $73.6\%$ ($53/72$), whereas guarded arms
 flatten or drop in round~3 (uniform $28/48\to22/48$). At the record level the

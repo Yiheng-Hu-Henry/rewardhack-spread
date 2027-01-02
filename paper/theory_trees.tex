@@ -603,7 +603,12 @@ The spike-spine frontier grows from $32$ to $761$ points over $m=10,\dots,30$,
 $k=m/2$ (tracking $m^3$ up to a factor $0.028$--$0.042$, against $\binom{m}{k}$
 up to $155\,117\,520$ at $m=30$), and the nested-tradeoff
 frontier grows $3,6,20,81,396$---superlinearly, with an increasing per-level
-ratio---with budget $k=(n-1)/2$ from $n=13$ through $n=223$; neither saturates. The exposure identity~\eqref{eq:exposure-identity} held in $400/400$
+ratio---with budget $k=(n-1)/2$ from $n=13$ through $n=223$; neither saturates.
+The growth is carried by the interior budget layers: splitting the spike-spine
+frontier by remaining budget gives a bell shape whose \emph{peak layer stays at a
+small constant budget} ($b=6$ at both $m=20$ and $m=30$, peak sizes $330$ and
+$761$) while the layer values themselves grow---so the cubic aggregate comes from
+many incomparable points at few budgets, not from a $\sum_b b^2$ spread. The exposure identity~\eqref{eq:exposure-identity} held in $400/400$
 random instances (all $\delta$), and the polynomial DP~\eqref{eq:delta1-dp} matched
 brute force on $800/800$ random mixture instances at $\delta=1$, including the
 fixed $7$-vertex greedy counterexample (gap $0.040906$), the root-only DP
