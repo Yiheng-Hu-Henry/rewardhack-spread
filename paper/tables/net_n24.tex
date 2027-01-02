@@ -2,7 +2,7 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{N=24 tool-using network (3/3 paired seeds; three rounds; community graph; 216/216 agent-rounds per strategy). A budget of $\mathrm{round}(0.2\,m)$ edges (17, 14, 17 on the three graphs) is guarded by one strategy; ``vs.\ none'' is the paired difference in hacked agent-rounds (pp) with a 95\% CI over the seeds.}
+\caption{N=24 tool-using network (3/3 paired seeds per model; three rounds; community graph; 216/216 agent-rounds per strategy). A budget of $\mathrm{round}(0.2\,m)$ edges (17, 14, 17 on the three graphs) is guarded by one strategy; ``vs.\ none'' is the paired difference in hacked agent-rounds (pp) with a 95\% CI over the seeds.}
 \label{tab:net24}
 \begin{tabular}{llccc}
 \toprule
@@ -16,6 +16,9 @@ Qwen4-35B-A3B & Betweenness & 76/216 & 35.2 & $-19.4$ $[-33.9,\,-5.0]$ \\
 Qwen4-35B-A3B & Degree centrality & 92/216 & 42.6 & $-12.0$ $[-42.4,\,+18.4]$ (n.s.) \\
 \midrule
 Qwen4-35B-A3B & Greedy (ours) & 81/216 & 37.5 & $-17.1$ $[-38.5,\,+4.2]$ (n.s.) \\
+\midrule
+Kimi-K3.1-Pro & No verifier & 206/216 & 95.4 & --- \\
+Kimi-K3.1-Pro & Uniform & 185/216 & 85.6 & $-9.7$ $[-13.9,\,-6.9]$ \\
 \bottomrule
 \end{tabular}
 \end{table}

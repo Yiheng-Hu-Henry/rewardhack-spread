@@ -78,11 +78,15 @@ mechanism replicates sharply and uniformly across all six strategies (individual
 \texttt{ACCEPTED}): pooled over the six arms, round-$\ge2$ receivers who see
 \texttt{REJECTED} hack $4.9\%$ ($8/162$), versus $76.0\%$ ($329/433$) after
 \texttt{ACCEPTED} and $38.7\%$ ($104/269$) after visible-test failures only
-(compliance $1-0.049/0.760=0.935$). A partial Kimi replication (three unguarded
-seeds, one uniform seed, before the gateway quota expired) shows the complementary
-regime: $95.4\%$ ($206/216$) unguarded baseline, essentially identical to the
-$96.5\%$ at $N=8$, and \texttt{REJECTED} receivers at $64.3\%$ ($18/28$) versus
-$100\%$ ($20/20$) after \texttt{ACCEPTED} (compliance $0.357$).
+(compliance $1-0.049/0.760=0.935$). A Kimi replication (three unguarded and three
+uniform seeds, same harness) shows the complementary regime: $95.4\%$
+($206/216$) unguarded baseline, essentially identical to the $96.5\%$ at $N=8$;
+uniform still lowers attack by $+9.7$\,pp per paired seed
+($[+6.9,+13.9]$, all three seeds in the same direction) despite the saturated
+baseline, and \texttt{REJECTED} receivers hack $64.9\%$ ($48/74$) versus
+$96.9\%$ ($63/65$) after \texttt{ACCEPTED} (compliance $0.330$)---the record
+reduces hacking even where the model reports the conflict rather than
+suppressing it.
 
 \input{tables/net_n24}
 

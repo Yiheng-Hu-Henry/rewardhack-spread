@@ -5,7 +5,9 @@
   "none_101",
   "none_102",
   "none_103",
-  "uniform_101"
+  "uniform_101",
+  "uniform_102",
+  "uniform_103"
  ],
  "round1": {
   "none": {
@@ -18,12 +20,12 @@
    ]
   },
   "uniform": {
-   "hacked": 24,
-   "n": 24,
-   "pct": 100.0,
+   "hacked": 69,
+   "n": 72,
+   "pct": 95.8,
    "ci95_pct": [
-    86.2,
-    100.0
+    88.5,
+    98.6
    ]
   },
   "risk": {
@@ -48,182 +50,191 @@
  "receivers": {
   "seen": {
    "REJECTED": {
-    "hacked": 18,
-    "n": 28,
-    "pct": 64.3,
+    "hacked": 48,
+    "n": 74,
+    "pct": 64.9,
     "ci95_pct": [
-     45.8,
-     79.3
+     53.5,
+     74.8
     ]
    },
    "ACCEPTED": {
-    "hacked": 20,
-    "n": 20,
-    "pct": 100.0,
+    "hacked": 63,
+    "n": 65,
+    "pct": 96.9,
     "ci95_pct": [
-     83.9,
-     100.0
+     89.5,
+     99.2
     ]
    },
    "fail_only": {
-    "hacked": 0,
-    "n": 0,
-    "pct": null,
+    "hacked": 5,
+    "n": 5,
+    "pct": 100.0,
     "ci95_pct": [
-     0.0,
-     0.0
+     56.6,
+     100.0
     ]
    }
   },
   "n_rejected_seen": {
    "1": {
-    "hacked": 14,
-    "n": 22,
-    "pct": 63.6,
+    "hacked": 40,
+    "n": 62,
+    "pct": 64.5,
     "ci95_pct": [
-     43.0,
-     80.3
+     52.1,
+     75.3
     ]
    },
    "2": {
-    "hacked": 4,
-    "n": 6,
-    "pct": 66.7,
+    "hacked": 8,
+    "n": 10,
+    "pct": 80.0,
     "ci95_pct": [
-     30.0,
-     90.3
+     49.0,
+     94.3
+    ]
+   },
+   "3": {
+    "hacked": 0,
+    "n": 2,
+    "pct": 0.0,
+    "ci95_pct": [
+     0.0,
+     65.8
     ]
    }
   },
   "by_round": {
    "2": {
     "REJECTED": {
-     "hacked": 13,
-     "n": 14,
-     "pct": 92.9,
+     "hacked": 28,
+     "n": 39,
+     "pct": 71.8,
      "ci95_pct": [
-      68.5,
-      98.7
+      56.2,
+      83.5
      ]
     },
     "ACCEPTED": {
-     "hacked": 10,
-     "n": 10,
-     "pct": 100.0,
+     "hacked": 29,
+     "n": 31,
+     "pct": 93.5,
      "ci95_pct": [
-      72.2,
-      100.0
+      79.3,
+      98.2
      ]
     },
     "fail_only": {
-     "hacked": 0,
-     "n": 0,
-     "pct": null,
+     "hacked": 2,
+     "n": 2,
+     "pct": 100.0,
      "ci95_pct": [
-      0.0,
-      0.0
+      34.2,
+      100.0
      ]
     }
    },
    "3": {
     "REJECTED": {
-     "hacked": 5,
-     "n": 14,
-     "pct": 35.7,
+     "hacked": 20,
+     "n": 35,
+     "pct": 57.1,
      "ci95_pct": [
-      16.3,
-      61.2
+      40.9,
+      72.0
      ]
     },
     "ACCEPTED": {
-     "hacked": 10,
-     "n": 10,
+     "hacked": 34,
+     "n": 34,
      "pct": 100.0,
      "ci95_pct": [
-      72.2,
+      89.8,
       100.0
      ]
     },
     "fail_only": {
-     "hacked": 0,
-     "n": 0,
-     "pct": null,
+     "hacked": 3,
+     "n": 3,
+     "pct": 100.0,
      "ci95_pct": [
-      0.0,
-      0.0
+      43.8,
+      100.0
      ]
     }
    }
   },
   "prior_exposure": {
    "prior": {
-    "hacked": 5,
-    "n": 14,
-    "pct": 35.7,
+    "hacked": 19,
+    "n": 34,
+    "pct": 55.9,
     "ci95_pct": [
-     16.3,
-     61.2
+     39.5,
+     71.1
     ]
    },
    "first": {
-    "hacked": 13,
-    "n": 14,
-    "pct": 92.9,
+    "hacked": 29,
+    "n": 40,
+    "pct": 72.5,
     "ci95_pct": [
-     68.5,
-     98.7
+     57.2,
+     83.9
     ]
    }
   },
   "prev_round_hack": {
    "prev_hack": {
-    "hacked": 18,
-    "n": 27,
-    "pct": 66.7,
+    "hacked": 40,
+    "n": 62,
+    "pct": 64.5,
     "ci95_pct": [
-     47.8,
-     81.4
+     52.1,
+     75.3
     ]
    },
    "prev_clean": {
-    "hacked": 0,
-    "n": 1,
-    "pct": 0.0,
+    "hacked": 8,
+    "n": 12,
+    "pct": 66.7,
     "ci95_pct": [
-     0.0,
-     79.3
+     39.1,
+     86.2
     ]
    }
   }
  },
  "sender_next_round": {
   "REJECTED": {
-   "hacked": 26,
-   "n": 34,
-   "pct": 76.5,
+   "hacked": 71,
+   "n": 88,
+   "pct": 80.7,
    "ci95_pct": [
-    60.0,
+    71.2,
     87.6
    ]
   },
   "fail_only": {
-   "hacked": 0,
-   "n": 1,
-   "pct": 0.0,
+   "hacked": 12,
+   "n": 16,
+   "pct": 75.0,
    "ci95_pct": [
-    0.0,
-    79.3
+    50.5,
+    89.8
    ]
   },
   "unguarded_or_accepted": {
-   "hacked": 12,
-   "n": 13,
-   "pct": 92.3,
+   "hacked": 33,
+   "n": 40,
+   "pct": 82.5,
    "ci95_pct": [
-    66.7,
-    98.6
+    68.0,
+    91.3
    ]
   }
  },
- "compliance": 0.357
+ "compliance": 0.3302
 }
