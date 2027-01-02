@@ -193,40 +193,32 @@
   "depth_1": {
    "n": 13,
    "k": 6,
-   "max_frontier": 84,
-   "vertex": 0,
-   "budget": 6,
-   "total_pieces": 189,
+   "max_frontier": 3,
+   "total_pieces": 76,
    "dp_states": 97,
    "max_distinct_lam_one_vertex": 2
   },
   "depth_2": {
    "n": 27,
    "k": 6,
-   "max_frontier": 84,
-   "vertex": 1,
-   "budget": 6,
-   "total_pieces": 378,
+   "max_frontier": 6,
+   "total_pieces": 277,
    "dp_states": 207,
    "max_distinct_lam_one_vertex": 2
   },
   "depth_3": {
    "n": 55,
    "k": 6,
-   "max_frontier": 84,
-   "vertex": 3,
-   "budget": 6,
-   "total_pieces": 756,
+   "max_frontier": 21,
+   "total_pieces": 1072,
    "dp_states": 427,
    "max_distinct_lam_one_vertex": 2
   },
   "depth_4": {
    "n": 111,
    "k": 6,
-   "max_frontier": 84,
-   "vertex": 5,
-   "budget": 6,
-   "total_pieces": 1512,
+   "max_frontier": 86,
+   "total_pieces": 5929,
    "dp_states": 867,
    "max_distinct_lam_one_vertex": 2
   }
@@ -247,54 +239,65 @@
    },
    "m_14": {
     "k": 7,
-    "frontier": 57,
+    "frontier": 93,
     "configurations": 3432,
-    "frontier_over_m3": 0.02077
+    "frontier_over_m3": 0.03389
    },
    "m_16": {
     "k": 8,
-    "frontier": 58,
+    "frontier": 146,
     "configurations": 12870,
-    "frontier_over_m3": 0.01416
+    "frontier_over_m3": 0.03564
    },
    "m_18": {
     "k": 9,
-    "frontier": 58,
+    "frontier": 227,
     "configurations": 48620,
-    "frontier_over_m3": 0.00995
+    "frontier_over_m3": 0.03892
    },
    "m_20": {
     "k": 10,
-    "frontier": 57,
+    "frontier": 330,
     "configurations": 184756,
-    "frontier_over_m3": 0.00713
+    "frontier_over_m3": 0.04125
+   },
+   "m_30": {
+    "k": 15,
+    "frontier": 761,
+    "configurations": 155117520,
+    "frontier_over_m3": 0.02819
    }
   },
   "gadget_scaled_budget": {
    "depth_1": {
     "n": 13,
     "k": 6,
-    "frontier": 84
+    "frontier": 3,
+    "total_pieces": 76
    },
    "depth_2": {
     "n": 27,
     "k": 13,
-    "frontier": 126
+    "frontier": 6,
+    "total_pieces": 306
    },
    "depth_3": {
     "n": 55,
     "k": 27,
-    "frontier": 126
+    "frontier": 20,
+    "total_pieces": 1324
    },
    "depth_4": {
     "n": 111,
     "k": 55,
-    "frontier": 126
+    "frontier": 81,
+    "total_pieces": 8003
    },
    "depth_5": {
     "n": 223,
     "k": 111,
-    "frontier": 126
+    "frontier": 396,
+    "total_pieces": 61450
    }
   }
  },

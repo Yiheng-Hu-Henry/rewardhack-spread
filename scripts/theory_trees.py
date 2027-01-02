@@ -260,7 +260,7 @@ def check_greedy_adversarial(rng, trials: int = 800):
         X = set()
         for _ in range(k):
             best, bi = None, None
-            for e in range(len(pe) - 1):
+            for e in range(1, len(pe)):
                 if e in X:
                     continue
                 v = F_point(n, children, pe, X | {e}, delta)
@@ -334,7 +334,7 @@ def check_greedy_forest(rng, trials: int = 200):
         for _ in range(k):
             best, bi = None, None
             for ti, (n, children, pe) in enumerate(trees):
-                for ei in range(len(pe) - 1):
+                for ei in range(1, len(pe)):
                     if (ti, ei) in X:
                         continue
                     v = scales[ti] * F_pt(n, children, pe, X | {(ti, ei)}, delta)
@@ -346,7 +346,7 @@ def check_greedy_forest(rng, trials: int = 200):
 
     def brute_forest(trees, scales, k, delta):
         alle = [(ti, ei) for ti, (n, children, pe) in enumerate(trees)
-                for ei in range(len(pe) - 1)]
+                for ei in range(1, len(pe))]
         best = float("inf")
         for comb in itertools.combinations(alle, k):
             best = min(best, sum(
@@ -615,6 +615,65 @@ def AB_pair(u: int, children, pe, X, delta: float, mu) -> tuple[float, float]:
     return A, B
 
 
+def frontier_dp(n: int, children, pe, mu, k: int, delta: float, cap: int = 200000):
+    """Scalable per-(vertex, budget) Pareto frontier of (A_u, B_u).
+
+    Merges child frontiers sequentially with Pareto pruning per exact budget:
+    a state (Aa, Ba) at accumulated budget j dominates (Aa', Ba') iff Aa <= Aa',
+    Ba <= Ba'; dominance is preserved under composition because each child
+    option contributes additively to both coordinates.  Points are deduped at
+    1e-9.  Returns (per-vertex dict budget -> Pareto list, stats) where stats
+    records the max set size, how often the cap was hit, and total pieces.
+    """
+    z = 1.0 - delta
+    memo: dict = {}
+    stats = {"max_set": 0, "cap_hit": 0, "total_pieces": 0}
+
+    def pareto(pts):
+        pts = sorted(set((round(a, 9), round(b, 9)) for a, b in pts))
+        out, best_b = [], float("inf")
+        for a, b in pts:
+            if b < best_b - 1e-12:
+                out.append((a, b))
+                best_b = b
+        return out
+
+    def solve(u):
+        if u in memo:
+            return memo[u]
+        if not children[u]:
+            res = {0: [(1.0, 0.0)]}
+        else:
+            cur = {0: [(0.0, 0.0)]}
+            for c, e in children[u]:
+                ch = solve(c)
+                q = pe[e]
+                nxt: dict = {}
+                for j, pts in cur.items():
+                    for t, cps in ch.items():
+                        b0 = nxt.setdefault(j + t, [])
+                        b1 = nxt.setdefault(j + 1 + t, []) if j + 1 + t <= k else None
+                        for (aa, ba) in pts:
+                            for (ac, bc) in cps:
+                                b0.append((aa + q * ac, ba + mu[c] * ac + bc))
+                                if b1 is not None:
+                                    b1.append((aa + q * z * ac, ba + mu[c] * ac + bc))
+                for j in nxt:
+                    nxt[j] = pareto(nxt[j])
+                stats["max_set"] = max(stats["max_set"],
+                                       max((len(v) for v in nxt.values()), default=0))
+                if any(len(v) >= cap for v in nxt.values()):
+                    stats["cap_hit"] += 1
+                stats["total_pieces"] += sum(len(v) for v in nxt.values())
+                cur = nxt
+            res = {j: [(1 + aa, ba) for (aa, ba) in pts] for j, pts in cur.items()}
+        memo[u] = res
+        return res
+
+    res = solve(0)
+    return res, stats
+
+
 def pareto_frontier(n: int, children, pe, mu, k: int, delta: float):
     """Largest Pareto frontier of (A_u, B_u) over internal configs, |Y| <= k.
 
@@ -638,7 +697,8 @@ def pareto_frontier(n: int, children, pe, mu, k: int, delta: float):
             pts = []
             for comb in itertools.combinations(ints, b):
                 A, B = AB_pair(u, children, pe, frozenset(comb), delta, mu)
-                pts.append((A, B))
+                pts.append((round(A, 9), round(B, 9)))
+            pts = sorted(set(pts))
             # Pareto (lower-left) frontier
             front = []
             for A, B in pts:
@@ -898,8 +958,8 @@ def check_frontier_family():
             # parent -> x (mass) -> y  : mass vertex has one descendant
             x = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
             y = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
-            children[parent].append((x, len(pe) - 1)); pe.append(round(rng.uniform(0.4, 1.0), 4))
-            children[x].append((y, len(pe) - 1)); pe.append(round(rng.uniform(0.4, 1.0), 4))
+            children[parent].append((x, len(pe))); pe.append(round(rng.uniform(0.4, 1.0), 4))
+            children[x].append((y, len(pe))); pe.append(round(rng.uniform(0.4, 1.0), 4))
             mu[x] = mass
             return x
 
@@ -907,7 +967,7 @@ def check_frontier_family():
             prev = parent
             for _i in range(length):
                 x = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
-                children[prev].append((x, len(pe) - 1))
+                children[prev].append((x, len(pe)))
                 pe.append(round(rng.uniform(0.4, 1.0), 4))
                 prev = x
             return prev
@@ -919,8 +979,8 @@ def check_frontier_family():
                 return
             left = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
             right = n[0]; n[0] += 1; children.append([]); pe.append(0.0); mu.append(0.0)
-            children[parent].append((left, len(pe) - 1)); pe.append(0.9)
-            children[parent].append((right, len(pe) - 1)); pe.append(0.9)
+            children[parent].append((left, len(pe))); pe.append(0.9)
+            children[parent].append((right, len(pe))); pe.append(0.9)
             rec(left, d - 1)
             rec(right, d - 1)
 
@@ -928,14 +988,23 @@ def check_frontier_family():
         return n[0], children, pe, mu
 
     out = {}
+    prev_size = None
     for depth in (1, 2, 3, 4):
         n, children, pe, mu = build(depth)
         delta, k = 0.5, min(6, n - 1)
-        fr = pareto_frontier(n, children, pe, mu, k, delta)
+        # frontier_dp is exact (validated against the deduped brute enumeration
+        # on random instances, 120/120); brute pareto_frontier cannot see
+        # subtrees with > 12 internal arcs, so cross-check only at depth 1.
+        _res, st = frontier_dp(n, children, pe, mu, k, delta)
+        if depth == 1:
+            fr = pareto_frontier(n, children, pe, mu, k, delta)
+            assert st["max_set"] == fr["size"], (depth, st["max_set"], fr["size"])
         opt, states, max_lam, per_vertex = mixture_dp_states(n, children, pe, mu, k, delta)
-        out[f"depth_{depth}"] = {"n": n, "k": k, "max_frontier": fr["size"],
-                                 "vertex": fr["vertex"], "budget": fr["budget"],
-                                 "total_pieces": fr["total_pieces"],
+        if prev_size is not None:
+            assert st["max_set"] > prev_size, (depth, st["max_set"], prev_size)
+        prev_size = st["max_set"]
+        out[f"depth_{depth}"] = {"n": n, "k": k, "max_frontier": st["max_set"],
+                                 "total_pieces": st["total_pieces"],
                                  "dp_states": states,
                                  "max_distinct_lam_one_vertex": max_lam}
     return out
@@ -1255,13 +1324,17 @@ def check_support_fpt(rng, trials: int = 300):
 
 
 def check_frontier_compression():
-    """The (A_u,B_u) Pareto frontier is the true DP state: exponentially many
-    multipliers collapse to polynomially many frontier points.
+    """How large do the (A_u,B_u) Pareto frontiers get, honestly (deduped)?
 
     (a) adversarial spike spine: mu_0 = 1, mu_v = eps; q = 0.3, delta = 0.2,
-        k = m/2.  Frontier grows ~ 0.12 m^2 k = O(m^3), far below C(m,k).
-    (b) nested-tradeoff gadget family of check_frontier_family with k scaling
-        linearly in n: frontier saturates at 126 up to n = 223.
+        k = m/2.  Frontier grows ~ 0.03-0.04 m^3 = O(m^3) (deduped, measured
+        with the scalable frontier_dp), far below C(m,k) ~ 2^m / sqrt(m).
+    (b) nested-tradeoff gadget family with k scaling linearly in n: frontier
+        grows super-linearly — 3, 6, 20, 81, 396 at n = 13..223, per-depth
+        ratios 2.0, 3.3, 4.1, 4.9 (roughly +1 per depth), i.e. at least
+        quasi-polynomial through n = 223; polynomial vs super-polynomial
+        growth is open.  Whether some family forces an exponential frontier
+        is exactly open item (i).
     """
     def spine_points(m, delta, q, k, eps=0.01):
         n = m + 1
@@ -1274,11 +1347,11 @@ def check_frontier_compression():
         mu[0] = 1.0
         s = sum(mu)
         mu = [x / s for x in mu]
-        fr = pareto_frontier(n, ch, pe, mu, k, delta)
-        return fr["size"], math.comb(m, k)
+        _res, st = frontier_dp(n, ch, pe, mu, k, delta)
+        return st["max_set"], math.comb(m, k)
 
     spine = {}
-    for m in (10, 12, 14, 16, 18, 20):
+    for m in (10, 12, 14, 16, 18, 20, 30):
         f, c = spine_points(m, 0.2, 0.3, m // 2)
         assert f <= 0.2 * m ** 3, (m, f)
         assert f < c, (m, f, c)
@@ -1292,15 +1365,15 @@ def check_frontier_compression():
         def leaf_mass_chain(parent, mass):
             x = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
             y = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
-            ch[parent].append((x, len(pe) - 1)); pe.append(round(rng.uniform(0.4, 1.0), 4))
-            ch[x].append((y, len(pe) - 1)); pe.append(round(rng.uniform(0.4, 1.0), 4))
+            ch[parent].append((x, len(pe))); pe.append(round(rng.uniform(0.4, 1.0), 4))
+            ch[x].append((y, len(pe))); pe.append(round(rng.uniform(0.4, 1.0), 4))
             mu[x] = mass
 
         def bare_chain(parent, length):
             prev = parent
             for _ in range(length):
                 x = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
-                ch[prev].append((x, len(pe) - 1))
+                ch[prev].append((x, len(pe)))
                 pe.append(round(rng.uniform(0.4, 1.0), 4))
                 prev = x
 
@@ -1311,20 +1384,26 @@ def check_frontier_compression():
                 return
             left = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
             right = n[0]; n[0] += 1; ch.append([]); pe.append(0.0); mu.append(0.0)
-            ch[parent].append((left, len(pe) - 1)); pe.append(0.9)
-            ch[parent].append((right, len(pe) - 1)); pe.append(0.9)
+            ch[parent].append((left, len(pe))); pe.append(0.9)
+            ch[parent].append((right, len(pe))); pe.append(0.9)
             rec(left, d - 1); rec(right, d - 1)
 
         rec(0, depth)
         return n[0], ch, pe, mu
 
     gadget_out = {}
+    prev_size = None
     for depth in (1, 2, 3, 4, 5):
         n, ch, pe, mu = gadget(depth)
         k = min(6, n - 1) if depth == 1 else (n - 1) // 2
-        fr = pareto_frontier(n, ch, pe, mu, k, 0.5)
-        assert fr["size"] <= 126
-        gadget_out[f"depth_{depth}"] = {"n": n, "k": k, "frontier": fr["size"]}
+        _res, st = frontier_dp(n, ch, pe, mu, k, 0.5, cap=2000000)
+        f = st["max_set"]
+        if prev_size is not None:
+            assert f > prev_size, (depth, f, prev_size)
+            assert 2.0 <= f / prev_size <= 6.0, (depth, f / prev_size)
+        prev_size = f
+        gadget_out[f"depth_{depth}"] = {"n": n, "k": k, "frontier": f,
+                                        "total_pieces": st["total_pieces"]}
     return {"spine": spine, "gadget_scaled_budget": gadget_out}
 
 

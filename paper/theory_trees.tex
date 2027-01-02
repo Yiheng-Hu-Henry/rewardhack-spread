@@ -380,21 +380,25 @@ therefore polynomial for every \emph{fixed} budget $k$, for any seed mixture and
 any $\delta\in[0,1]$; only budget scaling with depth is at stake. Equivalently one
 may store, per vertex and budget, the Pareto frontier of the pairs
 \eqref{eq:mixture-pair}---the exact answer for \emph{every} incoming multiplier at
-once---and this frontier is far smaller than the subset count already: on
-adversarial \emph{spike} spines (root mass $1$, mass $\varepsilon$ everywhere,
-$q=0.3$, $\delta=0.2$, $k=m/2$) the largest frontier is $32$, $57$, $57$, $58$,
-$58$, $57$ at $m=10,\dots,20$, essentially saturated against
-$\binom{m}{k}$ configurations reaching $184\,756$ at $m=20$; on the $13$-vertex
-nested-tradeoff gadget at budget $6$ the frontier already comprises all
-$\binom{9}{6}=84$ configurations (fully incomparable), but with the budget scaled
-to $k=(n-1)/2$---linear in $n$---it saturates at $126$ points from $n=27$ through
-$n=223$. At the endpoint $\delta=1$ the
+once---but this frontier, while far smaller than the subset count, grows without
+saturation: on adversarial \emph{spike} spines (root mass $1$, mass $\varepsilon$
+everywhere, $q=0.3$, $\delta=0.2$, $k=m/2$) the largest frontier is $32$, $57$,
+$93$, $146$, $227$, $330$, $761$ at $m=10,\dots,30$, tracking $m^3$ up to a factor
+between $0.028$ and $0.042$---no plateau---against
+$\binom{m}{k}$ configurations reaching $155\,117\,520$ at $m=30$; on the
+nested-tradeoff gadget with the budget scaled to $k=(n-1)/2$---linear in
+$n$---the frontier is $3,6,20,81,396$ from $n=13$ through $n=223$, the growth
+ratio \emph{increasing} per level ($\approx 2$, $3.3$, $4.1$, $4.9$), again with
+no saturation, and with the budget held fixed at $6$ it still rises $3,6,21,86$
+from $n=13$ to $n=111$. At the endpoint $\delta=1$ the
 frontier collapses to the $O(n^2)$ discrete component-top states of
 Proposition~\ref{prop:delta1-poly} and Proposition~\ref{prop:root-only-poly}
 (with discrete component tops at $\delta=1$ and discrete cut-depth labels for
 root-only mass at any $\delta$). What remains open on this slice is thus only the
 joint scaling in $k$: whether interior seed mass with partial blocking
-$0<\delta<1$ admits an FPT algorithm or is NP-hard with $k$ part of the input.
+$0<\delta<1$ admits an FPT algorithm or is NP-hard with $k$ part of the input;
+the uncapped frontier growth above is consistent with---though not a proof
+of---the latter.
 Pending its resolution the greedy rule with its
 $(1-1/e)$ certificate (Proposition~\ref{prop:tree-submod}) remains the deployable
 choice, and the counterexamples above bound what it can leave on the table (a few
@@ -595,12 +599,11 @@ budget is itself linear in depth ($k=m$); the exact DP of
 Proposition~\ref{prop:mixture-nk} stayed
 within its $n(k{+}1)\sum_{c\le k}\binom{n-1}{c}$ state bound and matched brute
 force on $300$ random mixture instances across all $\delta$ ($0$ mismatches).
-The spike-spine frontiers saturate at $32$--$58$ points for $m=10,\dots,20$,
-$k=m/2$ (against $\binom{m}{k}$ up to $184\,756$), and the nested-tradeoff
-frontier saturates at $126$ points with budget $k=(n-1)/2$ up to $n=223$; the
-nested-tradeoff family also reaches the fully incomparable frontier
-$\binom{9}{6}=84$ at budget $6$ on
-$13$ vertices. The exposure identity~\eqref{eq:exposure-identity} held in $400/400$
+The spike-spine frontier grows from $32$ to $761$ points over $m=10,\dots,30$,
+$k=m/2$ (tracking $m^3$ up to a factor $0.028$--$0.042$, against $\binom{m}{k}$
+up to $155\,117\,520$ at $m=30$), and the nested-tradeoff
+frontier grows $3,6,20,81,396$---superlinearly, with an increasing per-level
+ratio---with budget $k=(n-1)/2$ from $n=13$ through $n=223$; neither saturates. The exposure identity~\eqref{eq:exposure-identity} held in $400/400$
 random instances (all $\delta$), and the polynomial DP~\eqref{eq:delta1-dp} matched
 brute force on $800/800$ random mixture instances at $\delta=1$, including the
 fixed $7$-vertex greedy counterexample (gap $0.040906$), the root-only DP
@@ -646,10 +649,11 @@ path, so exactness holds in $n^{O(k)}$ time
 (Proposition~\ref{prop:mixture-nk})---polynomial for
 every \emph{fixed} budget, any mixture, any $\delta$; the measured per-vertex
 counts attain that subset bound exactly on mass-everywhere spines and fall below
-it elsewhere, and the $(A_u,B_u)$ Pareto frontiers are smaller still,
-essentially saturating ($58$ points on the adversarial spike spine up to
-$m=20$; $126$ points on the nested-tradeoff family with budget linear in $n$ up
-to $n=223$). What remains open on this exact slice is therefore only the scaling
+it elsewhere, and the $(A_u,B_u)$ Pareto frontiers are smaller still but grow
+without saturation ($761$ points at $m=30$ on the adversarial spike spine,
+tracking $m^3$ up to a small constant factor; $396$ points at $n=223$ on the
+nested-tradeoff family with budget linear in $n$, growth accelerating per
+level). What remains open on this exact slice is therefore only the scaling
 with the budget itself: fixed-parameter tractability in $k$, or NP-hardness with
 $k$ part of the input.
 (ii) Whether the tree DP and the exactness theorem extend to bounded treewidth (and at
